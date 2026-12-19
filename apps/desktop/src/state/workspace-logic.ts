@@ -1,0 +1,132 @@
+export interface CollectionWorkspace {
+  openEndpointIds: string[];
+  selectedEndpointId: string | null;
+}
+
+export interface WorkspaceState {
+  openCollectionIds: string[];
+  activeCollectionId: string | null;
+  collections: Record<string, CollectionWorkspace>;
+}
+
+export const EMPTY_WORKSPACE: WorkspaceState = {
+  openCollectionIds: [],
+  activeCollectionId: null,
+  collections: {},
+};
+
+const EMPTY_COLLECTION_WORKSPACE: CollectionWorkspace = {
+  openEndpointIds: [],
+  selectedEndpointId: null,
+};
+
+export function getCollectionWorkspace(
+  state: WorkspaceState,
+  collectionId: string,
+): CollectionWorkspace {
+  return state.collections[collectionId] ?? EMPTY_COLLECTION_WORKSPACE;
+}
+
+/** A collection is never opened twice: if it is already open its tab is just activated (SPEC §3.2). */
+export function openCollection(state: WorkspaceState, collectionId: string): WorkspaceState {
+  const openCollectionIds = state.openCollectionIds.includes(collectionId)
+    ? state.openCollectionIds
+    : [...state.openCollectionIds, collectionId];
+  return { ...state, openCollectionIds, activeCollectionId: collectionId };
+}
+
+export function activateCollection(state: WorkspaceState, collectionId: string): WorkspaceState {
+  return state.openCollectionIds.includes(collectionId)
+    ? { ...state, activeCollectionId: collectionId }
+    : state;
+}
+
+/** Closing the active tab activates its right neighbour, or the left one when it was the last. */
+export function closeCollection(state: WorkspaceState, collectionId: string): WorkspaceState {
+  const index = state.openCollectionIds.indexOf(collectionId);
+  if (index === -1) return state;
+
+  const openCollectionIds = state.openCollectionIds.filter((id) => id !== collectionId);
+  const collections = Object.fromEntries(
+    Object.entries(state.collections).filter(([id]) => id !== collectionId),
+  );
+  const activeCollectionId =
+    state.activeCollectionId === collectionId
+      ? (openCollectionIds[index] ?? openCollectionIds[index - 1] ?? null)
+      : state.activeCollectionId;
+  return { openCollectionIds, activeCollectionId, collections };
+}
+
+function withCollectionWorkspace(
+  state: WorkspaceState,
+  collectionId: string,
+  next: CollectionWorkspace,
+): WorkspaceState {
+  return { ...state, collections: { ...state.collections, [collectionId]: next } };
+}
+
+export function openEndpoint(
+  state: WorkspaceState,
+  collectionId: string,
+  endpointId: string,
+): WorkspaceState {
+  const current = getCollectionWorkspace(state, collectionId);
+  const openEndpointIds = current.openEndpointIds.includes(endpointId)
+    ? current.openEndpointIds
+    : [...current.openEndpointIds, endpointId];
+  return withCollectionWorkspace(state, collectionId, {
+    openEndpointIds,
+    selectedEndpointId: endpointId,
+  });
+}
+
+export function selectEndpoint(
+  state: WorkspaceState,
+  collectionId: string,
+  endpointId: string,
+): WorkspaceState {
+  const current = getCollectionWorkspace(state, collectionId);
+  if (!current.openEndpointIds.includes(endpointId)) return state;
+  return withCollectionWorkspace(state, collectionId, {
+    ...current,
+    selectedEndpointId: endpointId,
+  });
+}
+
+/** Closing the selected endpoint selects its right neighbour, or the left one when it was the last. */
+export function closeEndpoint(
+  state: WorkspaceState,
+  collectionId: string,
+  endpointId: string,
+): WorkspaceState {
+  const current = getCollectionWorkspace(state, collectionId);
+  const index = current.openEndpointIds.indexOf(endpointId);
+  if (index === -1) return state;
+
+  const openEndpointIds = current.openEndpointIds.filter((id) => id !== endpointId);
+  const selectedEndpointId =
+    current.selectedEndpointId === endpointId
+      ? (openEndpointIds[index] ?? openEndpointIds[index - 1] ?? null)
+      : current.selectedEndpointId;
+  return withCollectionWorkspace(state, collectionId, { openEndpointIds, selectedEndpointId });
+}
+
+/** Drops ids that no longer exist (deleted or missing collections and endpoints) after a restart. */
+export function pruneWorkspace(
+  state: WorkspaceState,
+  existingCollectionIds: ReadonlySet<string>,
+): WorkspaceState {
+  return state.openCollectionIds
+    .filter((id) => !existingCollectionIds.has(id))
+    .reduce(closeCollection, state);
+}
+
+export function pruneEndpoints(
+  state: WorkspaceState,
+  collectionId: string,
+  existingEndpointIds: ReadonlySet<string>,
+): WorkspaceState {
+  return getCollectionWorkspace(state, collectionId)
+    .openEndpointIds.filter((id) => !existingEndpointIds.has(id))
+    .reduce((next, id) => closeEndpoint(next, collectionId, id), state);
+}

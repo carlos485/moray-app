@@ -1,0 +1,24 @@
+import { createContext, useContext } from 'react';
+import { useStore } from 'zustand';
+import type { CollectionDataStore } from './collection-data-store';
+import type { Stores } from './stores';
+import type { WorkspaceStore } from './workspace-store';
+
+export const StoresContext = createContext<Stores | null>(null);
+
+function useStores(): Stores {
+  const stores = useContext(StoresContext);
+  if (!stores)
+    throw new Error('StoresContext is missing: wrap the tree in <StoresContext.Provider>.');
+  return stores;
+}
+
+export function useWorkspace<Selected>(selector: (state: WorkspaceStore) => Selected): Selected {
+  return useStore(useStores().workspace, selector);
+}
+
+export function useCollectionData<Selected>(
+  selector: (state: CollectionDataStore) => Selected,
+): Selected {
+  return useStore(useStores().data, selector);
+}
