@@ -195,6 +195,7 @@ describe('subscribe', () => {
     expect(events).toEqual([
       { type: 'signed-in', session: { userId: USER_ID, email: 'ana@example.com' } },
       { type: 'password-recovery' },
+      { type: 'token-refreshed' },
       { type: 'signed-out' },
     ]);
     expect(unsubscribe).toHaveBeenCalledOnce();

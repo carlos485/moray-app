@@ -1,6 +1,7 @@
 mod db;
 mod http;
 mod keychain;
+mod local_files;
 
 use tauri::Manager;
 
@@ -27,7 +28,9 @@ pub fn run() {
             http::http_cancel,
             keychain::keychain_get,
             keychain::keychain_set,
-            keychain::keychain_delete
+            keychain::keychain_delete,
+            local_files::adopt_legacy_database_command,
+            local_files::delete_user_database_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

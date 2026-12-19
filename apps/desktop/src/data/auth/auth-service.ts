@@ -21,6 +21,7 @@ export type SignUpStatus = 'confirmation-sent' | 'signed-in';
 export type AuthEvent =
   | { type: 'signed-in'; session: StoredSession }
   | { type: 'signed-out' }
+  | { type: 'token-refreshed' }
   | { type: 'password-recovery' };
 
 export type AuthResult<Value = void> =
@@ -59,7 +60,9 @@ export interface AuthApi {
   ): Promise<AuthResponse<unknown>>;
   exchangeCodeForSession(code: string): Promise<AuthResponse<unknown>>;
   updateUser(attributes: { password: string }): Promise<AuthResponse<unknown>>;
-  signOut(): Promise<{ error: (AuthErrorSource & { message: string }) | null }>;
+  signOut(options: {
+    scope: 'local';
+  }): Promise<{ error: (AuthErrorSource & { message: string }) | null }>;
   onAuthStateChange(callback: (event: string, session: AuthSession | null) => void): {
     data: { subscription: { unsubscribe(): void } };
   };
@@ -159,7 +162,7 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
     },
 
     async signOut() {
-      const { error } = await auth.signOut();
+      const { error } = await auth.signOut({ scope: 'local' });
       return error ? failure(error) : SUCCESS;
     },
 
@@ -167,6 +170,7 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
       const { data } = auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') listener({ type: 'password-recovery' });
         else if (event === 'SIGNED_OUT') listener({ type: 'signed-out' });
+        else if (event === 'TOKEN_REFRESHED') listener({ type: 'token-refreshed' });
         else if (event === 'SIGNED_IN' && session) {
           listener({ type: 'signed-in', session: toStoredSession(session) });
         }
