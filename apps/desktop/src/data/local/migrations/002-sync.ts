@@ -151,11 +151,14 @@ export const syncMigration: Migration = {
       id TEXT PRIMARY KEY,
       table_name TEXT NOT NULL,
       row_id TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      resolution_needed INTEGER NOT NULL DEFAULT 0,
       local_payload TEXT NOT NULL,
       server_payload TEXT,
-      reason TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      resolved_at TEXT
     )`,
+    'CREATE INDEX conflict_log_by_row ON conflict_log (table_name, row_id)',
     ...SYNCED_TABLES.map(enqueueExisting),
     ...SYNCED_TABLES.flatMap((table) => [
       outboxTrigger(table, 'INSERT'),
