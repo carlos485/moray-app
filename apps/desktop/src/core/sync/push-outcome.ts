@@ -48,7 +48,11 @@ export function interpretResult(change: PendingChange, result: PushResult | unde
         ? resolveConflict(change, result.server_row)
         : { kind: 'retry', detail: 'Conflict reported without the server row.' };
     case 'forbidden':
-      return { kind: 'forbidden', detail: result.detail ?? 'Not allowed.' };
+      // A secret is rejected when its variable has not reached the server yet; that is not a
+      // reason to revert anything on this device, only to try again.
+      return change.table === 'user_secret_values'
+        ? { kind: 'retry', detail: result.detail ?? 'The variable is not on the server yet.' }
+        : { kind: 'forbidden', detail: result.detail ?? 'Not allowed.' };
     case 'invalid':
       return { kind: 'retry', detail: result.detail ?? 'The server rejected this change.' };
   }

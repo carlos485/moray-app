@@ -180,6 +180,39 @@ describe('interpretResult', () => {
     ).toEqual({ kind: 'applied', rev: 4 });
   });
 
+  it('should_retry_a_secret_the_server_refuses_instead_of_reverting_the_variable', () => {
+    const secret = change('user_secret_values', 'v1', { value: 'hunter2' });
+
+    expect(
+      interpretResult(
+        secret,
+        result({
+          table: 'user_secret_values',
+          id: 'v1',
+          status: 'forbidden',
+          detail: 'no variable',
+        }),
+      ).kind,
+    ).toBe('retry');
+  });
+
+  it('should_let_the_server_win_a_secret_conflict', () => {
+    const secret = change('user_secret_values', 'v1', { value: 'mine' });
+    const serverRow = { id: 'v1', value: 'theirs', rev: 4 };
+
+    expect(
+      interpretResult(
+        secret,
+        result({
+          table: 'user_secret_values',
+          id: 'v1',
+          status: 'conflict',
+          server_row: serverRow,
+        }),
+      ),
+    ).toEqual({ kind: 'server-wins', serverRow });
+  });
+
   it('should_not_retry_a_forbidden_change', () => {
     expect(
       interpretResult(endpointChange, result({ status: 'forbidden', detail: 'viewer' })),

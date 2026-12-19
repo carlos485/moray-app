@@ -420,6 +420,7 @@ export const es = {
       variables: 'variable',
       custom_variables: 'variable personalizada',
       custom_variable_targets: 'destino de variable',
+      user_secret_values: 'secreto de variable',
     },
     reasons: {
       'edited-on-server': (kind: string, name: string) =>

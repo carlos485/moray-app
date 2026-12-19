@@ -15,11 +15,26 @@ import type { SqlDatabase, SqlStatement } from '../local/database';
 import { beginRemoteApply, endRemoteApply } from '../local/repositories/outbox';
 import { newId, nowIso } from '../local/sql';
 import type { RowsByTable } from './remote';
+import { SECRET_VALUES_TABLE } from '../local/migrations/003-secret-values';
 import { hardDeleteRow, upsertServerRow } from './row-mapping';
 
 const LAST_REV_KEY = 'last_rev';
 const OPEN_CONFLICT = `c.resolution_needed = 1 AND c.resolved_at IS NULL`;
-const CASCADE_TABLES: SyncTable[] = [...SYNC_TABLES].reverse();
+/** Tables holding `collection_id`, children first, for evicting a collection from this device. */
+const COLLECTION_TABLES = [
+  'custom_variable_targets',
+  'variables',
+  'endpoints',
+  'environments',
+  'folders',
+] as const;
+
+/** Per-user secrets are columns of `variables` locally, so their rev lives there too. */
+function revSource(table: SyncTable): { from: string; rev: string } {
+  return table === SECRET_VALUES_TABLE
+    ? { from: 'variables', rev: 'secret_rev' }
+    : { from: table, rev: 'rev' };
+}
 
 interface OutboxRow {
   id: number;
@@ -83,8 +98,10 @@ export async function earliestRetryAt(database: SqlDatabase): Promise<string | n
 export async function localVersions(database: SqlDatabase): Promise<RowVersion[]> {
   const perTable = await Promise.all(
     SYNC_TABLES.map(async (table) => {
+      const { from, rev } = revSource(table);
+      const synced = table === SECRET_VALUES_TABLE ? 'WHERE secret_rev > 0' : '';
       const rows = await database.select<{ id: string; rev: number }>(
-        `SELECT id, rev FROM ${table}`,
+        `SELECT id, ${rev} AS rev FROM ${from} ${synced}`,
       );
       return rows.map((row) => ({ table, id: row.id, rev: row.rev }));
     }),
@@ -134,6 +151,14 @@ function conflictStatement(
   };
 }
 
+function ackRevStatement(change: PendingChange, rev: number): SqlStatement {
+  const { from, rev: column } = revSource(change.table);
+  return {
+    query: `UPDATE ${from} SET ${column} = ? WHERE id = ? AND ${column} < ?`,
+    values: [rev, change.rowId, rev],
+  };
+}
+
 function dropEntriesFor(change: PendingChange, throughId?: number): SqlStatement {
   return throughId === undefined
     ? {
@@ -157,10 +182,7 @@ function statementsFor(change: PendingChange, action: PushAction, now: Date): Sq
         ...(action.rev === null
           ? []
           : [
-              {
-                query: `UPDATE ${change.table} SET rev = ? WHERE id = ? AND rev < ?`,
-                values: [action.rev, change.rowId, action.rev],
-              },
+              ackRevStatement(change, action.rev),
               {
                 query: `UPDATE outbox SET base_rev = ?, attempts = 0, last_error = NULL, retry_at = NULL
                         WHERE table_name = ? AND row_id = ? AND id > ?`,
@@ -173,7 +195,10 @@ function statementsFor(change: PendingChange, action: PushAction, now: Date): Sq
       return [
         upsertServerRow(change.table, action.serverRow),
         dropEntriesFor(change),
-        conflictStatement(change, 'server-won', false, action.serverRow),
+        // Nothing to show for a secret: the notice would put the value on screen.
+        ...(change.table === SECRET_VALUES_TABLE
+          ? []
+          : [conflictStatement(change, 'server-won', false, action.serverRow)]),
       ];
     case 'needs-resolution':
       return [
@@ -220,8 +245,9 @@ async function localRevs(
   ids: string[],
 ): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
+  const { from, rev } = revSource(table);
   const rows = await database.select<{ id: string; rev: number }>(
-    `SELECT id, rev FROM ${table} WHERE id IN (${ids.map(() => '?').join(', ')})`,
+    `SELECT id, ${rev} AS rev FROM ${from} WHERE id IN (${ids.map(() => '?').join(', ')})`,
     ids,
   );
   return new Map(rows.map((row) => [row.id, row.rev]));
@@ -252,13 +278,11 @@ async function serverRowStatements(
 /** Hard-deletes a collection and everything in it: it is evicted from this device, not deleted. */
 function evictCollectionStatements(collectionId: string): SqlStatement[] {
   return [
-    ...CASCADE_TABLES.filter((table) => table !== 'custom_variables').map((table) => ({
-      query:
-        table === 'collections'
-          ? 'DELETE FROM collections WHERE id = ?'
-          : `DELETE FROM ${table} WHERE collection_id = ?`,
+    ...COLLECTION_TABLES.map((table) => ({
+      query: `DELETE FROM ${table} WHERE collection_id = ?`,
       values: [collectionId],
     })),
+    { query: 'DELETE FROM collections WHERE id = ?', values: [collectionId] },
     {
       query: `DELETE FROM outbox WHERE row_id = ? OR payload LIKE ?`,
       values: [collectionId, `%"collection_id":"${collectionId}"%`],

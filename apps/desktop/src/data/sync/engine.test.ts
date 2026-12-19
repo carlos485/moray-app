@@ -317,18 +317,135 @@ describe('sync engine', () => {
   });
 
   describe('secret variables', () => {
-    it('should_never_send_the_value_and_keep_it_on_this_device', async () => {
-      await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
-      await createVariable(database, variable({ key: 'token', value: 'hunter2', isSecret: true }));
+    const secretVariable = (value: string) => variable({ key: 'token', value, isSecret: true });
 
+    async function secondComputer() {
+      const otherDatabase = await createMigratedDatabase();
+      const otherEngine = createSyncEngine({
+        database: otherDatabase,
+        remote: server,
+        network: createFakeNetwork(),
+        now: () => clock,
+      });
+      return { otherDatabase, otherEngine };
+    }
+
+    const valueOn = async (db: SqlDatabase) => (await listVariables(db, COLLECTION_ID))[0]?.value;
+
+    async function syncedSecret(value = 'hunter2') {
+      await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+      await createVariable(database, secretVariable(value));
       await engine.syncNow();
-      expect(server.row('variables', VARIABLE_ID)).toMatchObject({ value: '', is_secret: true });
+    }
+
+    it('should_send_the_value_in_its_own_change_and_keep_the_shared_row_blank', async () => {
+      await syncedSecret();
+
+      const sent = server.pushCalls.flat();
+      expect(sent.find((change) => change.table === 'variables')?.data).toMatchObject({
+        value: '',
+        is_secret: true,
+      });
+      expect(sent.find((change) => change.table === 'user_secret_values')).toMatchObject({
+        id: VARIABLE_ID,
+        data: { value: 'hunter2' },
+      });
+      expect(server.row('variables', VARIABLE_ID)).toMatchObject({ value: '' });
+      expect(server.row('user_secret_values', VARIABLE_ID)).toMatchObject({ value: 'hunter2' });
+      expect(await countOutbox(database)).toBe(0);
+    });
+
+    it('should_keep_this_computers_value_when_another_device_renames_the_variable', async () => {
+      await syncedSecret();
 
       server.serverEdit('variables', VARIABLE_ID, { key: 'renamed' });
       await engine.syncNow();
 
-      const [local] = await listVariables(database, COLLECTION_ID);
-      expect(local).toMatchObject({ key: 'renamed', value: 'hunter2', isSecret: true });
+      expect((await listVariables(database, COLLECTION_ID))[0]).toMatchObject({
+        key: 'renamed',
+        value: 'hunter2',
+      });
+    });
+
+    it('should_deliver_the_secret_to_a_second_computer', async () => {
+      await syncedSecret();
+      const { otherDatabase, otherEngine } = await secondComputer();
+
+      await otherEngine.syncNow();
+
+      expect(await valueOn(otherDatabase)).toBe('hunter2');
+      expect(await countOutbox(otherDatabase)).toBe(0);
+    });
+
+    it('should_carry_an_edit_made_on_the_second_computer_back', async () => {
+      await syncedSecret();
+      const { otherDatabase, otherEngine } = await secondComputer();
+      await otherEngine.syncNow();
+
+      await updateVariable(otherDatabase, secretVariable('rotated'));
+      await otherEngine.syncNow();
+      await engine.syncNow();
+
+      expect(await valueOn(database)).toBe('rotated');
+      expect(server.row('user_secret_values', VARIABLE_ID)).toMatchObject({ value: 'rotated' });
+    });
+
+    it('should_let_the_server_win_without_a_notice_when_both_computers_edit_it', async () => {
+      await syncedSecret();
+      const { otherDatabase, otherEngine } = await secondComputer();
+      await otherEngine.syncNow();
+      await updateVariable(otherDatabase, secretVariable('from B'));
+      await otherEngine.syncNow();
+      await updateVariable(database, secretVariable('from A'));
+
+      await engine.syncNow();
+
+      expect(await valueOn(database)).toBe('from B');
+      expect(await listConflicts(database)).toEqual([]);
+      expect(await countOutbox(database)).toBe(0);
+    });
+
+    it('should_try_again_instead_of_reverting_when_the_server_refuses_a_secret', async () => {
+      await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+      await createVariable(database, secretVariable('hunter2'));
+      const realPush = server.push.bind(server);
+      vi.spyOn(server, 'push').mockImplementationOnce(async (changes) => {
+        const results = await realPush(changes);
+        return results.map((result) =>
+          result.table === 'user_secret_values'
+            ? { ...result, status: 'forbidden' as const }
+            : result,
+        );
+      });
+
+      await engine.syncNow();
+
+      expect(await valueOn(database)).toBe('hunter2');
+      const [entry] = await listOutbox(database);
+      expect(entry).toMatchObject({ tableName: 'user_secret_values', attempts: 1 });
+    });
+
+    it('should_repair_a_secret_the_incremental_pull_missed_on_the_next_start', async () => {
+      await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+      await createVariable(database, secretVariable(''));
+      await engine.syncNow();
+      const { otherDatabase, otherEngine } = await secondComputer();
+      await otherEngine.syncNow();
+      await updateVariable(database, secretVariable('late'));
+      await engine.syncNow();
+      server.forceRev('user_secret_values', VARIABLE_ID, 1);
+      await otherEngine.syncNow();
+      expect(await valueOn(otherDatabase)).toBe('');
+
+      const restarted = createSyncEngine({
+        database: otherDatabase,
+        remote: server,
+        network: createFakeNetwork(),
+        now: () => clock,
+      });
+      await restarted.syncNow();
+
+      expect(await valueOn(otherDatabase)).toBe('late');
     });
   });
 

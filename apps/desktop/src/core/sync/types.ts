@@ -7,6 +7,7 @@ export const SYNC_TABLES = [
   'variables',
   'custom_variables',
   'custom_variable_targets',
+  'user_secret_values',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

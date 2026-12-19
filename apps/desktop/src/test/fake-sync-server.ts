@@ -71,9 +71,16 @@ export class FakeSyncServer implements RemoteApi {
     if (this.offline) throw new RemoteError('offline', 'fetch failed');
   }
 
-  private roleFor(table: SyncTable, row: Row | undefined, data: Row | undefined): Role | null {
+  private roleFor(
+    table: SyncTable,
+    id: string,
+    row: Row | undefined,
+    data: Row | undefined,
+  ): Role | null {
     if (table === 'custom_variables') return 'owner';
     if (table === 'custom_variable_targets') return 'owner';
+    // Like the real RLS: a secret needs a variable the user can see.
+    if (table === 'user_secret_values') return this.row('variables', id) ? 'owner' : null;
     const collectionId =
       table === 'collections' ? (row?.id ?? data?.id) : (row?.collection_id ?? data?.collection_id);
     return this.roles.get(String(collectionId)) ?? null;
@@ -82,11 +89,11 @@ export class FakeSyncServer implements RemoteApi {
   private apply(change: ServerChange): PushResult {
     const base = { table: change.table, id: change.id };
     const existing = this.row(change.table, change.id);
-    const role = this.roleFor(change.table, existing, change.data);
+    const role = this.roleFor(change.table, change.id, existing, change.data);
     if (existing && role === null) return { ...base, status: 'forbidden', detail: 'not visible' };
     if (!existing && change.op === 'delete') return { ...base, status: 'applied' };
     if (!existing && change.table === 'collections') this.roles.set(change.id, 'owner');
-    const effectiveRole = this.roleFor(change.table, existing, change.data);
+    const effectiveRole = this.roleFor(change.table, change.id, existing, change.data);
     if (effectiveRole === null || effectiveRole === 'viewer')
       return { ...base, status: 'forbidden' };
     if (existing && existing.rev !== change.base_rev) {
@@ -106,6 +113,7 @@ export class FakeSyncServer implements RemoteApi {
       updated_at: new Date().toISOString(),
       updated_by: 'device',
     };
+    if (change.table === 'user_secret_values') stored.variable_id = change.id;
     this.tables.get(change.table)?.set(change.id, stored);
     return { ...base, status: 'applied', rev: Number(stored.rev) };
   }
@@ -124,7 +132,7 @@ export class FakeSyncServer implements RemoteApi {
   private visibleRows(table: SyncTable): Row[] {
     return [...(this.tables.get(table)?.values() ?? [])].filter((row) => {
       if (table === 'custom_variables' || table === 'custom_variable_targets') return true;
-      return this.roleFor(table, row, undefined) !== null;
+      return this.roleFor(table, String(row.id), row, undefined) !== null;
     });
   }
 
