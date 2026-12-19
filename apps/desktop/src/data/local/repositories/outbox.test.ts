@@ -4,6 +4,7 @@ import { createMemoryDatabase, createMigratedDatabase } from '../../../test/memo
 import type { SqlDatabase } from '../database';
 import { initialMigration } from '../migrations/001-initial';
 import { migrate } from '../migrator';
+import { syncMigration } from '../migrations/002-sync';
 import type { EndpointRecord, FolderRecord, VariableRecord } from '../records';
 import { createCollection, deleteCollection, updateCollection } from './collections';
 import { createCustomVariable, deleteCustomVariable } from './custom-variables';
@@ -260,12 +261,121 @@ describe('migration 2 on a database that already has data', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([2]);
+    expect(applied).toEqual([2, 3]);
     const entries = await listOutbox(database);
     expect(entries.map((entry) => entry.rowId)).toEqual(['c1', 'parent', 'child', 'e1']);
     expect(entries.every((entry) => entry.operation === 'upsert' && entry.baseRev === 0)).toBe(
       true,
     );
     expect(entries[2].payload).toMatchObject({ parent_id: 'parent' });
+  });
+});
+
+describe('secret values in the outbox', () => {
+  let database: SqlDatabase;
+
+  const secretEntries = async () =>
+    (await listOutbox(database)).filter((entry) => entry.tableName === 'user_secret_values');
+
+  beforeEach(async () => {
+    database = await createMigratedDatabase();
+    await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+  });
+
+  it('should_queue_the_value_apart_from_the_shared_row_when_a_secret_is_created', async () => {
+    await createVariable(database, variable({ key: 'token', value: 'hunter2', isSecret: true }));
+
+    const [entry] = await secretEntries();
+
+    expect(entry).toMatchObject({ rowId: 'v1', operation: 'upsert', baseRev: 0 });
+    expect(entry.payload).toEqual({ value: 'hunter2' });
+  });
+
+  it('should_not_queue_a_secret_entry_for_a_plain_variable_or_an_empty_secret', async () => {
+    await createVariable(database, variable({ id: 'plain', value: 'x' }));
+    await createVariable(database, variable({ id: 'empty', key: 'e', value: '', isSecret: true }));
+
+    expect(await secretEntries()).toEqual([]);
+  });
+
+  it('should_queue_again_only_when_the_value_changes', async () => {
+    await createVariable(database, variable({ key: 'token', value: 'a', isSecret: true }));
+    await database.transaction([{ query: 'DELETE FROM outbox' }]);
+
+    await updateVariable(database, variable({ key: 'renamed', value: 'a', isSecret: true }));
+    expect(await secretEntries()).toEqual([]);
+
+    await updateVariable(database, variable({ key: 'renamed', value: 'b', isSecret: true }));
+    expect((await secretEntries())[0].payload).toEqual({ value: 'b' });
+  });
+
+  it('should_queue_the_value_when_a_plain_variable_becomes_secret', async () => {
+    await createVariable(database, variable({ value: 'x' }));
+
+    await updateVariable(database, variable({ value: 'x', isSecret: true }));
+
+    expect((await secretEntries())[0].payload).toEqual({ value: 'x' });
+  });
+
+  it('should_collapse_repeated_edits_and_keep_the_rev_they_were_based_on', async () => {
+    await createVariable(database, variable({ value: 'a', isSecret: true }));
+    await database.transaction([
+      beginRemoteApply(),
+      { query: 'UPDATE variables SET secret_rev = 6 WHERE id = ?', values: ['v1'] },
+      { query: "DELETE FROM outbox WHERE table_name = 'user_secret_values'" },
+      endRemoteApply(),
+    ]);
+
+    await updateVariable(database, variable({ value: 'b', isSecret: true }));
+    await updateVariable(database, variable({ value: 'c', isSecret: true }));
+
+    const entries = await secretEntries();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ baseRev: 6, payload: { value: 'c' } });
+  });
+
+  it('should_stay_quiet_while_server_data_is_being_applied', async () => {
+    await createVariable(database, variable({ value: 'a', isSecret: true }));
+    await database.transaction([{ query: 'DELETE FROM outbox' }]);
+
+    await database.transaction([
+      beginRemoteApply(),
+      {
+        query: "UPDATE variables SET value = 'from server', secret_rev = 3 WHERE id = ?",
+        values: ['v1'],
+      },
+      endRemoteApply(),
+    ]);
+
+    expect(await countOutbox(database)).toBe(0);
+  });
+
+  it('should_queue_secrets_that_existed_before_this_migration', async () => {
+    const legacy = createMemoryDatabase();
+    await migrate(legacy, [initialMigration, syncMigration]);
+    const now = new Date().toISOString();
+    await legacy.transaction([
+      {
+        query: `INSERT INTO collections (id, name, auth, updated_at) VALUES ('c1', 'Old', '{"type":"none"}', ?)`,
+        values: [now],
+      },
+      {
+        query: `INSERT INTO variables (id, collection_id, key, value, is_secret, updated_at) VALUES ('s1', 'c1', 'k', 'secret', 1, ?)`,
+        values: [now],
+      },
+      {
+        query: `INSERT INTO variables (id, collection_id, key, value, is_secret, updated_at) VALUES ('p1', 'c1', 'p', 'plain', 0, ?)`,
+        values: [now],
+      },
+    ]);
+
+    await migrate(legacy);
+
+    const entries = (await listOutbox(legacy)).filter(
+      (entry) => entry.tableName === 'user_secret_values',
+    );
+    expect(entries.map((entry) => [entry.rowId, entry.payload])).toEqual([
+      ['s1', { value: 'secret' }],
+    ]);
   });
 });
