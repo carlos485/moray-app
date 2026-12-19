@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+:root {
+  --bg: #ffffff;
+  --bar: #f2f3f5;
+  --sidebar: #f7f8fa;
+  --border: #dfe1e5;
+  --fg: #1e1f22;
+  --fg-muted: #5e6270;
+  --accent: #3b6fd6;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  --bg: #1e1f22;
+  --bar: #2b2d30;
+  --sidebar: #26282b;
+  --border: #393b40;
+  --fg: #dfe1e5;
+  --fg-muted: #9a9ea6;
+  --accent: #548af7;
+  --on-accent: #0f1115;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bar: var(--bar);
+  --color-sidebar: var(--sidebar);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
