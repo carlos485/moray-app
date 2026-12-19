@@ -1,0 +1,9 @@
+node_modules
+dist
+target
+pnpm-lock.yaml
+docs
+supabase
+apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/icons
+CLAUDE.md

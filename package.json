@@ -1,0 +1,16 @@
+{
+  "name": "moray",
+  "private": true,
+  "packageManager": "pnpm@9.11.0",
+  "scripts": {
+    "test": "pnpm -C apps/desktop test",
+    "lint": "pnpm -C apps/desktop lint",
+    "typecheck": "pnpm -C apps/desktop typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "supabase": "^3.7.0"
+  }
+}
