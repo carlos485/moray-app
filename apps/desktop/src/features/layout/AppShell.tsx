@@ -5,8 +5,13 @@ import { useCollectionData, useStores, useWorkspace } from '../../state/stores-c
 import { Button } from '../../ui/Button';
 import { CollectionPicker } from '../collections/CollectionPicker';
 import { CollectionTabs } from '../collections/CollectionTabs';
+import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
+import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
+import { EnvironmentSelector } from '../environments/EnvironmentSelector';
+import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { Sidebar } from '../sidebar/Sidebar';
 import { knownEndpointIds, resolveOpenEndpoints } from '../sidebar/sidebar-model';
+import { VariablesPanel } from '../variables/VariablesPanel';
 
 /** Loads each open collection's content once, dropping open endpoints that no longer exist. */
 function useOpenCollectionContent(openIds: string[]) {
@@ -29,20 +34,24 @@ function MainView({ collectionId }: { collectionId: string }) {
     (state) => getCollectionWorkspace(state.workspace, collectionId).selectedEndpointId,
   );
   const selected = content
-    ? resolveOpenEndpoints(content, selectedId ? [selectedId] : [])[0]?.endpoint
+    ? resolveOpenEndpoints(content, selectedId ? [selectedId] : [])[0]
     : undefined;
 
-  return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-2 text-fg-muted">
-      {selected ? (
-        <>
-          <h1 className="text-lg font-semibold text-fg">{selected.name}</h1>
-          <p>{es.main.editorPending}</p>
-        </>
-      ) : (
+  if (!content || !selected) {
+    return (
+      <section className="flex flex-1 items-center justify-center text-fg-muted">
         <p>{es.main.noEndpointSelected}</p>
-      )}
-    </section>
+      </section>
+    );
+  }
+  return (
+    <EndpointEditor
+      key={selected.endpoint.id}
+      collectionId={collectionId}
+      endpoint={selected.endpoint}
+      content={content}
+      hasDraft={selected.hasDraft}
+    />
   );
 }
 
@@ -73,23 +82,76 @@ function StatusBar({ collectionId }: { collectionId: string | null }) {
   );
 }
 
+type Panel = 'environments' | 'variables';
+
+function CollectionPanel({
+  panel,
+  collectionId,
+  onClose,
+}: {
+  panel: Panel;
+  collectionId: string;
+  onClose: () => void;
+}) {
+  const content = useCollectionData((state) => state.contents[collectionId]);
+  if (!content) return null;
+  return panel === 'environments' ? (
+    <EnvironmentsPanel collectionId={collectionId} content={content} onClose={onClose} />
+  ) : (
+    <VariablesPanel collectionId={collectionId} content={content} onClose={onClose} />
+  );
+}
+
 export function AppShell() {
   const openIds = useWorkspace((state) => state.workspace.openCollectionIds);
   const activeId = useWorkspace((state) => state.workspace.activeCollectionId);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
   useOpenCollectionContent(openIds);
 
   return (
     <div className="flex h-screen flex-col bg-bg text-fg">
-      <CollectionTabs />
+      <div className="flex items-stretch bg-bar">
+        <div className="min-w-0 flex-1">
+          <CollectionTabs />
+        </div>
+        {activeId && (
+          <div className="flex items-center gap-2 border-b border-border px-2">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-sm text-fg-muted hover:bg-sidebar hover:text-fg"
+              onClick={() => setCustomVariablesOpen(true)}
+            >
+              {es.customVariables.open}
+            </button>
+            <EnvironmentSelector
+              key={activeId}
+              collectionId={activeId}
+              onCreateEnvironment={() => setPanel('environments')}
+            />
+          </div>
+        )}
+      </div>
       {activeId ? (
         <div className="flex min-h-0 flex-1">
-          <Sidebar key={activeId} collectionId={activeId} />
+          <Sidebar
+            key={activeId}
+            collectionId={activeId}
+            onOpenEnvironments={() => setPanel('environments')}
+            onOpenVariables={() => setPanel('variables')}
+          />
           <MainView collectionId={activeId} />
         </div>
       ) : (
         <EmptyState />
       )}
       <StatusBar collectionId={activeId} />
+      {customVariablesOpen && (
+        <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
+      )}
+      {activeId && panel && (
+        <CollectionPanel panel={panel} collectionId={activeId} onClose={() => setPanel(null)} />
+      )}
     </div>
   );
 }

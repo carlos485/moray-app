@@ -8,6 +8,7 @@ import {
   closeCollection,
   closeEndpoint,
   openCollection,
+  setActiveEnvironment,
   openEndpoint,
   pruneEndpoints,
   pruneWorkspace,
@@ -27,6 +28,7 @@ export interface WorkspaceStore {
   openEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   selectEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   closeEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
+  setActiveEnvironment: (collectionId: string, environmentId: string | null) => Promise<void>;
   /** Closes open endpoints that no longer exist once a collection's data has been loaded. */
   pruneEndpoints: (collectionId: string, existingEndpointIds: ReadonlySet<string>) => Promise<void>;
 }
@@ -51,7 +53,10 @@ export function createWorkspaceStore(database: SqlDatabase): WorkspaceStoreApi {
         const existingIds = new Set(
           (await listCollections(database)).map((collection) => collection.id),
         );
-        set({ workspace: pruneWorkspace(saved, existingIds), ready: true });
+        set({
+          workspace: pruneWorkspace({ ...EMPTY_WORKSPACE, ...saved }, existingIds),
+          ready: true,
+        });
       },
       openCollection: (collectionId) => apply((state) => openCollection(state, collectionId)),
       activateCollection: (collectionId) =>
@@ -63,6 +68,8 @@ export function createWorkspaceStore(database: SqlDatabase): WorkspaceStoreApi {
         apply((state) => selectEndpoint(state, collectionId, endpointId)),
       closeEndpoint: (collectionId, endpointId) =>
         apply((state) => closeEndpoint(state, collectionId, endpointId)),
+      setActiveEnvironment: (collectionId, environmentId) =>
+        apply((state) => setActiveEnvironment(state, collectionId, environmentId)),
       pruneEndpoints: (collectionId, existingEndpointIds) =>
         apply((state) => pruneEndpoints(state, collectionId, existingEndpointIds)),
     };

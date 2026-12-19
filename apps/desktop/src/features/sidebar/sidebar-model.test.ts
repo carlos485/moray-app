@@ -52,6 +52,8 @@ const content: CollectionContent = {
     endpoint('e3', 'Salud', null, '/health'),
   ],
   drafts: [],
+  environments: [],
+  variables: [],
 };
 
 describe('buildTree', () => {

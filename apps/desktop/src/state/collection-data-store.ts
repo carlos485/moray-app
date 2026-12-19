@@ -1,7 +1,18 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { HttpMethod } from '../core/model';
+import { HttpMethod, type Auth } from '../core/model';
+import type { CustomVariable } from '../core/variables/types';
 import type { SqlDatabase } from '../data/local/database';
-import { createCollection, listCollections } from '../data/local/repositories/collections';
+import {
+  createCollection,
+  listCollections,
+  updateCollection,
+} from '../data/local/repositories/collections';
+import {
+  createCustomVariable,
+  deleteCustomVariable,
+  listCustomVariables,
+  updateCustomVariable,
+} from '../data/local/repositories/custom-variables';
 import { deleteDraft, listDrafts, putDraft } from '../data/local/repositories/drafts';
 import {
   createEndpoint,
@@ -10,27 +21,46 @@ import {
   saveEndpoint,
 } from '../data/local/repositories/endpoints';
 import {
+  createEnvironment,
+  deleteEnvironment,
+  listEnvironments,
+  updateEnvironment,
+} from '../data/local/repositories/environments';
+import {
   createFolder,
   deleteFolder,
   listFolders,
   renameFolder,
 } from '../data/local/repositories/folders';
+import {
+  createVariable,
+  deleteVariable,
+  listVariables,
+  updateVariable,
+} from '../data/local/repositories/variables';
 import type {
   CollectionRecord,
   DraftRecord,
   EndpointRecord,
+  EnvironmentRecord,
   FolderRecord,
+  VariableRecord,
 } from '../data/local/records';
-import { newId } from '../data/local/sql';
+import { newId, nowIso } from '../data/local/sql';
+import { createDraftWriter } from './draft-writer';
 
 export interface CollectionContent {
   folders: FolderRecord[];
   endpoints: EndpointRecord[];
   drafts: DraftRecord[];
+  environments: EnvironmentRecord[];
+  /** Variables of the collection (`environmentId === null`) and of all its environments. */
+  variables: VariableRecord[];
 }
 
 export interface CollectionDataStore {
   collections: CollectionRecord[];
+  customVariables: CustomVariable[];
   contents: Record<string, CollectionContent>;
   loadCollections: () => Promise<void>;
   loadContent: (collectionId: string) => Promise<CollectionContent>;
@@ -41,6 +71,8 @@ export interface CollectionDataStore {
     folderId: string | null,
     untitledName: string,
   ) => Promise<string>;
+  /** Applies an edit to the in-memory draft at once; it reaches SQLite after a short debounce. */
+  editEndpoint: (endpoint: EndpointRecord) => void;
   deleteEndpoint: (endpoint: EndpointRecord) => Promise<void>;
   discardDraft: (collectionId: string, endpointId: string) => Promise<void>;
   /** Turns drafts into saved endpoints: updates existing ones and inserts new unsaved ones. */
@@ -48,6 +80,20 @@ export interface CollectionDataStore {
   createFolder: (collectionId: string, parentId: string | null, name: string) => Promise<void>;
   renameFolder: (folder: FolderRecord, name: string) => Promise<void>;
   deleteFolder: (folder: FolderRecord) => Promise<void>;
+  createEnvironment: (collectionId: string, name: string) => Promise<string>;
+  saveEnvironment: (environment: EnvironmentRecord) => Promise<void>;
+  /** Swaps the environment with its neighbour: `-1` moves it up, `1` down. */
+  moveEnvironment: (environment: EnvironmentRecord, direction: -1 | 1) => Promise<void>;
+  deleteEnvironment: (environment: EnvironmentRecord) => Promise<void>;
+  /** Creates the variable, or updates it when it already exists. */
+  saveVariable: (variable: VariableRecord) => Promise<void>;
+  deleteVariable: (variable: VariableRecord) => Promise<void>;
+  saveCollectionAuth: (collectionId: string, auth: Auth) => Promise<void>;
+  /** Creates the personal variable, or replaces it and its targets when it already exists. */
+  saveCustomVariable: (variable: CustomVariable) => Promise<void>;
+  deleteCustomVariable: (variable: CustomVariable) => Promise<void>;
+  /** Loads every collection's content, e.g. to pick targets for a personal variable. */
+  loadAllContents: () => Promise<void>;
 }
 
 export type CollectionDataStoreApi = StoreApi<CollectionDataStore>;
@@ -75,23 +121,56 @@ function newEndpointRecord(
   };
 }
 
+function withDraft(content: CollectionContent, endpoint: EndpointRecord): DraftRecord[] {
+  const existing = content.drafts.find((draft) => draft.endpointId === endpoint.id);
+  const saved = content.endpoints.find((candidate) => candidate.id === endpoint.id);
+  const next: DraftRecord = {
+    endpointId: endpoint.id,
+    collectionId: endpoint.collectionId,
+    endpoint,
+    baseRev: existing?.baseRev ?? saved?.rev ?? endpoint.rev,
+    updatedAt: nowIso(),
+  };
+  return existing
+    ? content.drafts.map((draft) => (draft === existing ? next : draft))
+    : [...content.drafts, next];
+}
+
+function swapped<Item>(items: Item[], index: number, other: number): Item[] {
+  const next = [...items];
+  [next[index], next[other]] = [next[other], next[index]];
+  return next;
+}
+
 export function createCollectionDataStore(database: SqlDatabase): CollectionDataStoreApi {
+  const draftWriter = createDraftWriter(database);
+
   return createStore<CollectionDataStore>((set, get) => {
     const loadContent = async (collectionId: string): Promise<CollectionContent> => {
-      const [folders, endpoints, drafts] = await Promise.all([
+      await draftWriter.flush();
+      const [folders, endpoints, drafts, environments, variables] = await Promise.all([
         listFolders(database, collectionId),
         listEndpoints(database, collectionId),
         listDrafts(database, collectionId),
+        listEnvironments(database, collectionId),
+        listVariables(database, collectionId),
       ]);
-      const content = { folders, endpoints, drafts };
+      const content = { folders, endpoints, drafts, environments, variables };
       set((state) => ({ contents: { ...state.contents, [collectionId]: content } }));
       return content;
     };
 
     return {
       collections: [],
+      customVariables: [],
       contents: {},
-      loadCollections: async () => set({ collections: await listCollections(database) }),
+      loadCollections: async () => {
+        const [collections, customVariables] = await Promise.all([
+          listCollections(database),
+          listCustomVariables(database),
+        ]);
+        set({ collections, customVariables });
+      },
       loadContent,
       createCollection: async (name) => {
         const id = newId();
@@ -105,11 +184,22 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         await loadContent(collectionId);
         return endpoint.id;
       },
+      editEndpoint: (endpoint) => {
+        const content = get().contents[endpoint.collectionId];
+        if (!content) return;
+        const drafts = withDraft(content, endpoint);
+        set((state) => ({
+          contents: { ...state.contents, [endpoint.collectionId]: { ...content, drafts } },
+        }));
+        draftWriter.schedule(endpoint);
+      },
       deleteEndpoint: async (endpoint) => {
+        draftWriter.cancel(endpoint.id);
         await deleteEndpoint(database, endpoint.id);
         await loadContent(endpoint.collectionId);
       },
       discardDraft: async (collectionId, endpointId) => {
+        draftWriter.cancel(endpointId);
         await deleteDraft(database, endpointId);
         await loadContent(collectionId);
       },
@@ -120,6 +210,7 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         for (const draft of drafts.filter((candidate) =>
           endpointIds.includes(candidate.endpointId),
         )) {
+          draftWriter.cancel(draft.endpointId);
           if (savedIds.has(draft.endpointId)) {
             await saveEndpoint(database, draft.endpoint);
           } else {
@@ -140,6 +231,69 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
       deleteFolder: async (folder) => {
         await deleteFolder(database, folder);
         await loadContent(folder.collectionId);
+      },
+      createEnvironment: async (collectionId, name) => {
+        const { environments } = get().contents[collectionId] ?? (await loadContent(collectionId));
+        const id = newId();
+        await createEnvironment(database, {
+          id,
+          collectionId,
+          name,
+          baseUrl: null,
+          auth: null,
+          sortOrder: environments.length,
+        });
+        await loadContent(collectionId);
+        return id;
+      },
+      saveEnvironment: async (environment) => {
+        await updateEnvironment(database, environment);
+        await loadContent(environment.collectionId);
+      },
+      moveEnvironment: async (environment, direction) => {
+        const { environments } =
+          get().contents[environment.collectionId] ?? (await loadContent(environment.collectionId));
+        const index = environments.findIndex((candidate) => candidate.id === environment.id);
+        const other = index + direction;
+        if (index === -1 || other < 0 || other >= environments.length) return;
+        const reordered = swapped(environments, index, other);
+        for (const [position, candidate] of reordered.entries()) {
+          if (candidate.sortOrder !== position) {
+            await updateEnvironment(database, { ...candidate, sortOrder: position });
+          }
+        }
+        await loadContent(environment.collectionId);
+      },
+      deleteEnvironment: async (environment) => {
+        await deleteEnvironment(database, environment.id);
+        await loadContent(environment.collectionId);
+      },
+      saveVariable: async (variable) => {
+        const { variables } =
+          get().contents[variable.collectionId] ?? (await loadContent(variable.collectionId));
+        const exists = variables.some((candidate) => candidate.id === variable.id);
+        await (exists ? updateVariable : createVariable)(database, variable);
+        await loadContent(variable.collectionId);
+      },
+      deleteVariable: async (variable) => {
+        await deleteVariable(database, variable.id);
+        await loadContent(variable.collectionId);
+      },
+      saveCustomVariable: async (variable) => {
+        const exists = get().customVariables.some((candidate) => candidate.id === variable.id);
+        await (exists ? updateCustomVariable : createCustomVariable)(database, variable);
+        await get().loadCollections();
+      },
+      deleteCustomVariable: async (variable) => {
+        await deleteCustomVariable(database, variable.id);
+        await get().loadCollections();
+      },
+      loadAllContents: async () => {
+        await Promise.all(get().collections.map((collection) => loadContent(collection.id)));
+      },
+      saveCollectionAuth: async (collectionId, auth) => {
+        await updateCollection(database, collectionId, { auth });
+        await get().loadCollections();
       },
     };
   });

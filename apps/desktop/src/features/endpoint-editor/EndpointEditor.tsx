@@ -1,0 +1,122 @@
+import { useCallback, useState } from 'react';
+import type { EndpointRecord } from '../../data/local/records';
+import { es } from '../../i18n/es';
+import type { CollectionContent } from '../../state/collection-data-store';
+import { useStores } from '../../state/stores-context';
+import { Button } from '../../ui/Button';
+import { KeyValueTable } from '../../ui/KeyValueTable';
+import { ResizableSplit } from '../../ui/ResizableSplit';
+import { ResponsePanel } from '../response/ResponsePanel';
+import { AuthTab } from './AuthTab';
+import { BodyTab } from './BodyTab';
+import { curlFor } from './curl';
+import { EditorTabs, type EditorTab } from './EditorTabs';
+import { ParamsTab } from './ParamsTab';
+import { UrlBar } from './UrlBar';
+import { useEditorContext } from './use-editor-context';
+import { useKeyboardShortcut } from './use-keyboard-shortcut';
+import { useSend } from './use-send';
+
+type CopyStatus = 'copied' | 'failed' | 'relative-url' | null;
+
+const COPY_MESSAGES: Record<Exclude<CopyStatus, null>, string> = {
+  copied: es.editor.curlCopied,
+  failed: es.editor.curlCopyFailed,
+  'relative-url': es.editor.curlRelativeUrl,
+};
+
+interface EndpointEditorProps {
+  collectionId: string;
+  endpoint: EndpointRecord;
+  content: CollectionContent;
+  hasDraft: boolean;
+}
+
+export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: EndpointEditorProps) {
+  const { data } = useStores();
+  const { context, variableInfo } = useEditorContext(collectionId, content);
+  const { exchange, isSending, send, cancel } = useSend(endpoint, context);
+  const [tab, setTab] = useState<EditorTab>('params');
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
+
+  const edit = useCallback((next: EndpointRecord) => data.getState().editEndpoint(next), [data]);
+  const save = useCallback(
+    () => void data.getState().saveDrafts(collectionId, [endpoint.id]),
+    [data, collectionId, endpoint.id],
+  );
+  useKeyboardShortcut('s', save);
+  useKeyboardShortcut('Enter', send);
+
+  const copyCurl = async () => {
+    const result = curlFor(endpoint, context);
+    if (!result.ok) return setCopyStatus('relative-url');
+    try {
+      await navigator.clipboard.writeText(result.curl);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('failed');
+    }
+  };
+
+  const tabProps = { endpoint, onChange: edit, variableInfo };
+
+  const editor = (
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <input
+          aria-label={es.editor.name}
+          value={endpoint.name}
+          className="flex-1 rounded border border-transparent bg-transparent px-1 text-lg font-semibold hover:border-border focus:border-accent focus:outline-none"
+          onChange={(event) => edit({ ...endpoint, name: event.target.value })}
+        />
+        {isSending ? (
+          <Button variant="danger" onClick={cancel}>
+            {es.response.cancel}
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={send}>
+            {es.response.send}
+          </Button>
+        )}
+        <Button onClick={() => void copyCurl()}>{es.editor.copyCurl}</Button>
+        <Button disabled={!hasDraft} onClick={save}>
+          {es.editor.save}
+        </Button>
+      </div>
+      {copyStatus && (
+        <p role="status" className="text-xs text-fg-muted">
+          {COPY_MESSAGES[copyStatus]}
+        </p>
+      )}
+      <UrlBar {...tabProps} context={context} />
+      <EditorTabs endpoint={endpoint} active={tab} onSelect={setTab} />
+      <div
+        role="tabpanel"
+        id="editor-tabpanel"
+        aria-labelledby={`editor-tab-${tab}`}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        {tab === 'params' && <ParamsTab {...tabProps} />}
+        {tab === 'headers' && (
+          <KeyValueTable
+            rows={endpoint.headers}
+            variableInfo={variableInfo}
+            onChange={(headers) => edit({ ...endpoint, headers })}
+          />
+        )}
+        {tab === 'body' && <BodyTab {...tabProps} />}
+        {tab === 'auth' && <AuthTab {...tabProps} context={context} />}
+      </div>
+    </div>
+  );
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col p-3">
+      <ResizableSplit
+        label={es.response.resize}
+        primary={editor}
+        secondary={<ResponsePanel exchange={exchange} />}
+      />
+    </section>
+  );
+}

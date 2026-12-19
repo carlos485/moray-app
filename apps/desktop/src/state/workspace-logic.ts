@@ -7,12 +7,15 @@ export interface WorkspaceState {
   openCollectionIds: string[];
   activeCollectionId: string | null;
   collections: Record<string, CollectionWorkspace>;
+  /** Remembered active environment per collection; absent means "no environment". */
+  activeEnvironmentIds: Record<string, string>;
 }
 
 export const EMPTY_WORKSPACE: WorkspaceState = {
   openCollectionIds: [],
   activeCollectionId: null,
   collections: {},
+  activeEnvironmentIds: {},
 };
 
 const EMPTY_COLLECTION_WORKSPACE: CollectionWorkspace = {
@@ -54,7 +57,30 @@ export function closeCollection(state: WorkspaceState, collectionId: string): Wo
     state.activeCollectionId === collectionId
       ? (openCollectionIds[index] ?? openCollectionIds[index - 1] ?? null)
       : state.activeCollectionId;
-  return { openCollectionIds, activeCollectionId, collections };
+  const activeEnvironmentIds = Object.fromEntries(
+    Object.entries(state.activeEnvironmentIds).filter(([id]) => id !== collectionId),
+  );
+  return { openCollectionIds, activeCollectionId, collections, activeEnvironmentIds };
+}
+
+export function getActiveEnvironmentId(state: WorkspaceState, collectionId: string): string | null {
+  return state.activeEnvironmentIds[collectionId] ?? null;
+}
+
+export function setActiveEnvironment(
+  state: WorkspaceState,
+  collectionId: string,
+  environmentId: string | null,
+): WorkspaceState {
+  if (getActiveEnvironmentId(state, collectionId) === environmentId) return state;
+  const remaining = Object.fromEntries(
+    Object.entries(state.activeEnvironmentIds).filter(([id]) => id !== collectionId),
+  );
+  return {
+    ...state,
+    activeEnvironmentIds:
+      environmentId === null ? remaining : { ...remaining, [collectionId]: environmentId },
+  };
 }
 
 function withCollectionWorkspace(

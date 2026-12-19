@@ -5,9 +5,11 @@ interface DialogProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** For panels with a list and a detail pane. */
+  wide?: boolean;
 }
 
-export function Dialog({ title, onClose, children, footer }: DialogProps) {
+export function Dialog({ title, onClose, children, footer, wide = false }: DialogProps) {
   const titleId = useId();
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function Dialog({ title, onClose, children, footer }: DialogProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-105 max-w-[90vw] rounded-md border border-border bg-bar text-fg shadow-xl"
+        className={`${wide ? 'w-[56rem]' : 'w-105'} max-w-[90vw] rounded-md border border-border bg-bar text-fg shadow-xl`}
       >
         <h2 id={titleId} className="border-b border-border px-4 py-3 text-sm font-semibold">
           {title}

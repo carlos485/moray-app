@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { editUrl } from '../../core/editor/endpoint-edit';
+import { HttpMethod } from '../../core/model';
+import { usesBaseUrl } from '../../core/url/url';
+import { interpolate } from '../../core/variables/resolve';
+import { es } from '../../i18n/es';
+import { CodeInput } from '../../ui/code-input/CodeInput';
+import type { EditorContext } from './editor-context';
+import type { EndpointTabProps } from './tab-props';
+
+const METHODS = Object.values(HttpMethod);
+
+function BaseUrlChip({ context, url }: { context: EditorContext; url: string }) {
+  if (context.resolvedBaseUrl === null || context.baseUrl === null) return null;
+  const resolvedUrl = interpolate(url, context.variables).text;
+  const bypassed = !usesBaseUrl(resolvedUrl, context.resolvedBaseUrl);
+
+  return (
+    <span
+      title={es.editor.baseUrl(context.resolvedBaseUrl)}
+      className={`flex shrink-0 items-center gap-2 rounded bg-bar px-2 font-mono text-xs ${bypassed ? 'opacity-50' : ''}`}
+    >
+      <span className={bypassed ? 'line-through' : ''}>{context.baseUrl}</span>
+      {bypassed && <span className="font-sans not-italic">{es.editor.baseUrlUnused}</span>}
+    </span>
+  );
+}
+
+export function UrlBar({
+  endpoint,
+  onChange,
+  variableInfo,
+  context,
+}: EndpointTabProps & { context: EditorContext }) {
+  const [baseUrlStripped, setBaseUrlStripped] = useState(false);
+
+  const changeUrl = (input: string) => {
+    const edit = editUrl(endpoint, input, context.resolvedBaseUrl);
+    setBaseUrlStripped(edit.baseUrlStripped);
+    onChange(edit.endpoint);
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-stretch gap-2">
+        <select
+          aria-label={es.editor.method}
+          value={endpoint.method}
+          className="rounded border border-border bg-bg px-2 font-mono text-sm"
+          onChange={(event) => onChange({ ...endpoint, method: event.target.value as HttpMethod })}
+        >
+          {METHODS.map((method) => (
+            <option key={method} value={method}>
+              {method}
+            </option>
+          ))}
+        </select>
+        <BaseUrlChip context={context} url={endpoint.url} />
+        <CodeInput
+          className="flex-1"
+          ariaLabel={es.editor.url}
+          placeholder={
+            context.baseUrl === null ? es.editor.urlPlaceholder : es.editor.pathPlaceholder
+          }
+          value={endpoint.url}
+          variableInfo={variableInfo}
+          onChange={changeUrl}
+        />
+      </div>
+      {baseUrlStripped && (
+        <p role="status" className="text-xs text-fg-muted">
+          {es.editor.baseUrlStripped}
+        </p>
+      )}
+    </div>
+  );
+}

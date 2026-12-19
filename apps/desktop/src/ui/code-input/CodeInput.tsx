@@ -1,0 +1,112 @@
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { json } from '@codemirror/lang-json';
+import { Annotation, EditorState, type Extension } from '@codemirror/state';
+import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
+import { useEffect, useRef } from 'react';
+import { codeInputTheme } from './theme';
+import {
+  refreshVariables,
+  variableHighlight,
+  type VariableInfoProvider,
+} from './variable-highlight';
+
+/** Marks edits that mirror a prop change, so they are not reported back through `onChange`. */
+const externalChange = Annotation.define<boolean>();
+
+const NO_VARIABLE_INFO: VariableInfoProvider = () => ({ found: true, text: '' });
+
+interface CodeInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  multiline?: boolean;
+  language?: 'json';
+  placeholder?: string;
+  variableInfo?: VariableInfoProvider;
+  className?: string;
+}
+
+/** A single-line input cannot hold line breaks: pasted text with them is rejected. */
+const singleLine = EditorState.transactionFilter.of((transaction) =>
+  transaction.docChanged && transaction.newDoc.lines > 1 ? [] : transaction,
+);
+
+function buildExtensions(
+  props: Pick<CodeInputProps, 'ariaLabel' | 'multiline' | 'language' | 'placeholder'>,
+  handlers: { onDocChange: (value: string) => void; provider: () => VariableInfoProvider },
+): Extension[] {
+  return [
+    history(),
+    keymap.of([...defaultKeymap, ...historyKeymap]),
+    codeInputTheme,
+    variableHighlight(handlers.provider),
+    EditorView.contentAttributes.of({ 'aria-label': props.ariaLabel }),
+    EditorView.updateListener.of((update) => {
+      const isExternal = update.transactions.some((transaction) =>
+        transaction.annotation(externalChange),
+      );
+      if (update.docChanged && !isExternal) handlers.onDocChange(update.state.doc.toString());
+    }),
+    ...(props.multiline ? [EditorView.lineWrapping] : [singleLine]),
+    ...(props.language === 'json' ? [json()] : []),
+    ...(props.placeholder ? [placeholderExtension(props.placeholder)] : []),
+  ];
+}
+
+export function CodeInput({
+  value,
+  onChange,
+  ariaLabel,
+  multiline = false,
+  language,
+  placeholder,
+  variableInfo = NO_VARIABLE_INFO,
+  className = '',
+}: CodeInputProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const latest = useRef({ value, onChange, variableInfo });
+
+  useEffect(() => {
+    latest.current = { value, onChange, variableInfo };
+    view.current?.dispatch({ effects: refreshVariables.of(null) });
+  }, [value, onChange, variableInfo]);
+
+  useEffect(() => {
+    if (!host.current) return;
+    const editor = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: latest.current.value,
+        extensions: buildExtensions(
+          { ariaLabel, multiline, language, placeholder },
+          {
+            onDocChange: (next) => latest.current.onChange(next),
+            provider: () => latest.current.variableInfo,
+          },
+        ),
+      }),
+    });
+    view.current = editor;
+    return () => {
+      editor.destroy();
+      view.current = null;
+    };
+  }, [ariaLabel, multiline, language, placeholder]);
+
+  useEffect(() => {
+    const editor = view.current;
+    if (!editor || editor.state.doc.toString() === value) return;
+    editor.dispatch({
+      changes: { from: 0, to: editor.state.doc.length, insert: value },
+      annotations: [externalChange.of(true)],
+    });
+  }, [value]);
+
+  return (
+    <div
+      ref={host}
+      className={`min-w-0 rounded border border-border bg-bg focus-within:border-accent ${className}`}
+    />
+  );
+}

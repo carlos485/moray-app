@@ -30,9 +30,21 @@ interface MenuState {
   target: TreeTarget;
 }
 
-const EMPTY_CONTENT: CollectionContent = { folders: [], endpoints: [], drafts: [] };
+const EMPTY_CONTENT: CollectionContent = {
+  folders: [],
+  endpoints: [],
+  drafts: [],
+  environments: [],
+  variables: [],
+};
 
-export function Sidebar({ collectionId }: { collectionId: string }) {
+interface SidebarProps {
+  collectionId: string;
+  onOpenEnvironments: () => void;
+  onOpenVariables: () => void;
+}
+
+export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: SidebarProps) {
   const { workspace, data } = useStores();
   const content = useCollectionData((state) => state.contents[collectionId]) ?? EMPTY_CONTENT;
   const collectionWorkspace = useWorkspace((state) =>
@@ -173,10 +185,10 @@ export function Sidebar({ collectionId }: { collectionId: string }) {
         </div>
       </section>
       <footer className="flex gap-3 border-t border-border px-3 py-2 text-sm text-fg-muted">
-        <button type="button" disabled title={es.common.comingSoon}>
+        <button type="button" className="hover:text-fg" onClick={onOpenEnvironments}>
           {es.sidebar.environments}
         </button>
-        <button type="button" disabled title={es.common.comingSoon}>
+        <button type="button" className="hover:text-fg" onClick={onOpenVariables}>
           {es.sidebar.variables}
         </button>
       </footer>
