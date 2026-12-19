@@ -324,6 +324,63 @@ export const es = {
           : `Sobrescribe ${count} variables existentes.`,
     },
   },
+  auth: {
+    signInTitle: 'Inicia sesión',
+    signUpTitle: 'Crea tu cuenta',
+    resetTitle: 'Recupera tu contraseña',
+    newPasswordTitle: 'Elige una contraseña nueva',
+    email: 'Correo electrónico',
+    password: 'Contraseña',
+    newPassword: 'Contraseña nueva',
+    signIn: 'Iniciar sesión',
+    signUp: 'Crear cuenta',
+    sendResetLink: 'Enviar enlace',
+    saveNewPassword: 'Guardar contraseña',
+    withGoogle: 'Continuar con Google',
+    withGithub: 'Continuar con GitHub',
+    or: 'o',
+    forgotPassword: '¿Olvidaste tu contraseña?',
+    goToSignUp: '¿No tienes cuenta? Crea una',
+    goToSignIn: '¿Ya tienes cuenta? Inicia sesión',
+    backToSignIn: 'Volver a iniciar sesión',
+    working: 'Un momento…',
+    reauthenticate:
+      'Tu sesión ya no es válida. Inicia sesión otra vez: tus datos locales y cambios pendientes se conservan.',
+    oauthOpened: 'Terminaremos el acceso en tu navegador. Cuando acabes, vuelve a Moray.',
+    confirmationSent: (email: string) =>
+      `Te enviamos un enlace de confirmación a ${email}. Ábrelo para activar tu cuenta y vuelve a Moray.`,
+    resetSent: (email: string) =>
+      `Si ${email} tiene una cuenta, recibirás un enlace para elegir una contraseña nueva.`,
+    problems: {
+      emailInvalid: 'Escribe un correo válido, por ejemplo nombre@dominio.com.',
+      passwordTooShort: (min: number) => `La contraseña debe tener al menos ${min} caracteres.`,
+    },
+    errors: {
+      'invalid-credentials': 'Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo.',
+      'email-not-confirmed':
+        'Aún no confirmas tu correo. Abre el enlace que te enviamos y vuelve a intentarlo.',
+      'already-registered':
+        'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.',
+      'weak-password': 'La contraseña es demasiado débil. Usa una más larga y variada.',
+      'rate-limited': 'Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a probar.',
+      network: 'No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.',
+      unknown: 'No se pudo completar la operación. Inténtalo de nuevo en unos minutos.',
+    },
+    linkError: (detail: string) => `El enlace no funcionó: ${detail}`,
+    dismiss: 'Descartar aviso',
+    account: {
+      menu: 'Cuenta',
+      offline: 'Sin conexión',
+      offlineHint: 'Trabajas con tus datos locales. Se reconectará solo cuando vuelva la red.',
+      signOut: 'Cerrar sesión',
+      signOutTitle: 'Cerrar sesión',
+      signOutMessage: 'Tus datos locales se conservan en este equipo para cuando vuelvas a entrar.',
+      deleteLocalData: 'Borrar también los datos locales de este equipo',
+      deleteLocalDataWarning:
+        'Se eliminarán las colecciones y borradores guardados solo en este equipo. No se puede deshacer.',
+      signOutFailed: 'No se pudo cerrar la sesión. Inténtalo de nuevo.',
+    },
+  },
   status: {
     drafts: (count: number) => (count === 1 ? '1 borrador' : `${count} borradores`),
   },

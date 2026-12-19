@@ -3,6 +3,7 @@ import { es } from '../../i18n/es';
 import { getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
+import { AccountMenu } from '../auth/AccountMenu';
 import { CollectionPicker } from '../collections/CollectionPicker';
 import { CollectionTabs } from '../collections/CollectionTabs';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
@@ -90,7 +91,10 @@ function StatusBar({ collectionId }: { collectionId: string | null }) {
   return (
     <footer className="flex h-6 items-center justify-between border-t border-border bg-bar px-3 text-xs text-fg-muted">
       <span>{es.app.name}</span>
-      {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+      <div className="flex items-center gap-4">
+        {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+        <AccountMenu />
+      </div>
     </footer>
   );
 }

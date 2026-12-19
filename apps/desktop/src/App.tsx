@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { AppShell } from './features/layout/AppShell';
 import { es } from './i18n/es';
-import { bootstrapStores } from './state/bootstrap';
 import type { Stores } from './state/stores';
 import { StoresContext } from './state/stores-context';
 
 type LoadState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; stores: Stores };
 
 interface AppProps {
-  loadStores?: () => Promise<Stores>;
+  loadStores: () => Promise<Stores>;
 }
 
-export default function App({ loadStores = bootstrapStores }: AppProps) {
+export default function App({ loadStores }: AppProps) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   useEffect(() => {

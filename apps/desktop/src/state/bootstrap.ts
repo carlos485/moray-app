@@ -1,12 +1,28 @@
+import { userDatabaseFileName } from '../core/session/session';
 import { openTauriDatabase } from '../data/local/tauri-database';
+import { adoptLegacyDatabase } from '../data/local/local-files';
 import { createStores, type Stores } from './stores';
 
-const DATABASE_FILE = 'moray.db';
+const pendingByUser = new Map<string, Promise<Stores>>();
 
-let pending: Promise<Stores> | null = null;
+async function openUserStores(userFile: string): Promise<Stores> {
+  await adoptLegacyDatabase(userFile);
+  return createStores(await openTauriDatabase(userFile));
+}
 
-/** Memoized so React StrictMode's double effect run opens the database only once. */
-export function bootstrapStores(): Promise<Stores> {
-  pending ??= openTauriDatabase(DATABASE_FILE).then(createStores);
+/** Memoized per user so React StrictMode's double effect run opens each database only once.
+ * A failed attempt is forgotten so a retry can succeed. */
+export function bootstrapStores(userId: string): Promise<Stores> {
+  const userFile = userDatabaseFileName(userId);
+  let pending = pendingByUser.get(userFile);
+  if (!pending) {
+    pending = openUserStores(userFile);
+    pendingByUser.set(userFile, pending);
+    pending.catch(() => pendingByUser.delete(userFile));
+  }
   return pending;
+}
+
+export function forgetUserStores(userId: string): void {
+  pendingByUser.delete(userDatabaseFileName(userId));
 }
