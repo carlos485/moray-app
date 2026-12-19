@@ -1,4 +1,5 @@
 import { toServerData } from './push-payload';
+import { stableStringify } from './stable-json';
 import type { PendingChange, PushResult, Row } from './types';
 
 /** Tables whose conflicts the user resolves; for the rest the server wins (SPEC §12.4). */
@@ -12,17 +13,6 @@ export type PushAction =
   | { kind: 'needs-resolution'; serverRow: Row; reason: ConflictReason }
   | { kind: 'forbidden'; detail: string }
   | { kind: 'retry'; detail: string };
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    const entries = Object.entries(value as Row)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`);
-    return `{${entries.join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
 
 /** True when the server already holds exactly what this change would write, e.g. the reply to an
  * earlier attempt got lost. Timestamps are compared by presence: both sides stamp their own. */
