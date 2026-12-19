@@ -398,7 +398,7 @@ Como las colecciones se comparten, un script puede venir de otra persona:
 
 ### 9.1 Supabase
 
-- Proyecto Supabase con Auth y PostgreSQL. Desarrollo local con **Supabase CLI** (`supabase start`, requiere Docker).
+- Proyecto Supabase con Auth y PostgreSQL. Desarrollo local con **Supabase CLI** (`supabase start`, requiere Docker). La CLI es una devDependency del workspace: se invoca como `pnpm exec supabase …` (en este documento se abrevia `supabase …`).
 - Esquema y políticas en `supabase/migrations/*.sql`. **Todas las tablas con RLS activado.**
 - El cliente usa la clave pública (anon/publishable). Nunca la `service_role` en la app.
 - Configuración en `apps/desktop/.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`); `.env.example` versionado.
@@ -626,7 +626,7 @@ moray/
 │     ├─ .env.example
 │     └─ package.json
 ├─ supabase/
-│  ├─ config.toml
+│  ├─ config.jsonc                ← lo genera `supabase init` (CLI 3.x)
 │  ├─ migrations/                 esquema, RLS, RPC push_changes / pull_changes
 │  ├─ tests/                      pgTAP (RLS y RPC)
 │  └─ seed.sql
@@ -652,7 +652,7 @@ Cada fase termina con la app funcionando y sus validaciones en verde.
 
 ### Fase 0 — Base del proyecto
 - Monorepo pnpm, app Tauri + React + TS + Tailwind, vitest, ESLint/Prettier.
-- Proyecto Supabase local (`supabase init`, `supabase start`).
+- Proyecto Supabase local (Supabase CLI como devDependency; `supabase init`, `supabase start`).
 - Validación: `pnpm -C apps/desktop test` en verde · `pnpm -C apps/desktop tauri dev` abre la ventana · `supabase status` muestra los servicios.
 
 ### Fase 1 — Núcleo local (sin login)
