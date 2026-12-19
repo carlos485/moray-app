@@ -22,6 +22,17 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(http::HttpRequests::default())
+        .setup(|app| {
+            // The installer registers moray:// for release builds; `tauri dev` has no
+            // installer, so the scheme is registered at runtime.
+            #[cfg(all(debug_assertions, any(windows, target_os = "linux")))]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                app.deep_link().register_all()?;
+            }
+            let _ = app;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             db::db_transaction,
             http::http_send,
