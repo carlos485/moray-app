@@ -14,6 +14,11 @@ export function useStores(): Stores {
   return stores;
 }
 
+/** `null` outside a workspace, for UI that also renders on its own (tests, sign-out dialog). */
+export function useOptionalStores(): Stores | null {
+  return useContext(StoresContext);
+}
+
 export function useWorkspace<Selected>(selector: (state: WorkspaceStore) => Selected): Selected {
   return useStore(useStores().workspace, selector);
 }

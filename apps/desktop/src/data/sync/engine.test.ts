@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpMethod } from '../../core/model';
 import type { Row } from '../../core/sync/types';
 import { FakeSyncServer } from '../../test/fake-sync-server';
+import { createFakeNetwork, type FakeNetwork } from '../../test/fake-network';
 import { createMigratedDatabase } from '../../test/memory-database';
 import type { SqlDatabase } from '../local/database';
 import { createCollection, listCollections } from '../local/repositories/collections';
@@ -17,7 +18,7 @@ import { createVariable, listVariables, updateVariable } from '../local/reposito
 import type { EndpointRecord, VariableRecord } from '../local/records';
 import { observeWrites } from '../local/observable-database';
 import { listConflicts, resolveKeepMine, resolveSaveAsCopy, resolveUseServer } from './conflicts';
-import { createSyncEngine, type NetworkMonitor, type SyncEngine } from './engine';
+import { createSyncEngine, type SyncEngine } from './engine';
 
 const COLLECTION_ID = '10000000-0000-0000-0000-000000000001';
 const ENDPOINT_ID = '40000000-0000-0000-0000-000000000001';
@@ -85,26 +86,10 @@ const serverEndpoint = (overrides: Row = {}): Row => ({
   ...overrides,
 });
 
-function createNetwork(online = true) {
-  const listeners = new Set<(online: boolean) => void>();
-  const monitor: NetworkMonitor & { set: (value: boolean) => void } = {
-    isOnline: () => online,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    set: (value) => {
-      online = value;
-      listeners.forEach((listener) => listener(value));
-    },
-  };
-  return monitor;
-}
-
 describe('sync engine', () => {
   let database: SqlDatabase;
   let server: FakeSyncServer;
-  let network: ReturnType<typeof createNetwork>;
+  let network: FakeNetwork;
   let engine: SyncEngine;
   let clock: Date;
 
@@ -126,7 +111,7 @@ describe('sync engine', () => {
   beforeEach(async () => {
     database = await createMigratedDatabase();
     server = new FakeSyncServer();
-    network = createNetwork();
+    network = createFakeNetwork();
     clock = new Date('2026-06-01T10:00:00.000Z');
     engine = newEngine();
   });

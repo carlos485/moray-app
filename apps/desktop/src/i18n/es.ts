@@ -379,6 +379,93 @@ export const es = {
       deleteLocalDataWarning:
         'Se eliminarán las colecciones y borradores guardados solo en este equipo. No se puede deshacer.',
       signOutFailed: 'No se pudo cerrar la sesión. Inténtalo de nuevo.',
+      unsyncedWarning: (count: number) =>
+        `Tienes ${count === 1 ? '1 cambio' : `${count} cambios`} sin sincronizar. Se enviarán la próxima vez que entres en este equipo; si borras los datos locales, se perderán.`,
+    },
+  },
+  sync: {
+    open: 'Estado de sincronización',
+    indicator: {
+      synced: 'Sincronizado',
+      syncing: 'Sincronizando…',
+      pending: 'Cambios pendientes',
+      offline: 'Sin conexión',
+      conflict: 'Conflicto por resolver',
+      error: 'Error de sincronización',
+    },
+    pendingCount: (count: number) =>
+      count === 1 ? '1 cambio pendiente' : `${count} cambios pendientes`,
+    dialogTitle: 'Sincronización',
+    lastSynced: (when: string) => `Última sincronización: ${when}`,
+    neverSynced: 'Aún no se ha sincronizado en esta sesión.',
+    syncNow: 'Sincronizar ahora',
+    offlineHint: 'Tus cambios se guardan en este equipo y se enviarán al recuperar la conexión.',
+    errors: {
+      unauthorized:
+        'Tu sesión no sirve para sincronizar. Cierra sesión e inicia otra vez; tus cambios locales se conservan.',
+      server:
+        'El servidor rechazó la sincronización. Se reintentará sola; si persiste, revisa tu conexión.',
+    },
+    conflictsTitle: 'Conflictos por resolver',
+    noticesTitle: 'Avisos recientes',
+    allClear: 'Todo en orden.',
+    resolve: 'Resolver',
+    viewMine: 'Ver mi versión',
+    dismiss: 'Descartar',
+    kinds: {
+      collections: 'colección',
+      folders: 'carpeta',
+      environments: 'ambiente',
+      endpoints: 'endpoint',
+      variables: 'variable',
+      custom_variables: 'variable personalizada',
+      custom_variable_targets: 'destino de variable',
+    },
+    reasons: {
+      'edited-on-server': (kind: string, name: string) =>
+        `«${name}» (${kind}) también cambió en el servidor mientras lo editabas.`,
+      'deleted-on-server': (kind: string, name: string) =>
+        `«${name}» (${kind}) se eliminó en el servidor, pero tú lo habías editado.`,
+      'server-won': (kind: string, name: string) =>
+        `«${name}» (${kind}) cambió en otro equipo: se aplicó la versión del servidor.`,
+      forbidden: (kind: string, name: string) =>
+        `No tienes permiso para modificar «${name}» (${kind}): se revirtió tu cambio.`,
+    },
+    conflict: {
+      title: 'Conflicto',
+      field: 'Campo',
+      mine: 'Mi versión',
+      server: 'Servidor',
+      keepMine: 'Usar la mía',
+      restoreMine: 'Restaurar la mía',
+      useServer: 'Usar la del servidor',
+      saveCopy: 'Guardar la mía como copia',
+      copyName: (name: string) => `${name} (copia)`,
+      noDifferences: 'Las dos versiones solo difieren en datos internos.',
+      deletedOnServer: 'Eliminado en el servidor',
+      resolveFailed: 'No se pudo resolver el conflicto. Inténtalo de nuevo.',
+    },
+    fields: {
+      name: 'Nombre',
+      description: 'Descripción',
+      method: 'Método',
+      url: 'URL',
+      params: 'Parámetros',
+      headers: 'Cabeceras',
+      body: 'Cuerpo',
+      auth: 'Autenticación',
+      pre_script: 'Script previo',
+      post_script: 'Script posterior',
+      sort_order: 'Orden',
+      folder_id: 'Carpeta',
+      parent_id: 'Carpeta superior',
+      base_url: 'URL base',
+      key: 'Clave',
+      value: 'Valor',
+      enabled: 'Activa',
+      is_secret: 'Secreta',
+      is_protected: 'Protegida',
+      kind: 'Tipo',
     },
   },
   status: {

@@ -4,6 +4,8 @@ import { getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { AccountMenu } from '../auth/AccountMenu';
+import { SyncIndicatorButton } from '../sync/SyncIndicatorButton';
+import { SyncNotices } from '../sync/SyncNotices';
 import { CollectionPicker } from '../collections/CollectionPicker';
 import { CollectionTabs } from '../collections/CollectionTabs';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
@@ -93,6 +95,7 @@ function StatusBar({ collectionId }: { collectionId: string | null }) {
       <span>{es.app.name}</span>
       <div className="flex items-center gap-4">
         {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+        <SyncIndicatorButton />
         <AccountMenu />
       </div>
     </footer>
@@ -168,6 +171,7 @@ export function AppShell() {
         <EmptyState />
       )}
       <StatusBar collectionId={activeId} />
+      <SyncNotices />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
       )}
