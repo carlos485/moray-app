@@ -1,0 +1,54 @@
+mod client;
+mod types;
+
+use std::collections::HashMap;
+use std::sync::{Mutex, PoisonError};
+
+use tauri::State;
+use tokio::sync::oneshot;
+
+pub use types::{HttpError, SendOptions, SendRequest, SendResponse};
+
+/// In-flight requests by id, so `http_cancel` can interrupt them.
+#[derive(Default)]
+pub struct HttpRequests(Mutex<HashMap<String, oneshot::Sender<()>>>);
+
+impl HttpRequests {
+    fn register(&self, request_id: String, canceller: oneshot::Sender<()>) {
+        self.lock().insert(request_id, canceller);
+    }
+
+    fn finish(&self, request_id: &str) {
+        self.lock().remove(request_id);
+    }
+
+    fn cancel(&self, request_id: &str) {
+        if let Some(canceller) = self.lock().remove(request_id) {
+            // The receiver is gone when the request already finished; nothing left to cancel.
+            let _ = canceller.send(());
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, oneshot::Sender<()>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+#[tauri::command]
+pub async fn http_send(
+    requests: State<'_, HttpRequests>,
+    request_id: String,
+    request: SendRequest,
+    options: SendOptions,
+) -> Result<SendResponse, HttpError> {
+    let (canceller, cancelled) = oneshot::channel();
+    requests.register(request_id.clone(), canceller);
+    let result = client::send(request, &options, cancelled).await;
+    requests.finish(&request_id);
+    result
+}
+
+#[tauri::command]
+pub fn http_cancel(requests: State<'_, HttpRequests>, request_id: String) {
+    requests.cancel(&request_id);
+}
