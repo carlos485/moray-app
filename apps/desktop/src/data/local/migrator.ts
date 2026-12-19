@@ -1,5 +1,6 @@
 import type { SqlDatabase, SqlStatement } from './database';
 import { initialMigration } from './migrations/001-initial';
+import { syncMigration } from './migrations/002-sync';
 
 export interface Migration {
   version: number;
@@ -7,7 +8,7 @@ export interface Migration {
   statements: string[];
 }
 
-export const MIGRATIONS: Migration[] = [initialMigration];
+export const MIGRATIONS: Migration[] = [initialMigration, syncMigration];
 
 const CREATE_MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS schema_migrations (
   version INTEGER PRIMARY KEY,

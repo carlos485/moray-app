@@ -13,7 +13,7 @@ describe('migrate', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([1]);
+    expect(applied).toEqual([1, 2]);
     expect(await tables(database)).toEqual(
       expect.arrayContaining([
         'collections',
@@ -25,6 +25,9 @@ describe('migrate', () => {
         'custom_variable_targets',
         'drafts',
         'ui_state',
+        'outbox',
+        'sync_state',
+        'conflict_log',
         'schema_migrations',
       ]),
     );
