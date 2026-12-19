@@ -5,7 +5,15 @@ import { interpretResult } from '../../core/sync/push-outcome';
 import { toServerChange } from '../../core/sync/push-payload';
 import type { PendingChange, PushResult, SyncTable } from '../../core/sync/types';
 import type { SqlDatabase } from '../local/database';
-import { purgeOldConflicts } from './conflicts';
+import {
+  dismissConflict,
+  listConflicts,
+  purgeOldConflicts,
+  resolveKeepMine,
+  resolveSaveAsCopy,
+  resolveUseServer,
+  type ConflictRecord,
+} from './conflicts';
 import {
   applyPullPage,
   applyPushOutcomes,
@@ -45,7 +53,12 @@ export interface SyncState {
   conflictCount: number;
   lastError: SyncFailure | null;
   lastSyncedAt: string | null;
+  /** Grows whenever server data changed local rows, so open screens know to reload. */
+  dataVersion: number;
 }
+
+export type ConflictResolution =
+  { kind: 'keep-mine' } | { kind: 'use-server' } | { kind: 'save-as-copy'; copyName: string };
 
 export interface SyncEngine {
   state: StoreApi<SyncState>;
@@ -56,6 +69,10 @@ export interface SyncEngine {
   syncNow: () => Promise<void>;
   /** A local write happened: refresh the pending count and push after a short debounce. */
   notifyLocalWrite: () => void;
+  listConflicts: () => Promise<ConflictRecord[]>;
+  resolveConflict: (id: string, resolution: ConflictResolution) => Promise<void>;
+  /** Hides a notice about something that already happened (server won, change rejected). */
+  dismissNotice: (id: string) => Promise<void>;
 }
 
 export interface SyncEngineDependencies {
@@ -85,6 +102,7 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
     conflictCount: 0,
     lastError: null,
     lastSyncedAt: null,
+    dataVersion: 0,
   }));
 
   let running: Promise<void> | null = null;
@@ -95,6 +113,9 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pullTimer: ReturnType<typeof setInterval> | null = null;
   let unsubscribeNetwork: (() => void) | null = null;
+
+  const markDataChanged = () =>
+    state.setState((current) => ({ dataVersion: current.dataVersion + 1 }));
 
   const refreshCounts = async () => {
     state.setState({
@@ -125,6 +146,11 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
     }));
     await applyPushOutcomes(database, outcomes, now());
     await revertForbidden(outcomes);
+    if (
+      outcomes.some(({ action }) => action.kind === 'server-wins' || action.kind === 'forbidden')
+    ) {
+      markDataChanged();
+    }
     return outcomes.filter(({ action }) => action.kind === 'applied').length;
   }
 
@@ -138,11 +164,12 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
     let page;
     do {
       page = await remote.pull(await getLastRev(database), PULL_PAGE_SIZE);
-      await applyPullPage(database, {
+      const changed = await applyPullPage(database, {
         rows: page.rows,
         access: page.access,
         cutoffRev: page.cutoff_rev,
       });
+      if (changed > 0) markDataChanged();
     } while (page.has_more);
   }
 
@@ -160,7 +187,7 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
         fetched[table] = [...(fetched[table] ?? []), ...(rows[table] ?? [])];
       }
     }
-    await applyReconciliation(database, fetched, plan.toRemove);
+    if ((await applyReconciliation(database, fetched, plan.toRemove)) > 0) markDataChanged();
     reconciled = true;
   }
 
@@ -242,6 +269,19 @@ export function createSyncEngine(dependencies: SyncEngineDependencies): SyncEngi
       if (pullTimer) clearInterval(pullTimer);
       unsubscribeNetwork?.();
       debounceTimer = retryTimer = pullTimer = unsubscribeNetwork = null;
+    },
+    listConflicts: () => listConflicts(database),
+    async resolveConflict(id, resolution) {
+      if (resolution.kind === 'keep-mine') await resolveKeepMine(database, id);
+      else if (resolution.kind === 'use-server') await resolveUseServer(database, id);
+      else await resolveSaveAsCopy(database, id, resolution.copyName);
+      markDataChanged();
+      await refreshCounts();
+      void syncNow();
+    },
+    async dismissNotice(id) {
+      await dismissConflict(database, id);
+      await refreshCounts();
     },
     notifyLocalWrite() {
       if (stopped) return;

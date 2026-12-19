@@ -515,6 +515,55 @@ describe('sync engine', () => {
     });
   });
 
+  describe('screen refresh and conflict api', () => {
+    it('should_bump_the_data_version_only_when_server_data_changed_local_rows', async () => {
+      await syncedEndpoint();
+      const afterOwnPush = engine.state.getState().dataVersion;
+
+      await engine.syncNow();
+      expect(engine.state.getState().dataVersion).toBe(afterOwnPush);
+
+      server.serverEdit('endpoints', ENDPOINT_ID, { name: 'Theirs' });
+      await engine.syncNow();
+
+      expect(engine.state.getState().dataVersion).toBeGreaterThan(afterOwnPush);
+    });
+
+    it('should_resolve_a_conflict_through_the_engine_and_push_the_result', async () => {
+      await syncedEndpoint();
+      server.serverEdit('endpoints', ENDPOINT_ID, { name: 'Theirs' });
+      await saveEndpoint(database, endpoint({ name: 'Mine' }));
+      await engine.syncNow();
+      const [conflict] = await engine.listConflicts();
+
+      await engine.resolveConflict(conflict.id, { kind: 'keep-mine' });
+      await engine.syncNow();
+
+      expect(server.row('endpoints', ENDPOINT_ID)?.name).toBe('Mine');
+      expect(engine.state.getState().conflictCount).toBe(0);
+    });
+
+    it('should_hide_a_dismissed_notice', async () => {
+      await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+      await createFolder(database, {
+        id: FOLDER_ID,
+        collectionId: COLLECTION_ID,
+        parentId: null,
+        name: 'Billing',
+        sortOrder: 0,
+      });
+      await engine.syncNow();
+      server.serverEdit('folders', FOLDER_ID, { name: 'Theirs' });
+      await renameFolder(database, FOLDER_ID, 'Mine');
+      await engine.syncNow();
+      const [notice] = await engine.listConflicts();
+
+      await engine.dismissNotice(notice.id);
+
+      expect(await engine.listConflicts()).toEqual([]);
+    });
+  });
+
   describe('observeWrites', () => {
     it('should_notify_after_a_committed_write_but_not_after_a_read_or_a_failure', async () => {
       const observed = observeWrites(database);

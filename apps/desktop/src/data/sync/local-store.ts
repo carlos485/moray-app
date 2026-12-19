@@ -273,20 +273,25 @@ export interface PullPage {
   cutoffRev: number;
 }
 
-/** Applies one pulled page atomically, without queueing it back, and records how far we got. */
-export async function applyPullPage(database: SqlDatabase, page: PullPage): Promise<void> {
+/** Applies one pulled page atomically, without queueing it back, and records how far we got.
+ * Returns how many local rows changed, so the caller knows whether the screen must reload. */
+export async function applyPullPage(database: SqlDatabase, page: PullPage): Promise<number> {
   const pending = await pendingKeys(database);
   const collections = await database.select<{ id: string; rev: number }>(
     'SELECT id, rev FROM collections',
   );
   const evicted = collectionsToRemove(collections, page.access);
-  await database.transaction([
-    beginRemoteApply(),
+  const changes = [
     ...(await serverRowStatements(database, page.rows, pending)),
     ...evicted.flatMap(evictCollectionStatements),
+  ];
+  await database.transaction([
+    beginRemoteApply(),
+    ...changes,
     setLastRevStatement(page.cutoffRev),
     endRemoteApply(),
   ]);
+  return changes.length;
 }
 
 /** Applies rows fetched during reconciliation and drops rows the server no longer lists. */
@@ -294,14 +299,15 @@ export async function applyReconciliation(
   database: SqlDatabase,
   fetched: RowsByTable,
   toRemove: RowVersion[],
-): Promise<void> {
+): Promise<number> {
   const pending = await pendingKeys(database);
-  await database.transaction([
-    beginRemoteApply(),
+  const changes = [
     ...(await serverRowStatements(database, fetched, pending)),
     ...toRemove.map((row) => hardDeleteRow(row.table, row.id)),
-    endRemoteApply(),
-  ]);
+  ];
+  if (changes.length === 0) return 0;
+  await database.transaction([beginRemoteApply(), ...changes, endRemoteApply()]);
+  return changes.length;
 }
 
 /** Puts a server row back after a rejected change; rows the server does not show are removed. */
