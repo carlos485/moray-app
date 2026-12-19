@@ -21,7 +21,10 @@ function toRecord(row: FolderRow): FolderRecord {
   };
 }
 
-export async function listFolders(database: SqlDatabase, collectionId: string): Promise<FolderRecord[]> {
+export async function listFolders(
+  database: SqlDatabase,
+  collectionId: string,
+): Promise<FolderRecord[]> {
   const rows = await database.select<FolderRow>(
     `SELECT id, collection_id, parent_id, name, sort_order FROM folders
      WHERE collection_id = ? AND ${NOT_DELETED} ORDER BY sort_order, name COLLATE NOCASE`,
@@ -35,14 +38,24 @@ export async function createFolder(database: SqlDatabase, folder: FolderRecord):
     {
       query: `INSERT INTO folders (id, collection_id, parent_id, name, sort_order, updated_at)
               VALUES (?, ?, ?, ?, ?, ?)`,
-      values: [folder.id, folder.collectionId, folder.parentId, folder.name, folder.sortOrder, nowIso()],
+      values: [
+        folder.id,
+        folder.collectionId,
+        folder.parentId,
+        folder.name,
+        folder.sortOrder,
+        nowIso(),
+      ],
     },
   ]);
 }
 
 export async function renameFolder(database: SqlDatabase, id: string, name: string): Promise<void> {
   await database.transaction([
-    { query: 'UPDATE folders SET name = ?, updated_at = ? WHERE id = ?', values: [name, nowIso(), id] },
+    {
+      query: 'UPDATE folders SET name = ?, updated_at = ? WHERE id = ?',
+      values: [name, nowIso(), id],
+    },
   ]);
 }
 

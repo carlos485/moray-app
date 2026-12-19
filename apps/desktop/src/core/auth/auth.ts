@@ -79,7 +79,10 @@ export function applyAuth(auth: ConcreteAuth, options: ApplyAuthOptions): Applie
         ? none
         : {
             headers: [
-              header(AUTHORIZATION_HEADER, `Basic ${toBase64(`${auth.username}:${auth.password}`)}`),
+              header(
+                AUTHORIZATION_HEADER,
+                `Basic ${toBase64(`${auth.username}:${auth.password}`)}`,
+              ),
             ],
             query: [],
           };

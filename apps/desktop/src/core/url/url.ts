@@ -6,7 +6,8 @@ const PATH_PARAM_PATTERN = /\/:([A-Za-z_][A-Za-z0-9_]*)/g;
 const TRAILING_SLASHES_PATTERN = /\/+$/;
 const LEADING_SLASHES_PATTERN = /^\/+/;
 
-export type ResolvedUrl = { ok: true; url: string } | { ok: false; reason: 'relative-without-base' };
+export type ResolvedUrl =
+  { ok: true; url: string } | { ok: false; reason: 'relative-without-base' };
 
 export interface StrippedUrl {
   value: string;

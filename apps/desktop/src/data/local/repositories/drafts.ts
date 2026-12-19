@@ -27,12 +27,21 @@ export async function putDraft(database: SqlDatabase, endpoint: EndpointRecord):
               VALUES (?, ?, ?, ?, ?)
               ON CONFLICT(endpoint_id) DO UPDATE SET payload = excluded.payload,
                 updated_at = excluded.updated_at`,
-      values: [endpoint.id, endpoint.collectionId, JSON.stringify(endpoint), endpoint.rev, nowIso()],
+      values: [
+        endpoint.id,
+        endpoint.collectionId,
+        JSON.stringify(endpoint),
+        endpoint.rev,
+        nowIso(),
+      ],
     },
   ]);
 }
 
-export async function listDrafts(database: SqlDatabase, collectionId: string): Promise<DraftRecord[]> {
+export async function listDrafts(
+  database: SqlDatabase,
+  collectionId: string,
+): Promise<DraftRecord[]> {
   const rows = await database.select<DraftRow>(
     'SELECT endpoint_id, collection_id, payload, base_rev, updated_at FROM drafts WHERE collection_id = ?',
     [collectionId],
@@ -41,5 +50,7 @@ export async function listDrafts(database: SqlDatabase, collectionId: string): P
 }
 
 export async function deleteDraft(database: SqlDatabase, endpointId: string): Promise<void> {
-  await database.transaction([{ query: 'DELETE FROM drafts WHERE endpoint_id = ?', values: [endpointId] }]);
+  await database.transaction([
+    { query: 'DELETE FROM drafts WHERE endpoint_id = ?', values: [endpointId] },
+  ]);
 }

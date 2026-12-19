@@ -26,7 +26,9 @@ describe('resolveVariable', () => {
     const ctx = context({
       collectionVariables: [variable('token', 'from-collection')],
       environmentVariables: [variable('token', 'from-environment')],
-      customVariables: [customVariable('token', 'custom', [{ kind: 'collection', collectionId: 'c1' }])],
+      customVariables: [
+        customVariable('token', 'custom', [{ kind: 'collection', collectionId: 'c1' }]),
+      ],
     });
 
     expect(resolveVariable('token', ctx)).toMatchObject({ value: 'custom', source: 'custom' });
@@ -98,7 +100,10 @@ describe('interpolate', () => {
   });
 
   it('should_keep_placeholder_and_report_it_when_variable_is_undefined', () => {
-    const result = interpolate('{{a}}-{{b}}-{{a}}', context({ collectionVariables: [variable('b', '1')] }));
+    const result = interpolate(
+      '{{a}}-{{b}}-{{a}}',
+      context({ collectionVariables: [variable('b', '1')] }),
+    );
 
     expect(result.text).toBe('{{a}}-1-{{a}}');
     expect(result.unresolved).toEqual(['a']);

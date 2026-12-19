@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ConcreteAuth } from '../model';
-import { createTokenCache, getOAuth2Token, OAuth2TokenError, type TokenResponse } from './oauth2-token';
+import {
+  createTokenCache,
+  getOAuth2Token,
+  OAuth2TokenError,
+  type TokenResponse,
+} from './oauth2-token';
 
 const auth = {
   type: 'oauth2',
@@ -28,7 +33,8 @@ describe('getOAuth2Token', () => {
       headers: [{ name: 'Content-Type', value: 'application/x-www-form-urlencoded' }],
       body: {
         type: 'raw',
-        content: 'grant_type=client_credentials&client_id=id&client_secret=s%20e%26c&scope=read%20write',
+        content:
+          'grant_type=client_credentials&client_id=id&client_secret=s%20e%26c&scope=read%20write',
       },
     });
   });
@@ -65,6 +71,8 @@ describe('getOAuth2Token', () => {
   ])('should_fail_with_a_clear_error_on_%s', async (_label, response) => {
     const send = vi.fn().mockResolvedValue(response);
 
-    await expect(getOAuth2Token(auth, send, createTokenCache())).rejects.toBeInstanceOf(OAuth2TokenError);
+    await expect(getOAuth2Token(auth, send, createTokenCache())).rejects.toBeInstanceOf(
+      OAuth2TokenError,
+    );
   });
 });

@@ -19,7 +19,14 @@ import {
   updateCustomVariable,
 } from './custom-variables';
 import { deleteDraft, listDrafts, putDraft } from './drafts';
-import { createEndpoint, deleteEndpoint, getEndpoint, listEndpoints, moveEndpoint, saveEndpoint } from './endpoints';
+import {
+  createEndpoint,
+  deleteEndpoint,
+  getEndpoint,
+  listEndpoints,
+  moveEndpoint,
+  saveEndpoint,
+} from './endpoints';
 import {
   createEnvironment,
   deleteEnvironment,
@@ -57,10 +64,22 @@ function endpoint(id: string, overrides: Partial<EndpointRecord> = {}): Endpoint
 }
 
 function environment(id: string, overrides: Partial<EnvironmentRecord> = {}): EnvironmentRecord {
-  return { id, collectionId: COLLECTION_ID, name: id, baseUrl: null, auth: null, sortOrder: 0, ...overrides };
+  return {
+    id,
+    collectionId: COLLECTION_ID,
+    name: id,
+    baseUrl: null,
+    auth: null,
+    sortOrder: 0,
+    ...overrides,
+  };
 }
 
-function variable(id: string, key: string, overrides: Partial<VariableRecord> = {}): VariableRecord {
+function variable(
+  id: string,
+  key: string,
+  overrides: Partial<VariableRecord> = {},
+): VariableRecord {
   return {
     id,
     collectionId: COLLECTION_ID,
@@ -131,7 +150,9 @@ describe('folders', () => {
     await createFolder(database, folder('root'));
     await createFolder(database, folder('child', 'root'));
 
-    await expect(moveFolder(database, folder('root'), 'child', 0)).rejects.toBeInstanceOf(LocalDataError);
+    await expect(moveFolder(database, folder('root'), 'child', 0)).rejects.toBeInstanceOf(
+      LocalDataError,
+    );
   });
 
   it('should_rename_and_move_a_folder', async () => {
@@ -212,7 +233,9 @@ describe('environments', () => {
     await createEnvironment(database, environment('qa', { baseUrl: ' https://qa.api.com/v1/ ' }));
     await createEnvironment(database, environment('dev', { baseUrl: '   ' }));
 
-    const byId = Object.fromEntries((await listEnvironments(database, COLLECTION_ID)).map((e) => [e.id, e]));
+    const byId = Object.fromEntries(
+      (await listEnvironments(database, COLLECTION_ID)).map((e) => [e.id, e]),
+    );
 
     expect(byId.qa.baseUrl).toBe('https://qa.api.com/v1');
     expect(byId.dev.baseUrl).toBeNull();
@@ -274,7 +297,10 @@ describe('variables', () => {
 
     await updateVariable(database, variable('v1', 'host', { value: 'new', enabled: false }));
 
-    expect((await listVariables(database, COLLECTION_ID))[0]).toMatchObject({ value: 'new', enabled: false });
+    expect((await listVariables(database, COLLECTION_ID))[0]).toMatchObject({
+      value: 'new',
+      enabled: false,
+    });
   });
 });
 
@@ -301,7 +327,10 @@ describe('custom variables', () => {
   it('should_replace_the_targets_on_update', async () => {
     await createCustomVariable(database, custom('x1', 'token'));
 
-    await updateCustomVariable(database, { ...custom('x1', 'token', [targets[0]]), value: 'changed' });
+    await updateCustomVariable(database, {
+      ...custom('x1', 'token', [targets[0]]),
+      value: 'changed',
+    });
 
     const [stored] = await listCustomVariables(database);
     expect(stored.value).toBe('changed');

@@ -33,7 +33,11 @@ function toTarget(row: TargetRow): CustomTarget {
   }
 }
 
-function targetStatement(variableId: string, target: CustomTarget, timestamp: string): SqlStatement {
+function targetStatement(
+  variableId: string,
+  target: CustomTarget,
+  timestamp: string,
+): SqlStatement {
   return {
     query: `INSERT INTO custom_variable_targets (id, custom_variable_id, kind, collection_id, environment_id,
               updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -68,7 +72,10 @@ export async function listCustomVariables(database: SqlDatabase): Promise<Custom
   }));
 }
 
-export async function createCustomVariable(database: SqlDatabase, variable: CustomVariable): Promise<void> {
+export async function createCustomVariable(
+  database: SqlDatabase,
+  variable: CustomVariable,
+): Promise<void> {
   const timestamp = nowIso();
   await database.transaction([
     {
@@ -89,7 +96,10 @@ export async function createCustomVariable(database: SqlDatabase, variable: Cust
 }
 
 /** Replaces the variable and its whole target list. */
-export async function updateCustomVariable(database: SqlDatabase, variable: CustomVariable): Promise<void> {
+export async function updateCustomVariable(
+  database: SqlDatabase,
+  variable: CustomVariable,
+): Promise<void> {
   const timestamp = nowIso();
   await database.transaction([
     {

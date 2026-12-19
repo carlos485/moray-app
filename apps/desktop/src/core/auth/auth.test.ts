@@ -38,15 +38,18 @@ describe('resolveEffectiveAuth', () => {
     expect(result).toEqual({ auth: environmentBearer, source: 'environment' });
   });
 
-  it.each([null, inherit])('should_fall_back_to_collection_when_environment_is_%j', (environment) => {
-    const result = resolveEffectiveAuth({
-      endpoint: inherit,
-      environment,
-      collection: collectionBearer,
-    });
+  it.each([null, inherit])(
+    'should_fall_back_to_collection_when_environment_is_%j',
+    (environment) => {
+      const result = resolveEffectiveAuth({
+        endpoint: inherit,
+        environment,
+        collection: collectionBearer,
+      });
 
-    expect(result).toEqual({ auth: collectionBearer, source: 'collection' });
-  });
+      expect(result).toEqual({ auth: collectionBearer, source: 'collection' });
+    },
+  );
 
   it('should_resolve_to_none_when_nothing_defines_auth', () => {
     const result = resolveEffectiveAuth({ endpoint: inherit, environment: null, collection: null });
@@ -112,9 +115,9 @@ describe('applyAuth', () => {
     } as const;
 
     expect(applyAuth(oauth, { existingHeaders: noHeaders }).headers).toEqual([]);
-    expect(applyAuth(oauth, { existingHeaders: noHeaders, oauth2Token: 'tok' }).headers[0].value).toBe(
-      'Bearer tok',
-    );
+    expect(
+      applyAuth(oauth, { existingHeaders: noHeaders, oauth2Token: 'tok' }).headers[0].value,
+    ).toBe('Bearer tok');
   });
 
   it('should_add_nothing_when_auth_is_none', () => {

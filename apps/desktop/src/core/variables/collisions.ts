@@ -1,9 +1,4 @@
-import type {
-  CollectionScope,
-  CustomTarget,
-  CustomVariable,
-  Variable,
-} from './types';
+import type { CollectionScope, CustomTarget, CustomVariable, Variable } from './types';
 
 const VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 
@@ -125,7 +120,8 @@ function affectedBy(
 
   for (const environment of collection.environments) {
     const inEnvironment = hasKey(environment.variables, key);
-    const covered = wholeCollection || ('environmentId' in target && target.environmentId === environment.id);
+    const covered =
+      wholeCollection || ('environmentId' in target && target.environmentId === environment.id);
     if (inEnvironment && covered) affected.push(describe(inEnvironment, environment.name));
   }
   return affected;

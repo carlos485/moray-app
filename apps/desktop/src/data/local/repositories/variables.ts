@@ -27,7 +27,10 @@ function toRecord(row: VariableRow): VariableRecord {
 }
 
 /** Variables of the collection (`environmentId === null`) and of all its environments. */
-export async function listVariables(database: SqlDatabase, collectionId: string): Promise<VariableRecord[]> {
+export async function listVariables(
+  database: SqlDatabase,
+  collectionId: string,
+): Promise<VariableRecord[]> {
   const rows = await database.select<VariableRow>(
     `SELECT id, collection_id, environment_id, key, value, is_secret, is_protected, enabled
      FROM variables WHERE collection_id = ? AND ${NOT_DELETED} ORDER BY key COLLATE NOCASE`,
@@ -36,7 +39,10 @@ export async function listVariables(database: SqlDatabase, collectionId: string)
   return rows.map(toRecord);
 }
 
-export async function createVariable(database: SqlDatabase, variable: VariableRecord): Promise<void> {
+export async function createVariable(
+  database: SqlDatabase,
+  variable: VariableRecord,
+): Promise<void> {
   await database.transaction([
     {
       query: `INSERT INTO variables (id, collection_id, environment_id, key, value, is_secret, is_protected,
@@ -56,7 +62,10 @@ export async function createVariable(database: SqlDatabase, variable: VariableRe
   ]);
 }
 
-export async function updateVariable(database: SqlDatabase, variable: VariableRecord): Promise<void> {
+export async function updateVariable(
+  database: SqlDatabase,
+  variable: VariableRecord,
+): Promise<void> {
   await database.transaction([
     {
       query: `UPDATE variables SET key = ?, value = ?, is_secret = ?, is_protected = ?, enabled = ?,

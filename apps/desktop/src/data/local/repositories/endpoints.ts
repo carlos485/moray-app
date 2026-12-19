@@ -42,7 +42,10 @@ function toRecord(row: EndpointRow): EndpointRecord {
   };
 }
 
-export async function listEndpoints(database: SqlDatabase, collectionId: string): Promise<EndpointRecord[]> {
+export async function listEndpoints(
+  database: SqlDatabase,
+  collectionId: string,
+): Promise<EndpointRecord[]> {
   const rows = await database.select<EndpointRow>(
     `SELECT ${SELECT_COLUMNS} FROM endpoints
      WHERE collection_id = ? AND ${NOT_DELETED} ORDER BY sort_order, name COLLATE NOCASE`,
@@ -51,7 +54,10 @@ export async function listEndpoints(database: SqlDatabase, collectionId: string)
   return rows.map(toRecord);
 }
 
-export async function getEndpoint(database: SqlDatabase, id: string): Promise<EndpointRecord | null> {
+export async function getEndpoint(
+  database: SqlDatabase,
+  id: string,
+): Promise<EndpointRecord | null> {
   const rows = await database.select<EndpointRow>(
     `SELECT ${SELECT_COLUMNS} FROM endpoints WHERE id = ? AND ${NOT_DELETED}`,
     [id],
@@ -59,7 +65,10 @@ export async function getEndpoint(database: SqlDatabase, id: string): Promise<En
   return rows.length > 0 ? toRecord(rows[0]) : null;
 }
 
-export async function createEndpoint(database: SqlDatabase, endpoint: EndpointRecord): Promise<void> {
+export async function createEndpoint(
+  database: SqlDatabase,
+  endpoint: EndpointRecord,
+): Promise<void> {
   await database.transaction([
     {
       query: `INSERT INTO endpoints (id, collection_id, folder_id, name, method, url, params, headers, body,

@@ -5,7 +5,12 @@ import { HttpSendError, tauriHttpClient, type HttpSendOptions } from './http-cli
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }));
 
-const request: HttpRequestSpec = { method: 'GET', url: 'https://a.test', headers: [], body: { type: 'none' } };
+const request: HttpRequestSpec = {
+  method: 'GET',
+  url: 'https://a.test',
+  headers: [],
+  body: { type: 'none' },
+};
 const options: HttpSendOptions = { timeoutMs: 1000, followRedirects: true, ignoreSslErrors: false };
 
 beforeEach(() => {
@@ -14,7 +19,14 @@ beforeEach(() => {
 
 describe('tauriHttpClient', () => {
   it('should_invoke_http_send_with_camel_case_arguments_and_return_the_response', async () => {
-    const response = { status: 200, statusText: 'OK', headers: [], bodyText: 'x', size: 1, timeMs: 3 };
+    const response = {
+      status: 200,
+      statusText: 'OK',
+      headers: [],
+      bodyText: 'x',
+      size: 1,
+      timeMs: 3,
+    };
     invokeMock.mockResolvedValue(response);
 
     const result = await tauriHttpClient.send('r1', request, options);
@@ -34,7 +46,9 @@ describe('tauriHttpClient', () => {
   it('should_wrap_unexpected_errors_as_network_failures', async () => {
     invokeMock.mockRejectedValue('boom');
 
-    const error = await tauriHttpClient.send('r1', request, options).catch((caught: unknown) => caught);
+    const error = await tauriHttpClient
+      .send('r1', request, options)
+      .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(HttpSendError);
     expect((error as HttpSendError).failure).toEqual({ kind: 'network', message: 'boom' });

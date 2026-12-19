@@ -15,9 +15,7 @@ export interface HttpFormField {
 }
 
 export type HttpBody =
-  | { type: 'none' }
-  | { type: 'raw'; content: string }
-  | { type: 'form'; fields: HttpFormField[] };
+  { type: 'none' } | { type: 'raw'; content: string } | { type: 'form'; fields: HttpFormField[] };
 
 export interface HttpRequestSpec {
   method: string;

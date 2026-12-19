@@ -15,7 +15,11 @@ const payments: CollectionScope = {
   name: 'Pagos',
   variables: [variable('token', 'base-token', { isSecret: true })],
   environments: [
-    { id: 'qa', name: 'qa', variables: [variable('token', 'qa-token'), variable('host', 'qa.test')] },
+    {
+      id: 'qa',
+      name: 'qa',
+      variables: [variable('token', 'qa-token'), variable('host', 'qa.test')],
+    },
     { id: 'prod', name: 'prod', variables: [variable('token', 'prod-token')] },
   ],
 };
@@ -79,9 +83,11 @@ describe('warningsForEnvironmentVariable', () => {
 
 describe('warningsForCustomVariable', () => {
   it('should_list_affected_collection_and_environment_variables_with_replaced_values', () => {
-    const [warning] = warningsForCustomVariable('token', [{ kind: 'collection', collectionId: 'c1' }], [
-      payments,
-    ]);
+    const [warning] = warningsForCustomVariable(
+      'token',
+      [{ kind: 'collection', collectionId: 'c1' }],
+      [payments],
+    );
 
     expect(warning).toMatchObject({ kind: 'overrides-existing' });
     expect(warning.kind === 'overrides-existing' && warning.affected).toHaveLength(3);
@@ -95,7 +101,12 @@ describe('warningsForCustomVariable', () => {
     );
 
     expect(warning.kind === 'overrides-existing' && warning.affected).toEqual([
-      { collectionName: 'Pagos', environmentName: 'qa', replacedValue: 'qa-token', isSecret: false },
+      {
+        collectionName: 'Pagos',
+        environmentName: 'qa',
+        replacedValue: 'qa-token',
+        isSecret: false,
+      },
     ]);
   });
 

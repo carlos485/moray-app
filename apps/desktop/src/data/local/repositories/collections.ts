@@ -53,7 +53,10 @@ export async function listCollections(database: SqlDatabase): Promise<Collection
   return rows.map(toRecord);
 }
 
-export async function getCollection(database: SqlDatabase, id: string): Promise<CollectionRecord | null> {
+export async function getCollection(
+  database: SqlDatabase,
+  id: string,
+): Promise<CollectionRecord | null> {
   const rows = await database.select<CollectionRow>(
     `SELECT id, name, description, auth, rev FROM collections WHERE id = ? AND ${NOT_DELETED}`,
     [id],
@@ -73,7 +76,8 @@ export async function updateCollection(
   const next = { ...current, ...patch };
   await database.transaction([
     {
-      query: 'UPDATE collections SET name = ?, description = ?, auth = ?, updated_at = ? WHERE id = ?',
+      query:
+        'UPDATE collections SET name = ?, description = ?, auth = ?, updated_at = ? WHERE id = ?',
       values: [next.name, next.description, JSON.stringify(next.auth), nowIso(), id],
     },
   ]);
@@ -83,7 +87,9 @@ export async function deleteCollection(database: SqlDatabase, id: string): Promi
   const timestamp = nowIso();
   await database.transaction([
     softDelete('collections', 'id', id, timestamp),
-    ...SOFT_DELETED_WITH_COLLECTION.map((table) => softDelete(table, 'collection_id', id, timestamp)),
+    ...SOFT_DELETED_WITH_COLLECTION.map((table) =>
+      softDelete(table, 'collection_id', id, timestamp),
+    ),
     { query: 'DELETE FROM drafts WHERE collection_id = ?', values: [id] },
   ]);
 }

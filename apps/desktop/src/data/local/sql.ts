@@ -23,7 +23,12 @@ export function parseJson<Value>(text: string): Value {
 }
 
 /** Logical delete (SPEC §1): rows stay so deletions can be synced later. */
-export function softDelete(table: string, column: string, value: string, timestamp: string): SqlStatement {
+export function softDelete(
+  table: string,
+  column: string,
+  value: string,
+  timestamp: string,
+): SqlStatement {
   return {
     query: `UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE ${column} = ? AND ${NOT_DELETED}`,
     values: [timestamp, timestamp, value],

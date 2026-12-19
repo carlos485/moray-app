@@ -35,12 +35,20 @@ export class HttpSendError extends Error {
 }
 
 export interface HttpClient {
-  send(requestId: string, request: HttpRequestSpec, options: HttpSendOptions): Promise<HttpResponse>;
+  send(
+    requestId: string,
+    request: HttpRequestSpec,
+    options: HttpSendOptions,
+  ): Promise<HttpResponse>;
   cancel(requestId: string): Promise<void>;
 }
 
 function isHttpFailure(value: unknown): value is HttpFailure {
-  return typeof value === 'object' && value !== null && typeof (value as { kind?: unknown }).kind === 'string';
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { kind?: unknown }).kind === 'string'
+  );
 }
 
 export const tauriHttpClient: HttpClient = {

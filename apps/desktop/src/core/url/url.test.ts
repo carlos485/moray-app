@@ -43,14 +43,23 @@ describe('resolveRequestUrl', () => {
   });
 
   it('should_fail_when_url_is_relative_and_there_is_no_base_url', () => {
-    expect(resolveRequestUrl('/users', null)).toEqual({ ok: false, reason: 'relative-without-base' });
-    expect(resolveRequestUrl('/users', '  ')).toEqual({ ok: false, reason: 'relative-without-base' });
+    expect(resolveRequestUrl('/users', null)).toEqual({
+      ok: false,
+      reason: 'relative-without-base',
+    });
+    expect(resolveRequestUrl('/users', '  ')).toEqual({
+      ok: false,
+      reason: 'relative-without-base',
+    });
   });
 });
 
 describe('stripBaseUrl', () => {
   it('should_trim_pasted_url_to_its_path_when_it_starts_with_base_url', () => {
-    expect(stripBaseUrl(`${BASE}/users?x=1`, BASE)).toEqual({ value: '/users?x=1', stripped: true });
+    expect(stripBaseUrl(`${BASE}/users?x=1`, BASE)).toEqual({
+      value: '/users?x=1',
+      stripped: true,
+    });
   });
 
   it('should_return_root_path_when_pasted_url_equals_base_url', () => {

@@ -2,12 +2,7 @@ import { applyAuth, resolveEffectiveAuth } from '../auth/auth';
 import type { Body, ConcreteAuth, Endpoint, KeyValue } from '../model';
 import { resolveRequestUrl } from '../url/url';
 import { interpolate } from '../variables/resolve';
-import type {
-  BuildRequestInput,
-  BuildRequestResult,
-  HttpBody,
-  HttpHeader,
-} from './types';
+import type { BuildRequestInput, BuildRequestResult, HttpBody, HttpHeader } from './types';
 
 const CONTENT_TYPE = 'content-type';
 const CONTENT_TYPE_JSON = 'application/json';
@@ -74,9 +69,15 @@ function buildBody(
     case 'none':
       return { body: { type: 'none' }, defaultContentType: null };
     case 'json':
-      return { body: { type: 'raw', content: apply(body.content) }, defaultContentType: CONTENT_TYPE_JSON };
+      return {
+        body: { type: 'raw', content: apply(body.content) },
+        defaultContentType: CONTENT_TYPE_JSON,
+      };
     case 'text':
-      return { body: { type: 'raw', content: apply(body.content) }, defaultContentType: CONTENT_TYPE_TEXT };
+      return {
+        body: { type: 'raw', content: apply(body.content) },
+        defaultContentType: CONTENT_TYPE_TEXT,
+      };
     case 'urlencoded':
       return {
         body: { type: 'raw', content: encodeForm(interpolateEntries(body.fields, apply)) },

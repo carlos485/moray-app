@@ -81,7 +81,12 @@ describe('buildRequest', () => {
 
   it('should_report_unresolved_variables_without_duplicates', () => {
     const result = buildRequest(
-      input({ endpoint: endpoint({ url: '/{{a}}/{{a}}', headers: [{ key: 'h', value: '{{b}}', enabled: true }] }) }),
+      input({
+        endpoint: endpoint({
+          url: '/{{a}}/{{a}}',
+          headers: [{ key: 'h', value: '{{b}}', enabled: true }],
+        }),
+      }),
     );
 
     expect(result.unresolved).toEqual(['a', 'b']);
@@ -134,7 +139,9 @@ describe('buildRequest', () => {
       }),
     );
 
-    expect(result.ok && result.request.url).toBe('https://qa.api.com/v1/users?a=1&api_key=secret%20key');
+    expect(result.ok && result.request.url).toBe(
+      'https://qa.api.com/v1/users?a=1&api_key=secret%20key',
+    );
   });
 
   it('should_encode_urlencoded_body_and_set_content_type', () => {
@@ -180,7 +187,12 @@ describe('buildRequest', () => {
 describe('toCurl', () => {
   it('should_omit_method_for_get_and_quote_url', () => {
     expect(
-      toCurl({ method: 'GET', url: 'https://a.com/x?y=1&z=2', headers: [], body: { type: 'none' } }),
+      toCurl({
+        method: 'GET',
+        url: 'https://a.com/x?y=1&z=2',
+        headers: [],
+        body: { type: 'none' },
+      }),
     ).toBe("curl 'https://a.com/x?y=1&z=2'");
   });
 
