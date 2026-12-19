@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTH_CALLBACK_URL } from '../../core/session/session';
-import { createAuthService, type AuthApi, type AuthEvent } from './auth-service';
+import {
+  createAuthService,
+  type AuthApi,
+  type AuthEvent,
+  type RevocationOutcome,
+} from './auth-service';
 
 const USER_ID = '8f14e45f-ceea-4672-9b1a-0c6f2e0a1d3b';
 const STORED = JSON.stringify({ user: { id: USER_ID, email: 'ana@example.com' } });
@@ -28,14 +33,40 @@ function createFakeAuth(overrides: Partial<AuthApi> = {}): AuthApi {
   };
 }
 
-function createService(auth: AuthApi, stored: string | null = STORED) {
+const TOKENS_SESSION = JSON.stringify({
+  access_token: 'access-1',
+  refresh_token: 'refresh-1',
+  user: { id: USER_ID, email: 'ana@example.com' },
+});
+
+function createService(
+  auth: AuthApi,
+  stored: string | null = STORED,
+  pending: string | null = null,
+  outcome: RevocationOutcome = 'revoked',
+) {
   const openExternalUrl = vi.fn().mockResolvedValue(undefined);
+  const pendingLogout = {
+    value: pending,
+    read: vi.fn(() => Promise.resolve(pendingLogout.value)),
+    write: vi.fn((value: string) => {
+      pendingLogout.value = value;
+      return Promise.resolve();
+    }),
+    clear: vi.fn(() => {
+      pendingLogout.value = null;
+      return Promise.resolve();
+    }),
+  };
+  const revokeTokens = vi.fn().mockResolvedValue(outcome);
   const service = createAuthService({
     auth,
     readStoredSession: () => Promise.resolve(stored),
+    pendingLogout,
+    revokeTokens,
     openExternalUrl,
   });
-  return { service, openExternalUrl };
+  return { service, openExternalUrl, pendingLogout, revokeTokens };
 }
 
 describe('restore', () => {
@@ -199,5 +230,104 @@ describe('subscribe', () => {
       { type: 'signed-out' },
     ]);
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+});
+
+describe('signOut', () => {
+  const unreachable = { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' };
+
+  it('should_revoke_the_session_on_the_server_when_online', async () => {
+    const auth = createFakeAuth();
+    const { service, pendingLogout } = createService(auth, TOKENS_SESSION);
+
+    const result = await service.signOut();
+
+    expect(result.ok).toBe(true);
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
+    expect(pendingLogout.write).not.toHaveBeenCalled();
+  });
+
+  it('should_clear_the_device_and_remember_the_tokens_when_offline', async () => {
+    const signOut = vi
+      .fn()
+      .mockResolvedValueOnce({ error: unreachable })
+      .mockResolvedValueOnce({ error: null });
+    const { service, pendingLogout } = createService(createFakeAuth({ signOut }), TOKENS_SESSION);
+
+    const result = await service.signOut();
+
+    expect(result.ok).toBe(true);
+    expect(signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+    expect(JSON.parse(pendingLogout.value ?? '{}')).toEqual({
+      access_token: 'access-1',
+      refresh_token: 'refresh-1',
+    });
+  });
+
+  it('should_report_other_failures_without_storing_anything', async () => {
+    const signOut = vi
+      .fn()
+      .mockResolvedValue({ error: { name: 'AuthApiError', status: 400, message: 'nope' } });
+    const { service, pendingLogout } = createService(createFakeAuth({ signOut }), TOKENS_SESSION);
+
+    const result = await service.signOut();
+
+    expect(result.ok).toBe(false);
+    expect(pendingLogout.write).not.toHaveBeenCalled();
+  });
+});
+
+describe('pending logout', () => {
+  const pending = JSON.stringify({ access_token: 'access-1', refresh_token: 'refresh-1' });
+
+  it('should_revoke_remembered_tokens_on_the_next_start_and_forget_them', async () => {
+    const { service, revokeTokens, pendingLogout } = createService(
+      createFakeAuth(),
+      null,
+      pending,
+      'revoked',
+    );
+
+    await service.restore();
+
+    expect(revokeTokens).toHaveBeenCalledWith({
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+    });
+    expect(pendingLogout.clear).toHaveBeenCalled();
+  });
+
+  it('should_keep_them_while_the_server_is_still_unreachable', async () => {
+    const { service, pendingLogout } = createService(
+      createFakeAuth(),
+      null,
+      pending,
+      'unreachable',
+    );
+
+    await service.restore();
+
+    expect(pendingLogout.clear).not.toHaveBeenCalled();
+  });
+
+  it('should_drop_tokens_the_server_no_longer_accepts', async () => {
+    const { service, pendingLogout } = createService(createFakeAuth(), null, pending, 'invalid');
+
+    await service.restore();
+
+    expect(pendingLogout.clear).toHaveBeenCalled();
+  });
+
+  it('should_discard_a_corrupt_marker_without_calling_the_server', async () => {
+    const { service, revokeTokens, pendingLogout } = createService(
+      createFakeAuth(),
+      null,
+      'garbage',
+    );
+
+    await service.restore();
+
+    expect(revokeTokens).not.toHaveBeenCalled();
+    expect(pendingLogout.clear).toHaveBeenCalled();
   });
 });

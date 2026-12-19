@@ -13,6 +13,11 @@ export interface StoredSession {
   email: string;
 }
 
+export interface SessionTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface AuthFailure {
   name?: string;
   status?: number;
@@ -37,6 +42,20 @@ export function parseStoredSession(raw: string | null): StoredSession | null {
     const user = (JSON.parse(raw) as { user?: { id?: unknown; email?: unknown } }).user;
     if (typeof user?.id !== 'string' || !USER_ID_PATTERN.test(user.id)) return null;
     return { userId: user.id, email: typeof user.email === 'string' ? user.email : '' };
+  } catch {
+    return null;
+  }
+}
+
+/** The tokens of a persisted session, needed to revoke it on the server later. */
+export function parseSessionTokens(raw: string | null): SessionTokens | null {
+  if (!raw) return null;
+  try {
+    const stored = JSON.parse(raw) as { access_token?: unknown; refresh_token?: unknown };
+    if (typeof stored.access_token !== 'string' || typeof stored.refresh_token !== 'string') {
+      return null;
+    }
+    return { accessToken: stored.access_token, refreshToken: stored.refresh_token };
   } catch {
     return null;
   }

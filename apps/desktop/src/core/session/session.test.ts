@@ -3,6 +3,7 @@ import {
   classifyRefreshFailure,
   decideStartup,
   parseAuthCallback,
+  parseSessionTokens,
   parseStoredSession,
   userDatabaseFileName,
   type StoredSession,
@@ -109,4 +110,19 @@ describe('parseAuthCallback', () => {
   ])('should_ignore_%s', (url) => {
     expect(parseAuthCallback(url)).toEqual({ kind: 'ignored' });
   });
+});
+
+describe('parseSessionTokens', () => {
+  it('should_read_both_tokens', () => {
+    const raw = JSON.stringify({ access_token: 'a', refresh_token: 'r', user: {} });
+
+    expect(parseSessionTokens(raw)).toEqual({ accessToken: 'a', refreshToken: 'r' });
+  });
+
+  it.each([null, '', 'nope', '{}', '{"access_token":"a"}', '{"access_token":1,"refresh_token":2}'])(
+    'should_return_null_for_%j',
+    (raw) => {
+      expect(parseSessionTokens(raw)).toBeNull();
+    },
+  );
 });

@@ -8,13 +8,16 @@ import {
   classifyRefreshFailure,
   decideStartup,
   parseAuthCallback,
+  parseSessionTokens,
   parseStoredSession,
   type RefreshOutcome,
+  type SessionTokens,
   type StartupDecision,
   type StoredSession,
 } from '../../core/session/session';
 
 export const SESSION_STORAGE_KEY = 'moray.session';
+export const PENDING_LOGOUT_KEY = 'moray.pending-logout';
 
 export type OAuthProvider = 'google' | 'github';
 export type SignUpStatus = 'confirmation-sent' | 'signed-in';
@@ -61,16 +64,28 @@ export interface AuthApi {
   exchangeCodeForSession(code: string): Promise<AuthResponse<unknown>>;
   updateUser(attributes: { password: string }): Promise<AuthResponse<unknown>>;
   signOut(options: {
-    scope: 'local';
+    scope: 'local' | 'global';
   }): Promise<{ error: (AuthErrorSource & { message: string }) | null }>;
   onAuthStateChange(callback: (event: string, session: AuthSession | null) => void): {
     data: { subscription: { unsubscribe(): void } };
   };
 }
 
+export type RevocationOutcome = 'revoked' | 'unreachable' | 'invalid';
+
+/** Where tokens wait to be revoked after signing out without a connection. */
+export interface PendingLogoutStorage {
+  read: () => Promise<string | null>;
+  write: (value: string) => Promise<void>;
+  clear: () => Promise<void>;
+}
+
 export interface AuthServiceDependencies {
   auth: AuthApi;
   readStoredSession: () => Promise<string | null>;
+  pendingLogout: PendingLogoutStorage;
+  /** Signs the tokens out on the server (global scope) using a throwaway client. */
+  revokeTokens: (tokens: SessionTokens) => Promise<RevocationOutcome>;
   openExternalUrl: (url: string) => Promise<void>;
 }
 
@@ -97,7 +112,7 @@ function toStoredSession(session: AuthSession): StoredSession {
 }
 
 export function createAuthService(dependencies: AuthServiceDependencies): AuthService {
-  const { auth, readStoredSession, openExternalUrl } = dependencies;
+  const { auth, readStoredSession, pendingLogout, revokeTokens, openExternalUrl } = dependencies;
 
   async function refreshOutcome(): Promise<RefreshOutcome> {
     const { data, error } = await auth.getSession();
@@ -105,8 +120,32 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
     return error ? classifyRefreshFailure(error) : 'rejected';
   }
 
+  /** A sign-out made offline only cleared this device: finish it on the server once reachable. */
+  async function completePendingLogout() {
+    const tokens = parseSessionTokens(await pendingLogout.read());
+    if (tokens && (await revokeTokens(tokens)) === 'unreachable') return;
+    await pendingLogout.clear();
+  }
+
+  async function signOutEverywhere() {
+    const tokens = parseSessionTokens(await readStoredSession());
+    const { error } = await auth.signOut({ scope: 'global' });
+    if (!error) return null;
+    if (classifyRefreshFailure(error) !== 'unreachable') return error;
+    // Same shape as a stored session, so one parser reads both.
+    if (tokens) {
+      await pendingLogout.write(
+        JSON.stringify({ access_token: tokens.accessToken, refresh_token: tokens.refreshToken }),
+      );
+    }
+    return (await auth.signOut({ scope: 'local' })).error;
+  }
+
   return {
     async restore() {
+      await completePendingLogout().catch((error: unknown) =>
+        console.error('Could not finish the pending sign out', error),
+      );
       const stored = parseStoredSession(await readStoredSession());
       return decideStartup(stored, stored ? await refreshOutcome() : null);
     },
@@ -162,7 +201,7 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
     },
 
     async signOut() {
-      const { error } = await auth.signOut({ scope: 'local' });
+      const error = await signOutEverywhere();
       return error ? failure(error) : SUCCESS;
     },
 
