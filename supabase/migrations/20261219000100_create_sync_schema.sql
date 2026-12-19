@@ -137,9 +137,11 @@ alter table public.collections enable row level security;
 alter table public.collection_members enable row level security;
 alter table public.collection_invitations enable row level security;
 
+-- `owner_id = auth.uid()` is checked directly because collection_role() cannot see a row
+-- inserted by the same statement, which would make `insert ... returning` fail.
 create policy collections_select
   on public.collections for select to authenticated
-  using (public.collection_role(id) is not null);
+  using (owner_id = auth.uid() or public.collection_role(id) is not null);
 
 create policy collections_insert
   on public.collections for insert to authenticated
