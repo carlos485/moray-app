@@ -63,3 +63,18 @@ describe('collection data store', () => {
     expect(names).toContainEqual(['Admin', parent.id]);
   });
 });
+
+describe('saving drafts', () => {
+  it('should_insert_endpoint_and_remove_draft_when_unsaved_endpoint_is_saved', async () => {
+    const database = await createMigratedDatabase();
+    const { data } = await createStores(database);
+    const collectionId = await data.getState().createCollection('Pagos');
+    const endpointId = await data.getState().createEndpointDraft(collectionId, null, UNTITLED);
+
+    await data.getState().saveDrafts(collectionId, [endpointId]);
+
+    const content = data.getState().contents[collectionId];
+    expect(content.endpoints.map((endpoint) => endpoint.id)).toEqual([endpointId]);
+    expect(content.drafts).toEqual([]);
+  });
+});

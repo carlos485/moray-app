@@ -3,7 +3,12 @@ import { HttpMethod } from '../core/model';
 import type { SqlDatabase } from '../data/local/database';
 import { createCollection, listCollections } from '../data/local/repositories/collections';
 import { deleteDraft, listDrafts, putDraft } from '../data/local/repositories/drafts';
-import { deleteEndpoint, listEndpoints } from '../data/local/repositories/endpoints';
+import {
+  createEndpoint,
+  deleteEndpoint,
+  listEndpoints,
+  saveEndpoint,
+} from '../data/local/repositories/endpoints';
 import {
   createFolder,
   deleteFolder,
@@ -38,6 +43,8 @@ export interface CollectionDataStore {
   ) => Promise<string>;
   deleteEndpoint: (endpoint: EndpointRecord) => Promise<void>;
   discardDraft: (collectionId: string, endpointId: string) => Promise<void>;
+  /** Turns drafts into saved endpoints: updates existing ones and inserts new unsaved ones. */
+  saveDrafts: (collectionId: string, endpointIds: string[]) => Promise<void>;
   createFolder: (collectionId: string, parentId: string | null, name: string) => Promise<void>;
   renameFolder: (folder: FolderRecord, name: string) => Promise<void>;
   deleteFolder: (folder: FolderRecord) => Promise<void>;
@@ -104,6 +111,22 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
       },
       discardDraft: async (collectionId, endpointId) => {
         await deleteDraft(database, endpointId);
+        await loadContent(collectionId);
+      },
+      saveDrafts: async (collectionId, endpointIds) => {
+        const { endpoints, drafts } =
+          get().contents[collectionId] ?? (await loadContent(collectionId));
+        const savedIds = new Set(endpoints.map((endpoint) => endpoint.id));
+        for (const draft of drafts.filter((candidate) =>
+          endpointIds.includes(candidate.endpointId),
+        )) {
+          if (savedIds.has(draft.endpointId)) {
+            await saveEndpoint(database, draft.endpoint);
+          } else {
+            await createEndpoint(database, draft.endpoint);
+            await deleteDraft(database, draft.endpointId);
+          }
+        }
         await loadContent(collectionId);
       },
       createFolder: async (collectionId, parentId, name) => {

@@ -6,7 +6,7 @@ import type { WorkspaceStore } from './workspace-store';
 
 export const StoresContext = createContext<Stores | null>(null);
 
-function useStores(): Stores {
+export function useStores(): Stores {
   const stores = useContext(StoresContext);
   if (!stores)
     throw new Error('StoresContext is missing: wrap the tree in <StoresContext.Provider>.');
