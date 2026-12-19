@@ -9,6 +9,11 @@
   --fg-muted: #5e6270;
   --accent: #3b6fd6;
   --on-accent: #ffffff;
+  --method-get: #2e7d32;
+  --method-post: #a6620a;
+  --method-put: #1f5fcc;
+  --method-delete: #c62828;
+  --method-patch: #7a3fc2;
 }
 
 :root[data-theme='dark'] {
@@ -20,6 +25,11 @@
   --fg-muted: #9a9ea6;
   --accent: #548af7;
   --on-accent: #0f1115;
+  --method-get: #5fb865;
+  --method-post: #e0a84a;
+  --method-put: #6aa3f7;
+  --method-delete: #f07a72;
+  --method-patch: #b490e8;
 }
 
 @theme inline {
@@ -31,6 +41,11 @@
   --color-fg-muted: var(--fg-muted);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-method-get: var(--method-get);
+  --color-method-post: var(--method-post);
+  --color-method-put: var(--method-put);
+  --color-method-delete: var(--method-delete);
+  --color-method-patch: var(--method-patch);
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }

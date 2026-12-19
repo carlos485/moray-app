@@ -1,0 +1,28 @@
+import type { ButtonHTMLAttributes } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'danger';
+
+const VARIANT_CLASSES: Record<Variant, string> = {
+  primary: 'bg-accent text-on-accent hover:opacity-90',
+  secondary: 'border border-border text-fg hover:bg-sidebar',
+  danger: 'bg-method-delete text-on-accent hover:opacity-90',
+};
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+}
+
+export function Button({
+  variant = 'secondary',
+  className = '',
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`rounded px-3 py-1 text-sm disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`}
+      {...rest}
+    />
+  );
+}
