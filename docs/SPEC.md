@@ -669,8 +669,13 @@ Cada fase termina con la app funcionando y sus validaciones en verde.
 - Esquema completo en Supabase, RLS, RPC `push_changes`/`pull_changes`, `outbox`, motor de sync, reconciliación, conflictos, indicador.
 - Validación: `supabase test db` en verde; pruebas del motor con un servidor simulado; manual: editar sin red, reconectar y ver el cambio en otro equipo; provocar un conflicto de endpoint y resolverlo.
 
-### Fase 4 — Compartir
-- Miembros, invitaciones, roles, abandono, revocación, valores secretos por usuario, aprobación de scripts ajenos.
+### Fase 4 — Secretos por usuario
+- Sincronización de `user_secret_values`: el valor secreto de cada variable sigue en `variables.value` local, viaja en su propia entrada de `outbox` y se recibe en `variables.value`; nunca va en la fila compartida. Gana el servidor si dos equipos lo editan a la vez, sin aviso en pantalla.
+- Validación: pruebas pgTAP (un usuario nunca ve el secreto de otro) y del motor con servidor simulado; manual: escribir un secreto en un equipo y verlo en el otro.
+
+### Fase 4b — Compartir (aplazada)
+- Aplazada hasta que se necesite trabajo en equipo. El esquema, la RLS y las pruebas por rol de `collection_members` y `collection_invitations` ya existen desde la fase 3.
+- Pendiente: RPC para invitar y aceptar, UI de compartir, roles, abandono, revocación e indicadores («Compartida por…»), y aprobación de scripts ajenos.
 - Validación: pruebas pgTAP por rol; manual con dos cuentas: invitar como lector (no puede editar, sí definir su secreto), subir a editor, revocar.
 
 ### Fase 5 — Variables protegidas
