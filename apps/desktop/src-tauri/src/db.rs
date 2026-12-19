@@ -23,7 +23,10 @@ impl fmt::Display for TransactionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DatabaseNotLoaded(name) => write!(formatter, "database `{name}` is not loaded"),
-            Self::Sql(message) => write!(formatter, "transaction failed and was rolled back: {message}"),
+            Self::Sql(message) => write!(
+                formatter,
+                "transaction failed and was rolled back: {message}"
+            ),
         }
     }
 }
@@ -95,10 +98,12 @@ mod tests {
             .connect("sqlite::memory:")
             .await
             .expect("in-memory database opens");
-        sqlx::query(sqlx::AssertSqlSafe("CREATE TABLE items (id TEXT PRIMARY KEY, rev INTEGER, note TEXT)".to_string()))
-            .execute(&pool)
-            .await
-            .expect("table is created");
+        sqlx::query(sqlx::AssertSqlSafe(
+            "CREATE TABLE items (id TEXT PRIMARY KEY, rev INTEGER, note TEXT)".to_string(),
+        ))
+        .execute(&pool)
+        .await
+        .expect("table is created");
         pool
     }
 
@@ -110,18 +115,27 @@ mod tests {
     }
 
     async fn count(pool: &SqlitePool) -> i64 {
-        sqlx::query(sqlx::AssertSqlSafe("SELECT COUNT(*) AS total FROM items".to_string()))
-            .fetch_one(pool)
-            .await
-            .expect("count runs")
-            .get("total")
+        sqlx::query(sqlx::AssertSqlSafe(
+            "SELECT COUNT(*) AS total FROM items".to_string(),
+        ))
+        .fetch_one(pool)
+        .await
+        .expect("count runs")
+        .get("total")
     }
 
     #[tokio::test]
     async fn should_apply_all_statements_when_every_one_succeeds() {
         let pool = memory_pool().await;
 
-        let result = run_transaction(&pool, vec![insert("a", json!(1), json!("x")), insert("b", json!(2), JsonValue::Null)]).await;
+        let result = run_transaction(
+            &pool,
+            vec![
+                insert("a", json!(1), json!("x")),
+                insert("b", json!(2), JsonValue::Null),
+            ],
+        )
+        .await;
 
         assert_eq!(result.expect("transaction commits"), vec![1, 1]);
         assert_eq!(count(&pool).await, 2);
@@ -130,7 +144,10 @@ mod tests {
     #[tokio::test]
     async fn should_roll_back_everything_when_a_later_statement_fails() {
         let pool = memory_pool().await;
-        let failing = Statement { query: "INSERT INTO missing_table VALUES (1)".to_string(), values: vec![] };
+        let failing = Statement {
+            query: "INSERT INTO missing_table VALUES (1)".to_string(),
+            values: vec![],
+        };
 
         let result = run_transaction(&pool, vec![insert("a", json!(1), json!("x")), failing]).await;
 
@@ -142,7 +159,14 @@ mod tests {
     async fn should_roll_back_when_a_constraint_is_violated() {
         let pool = memory_pool().await;
 
-        let result = run_transaction(&pool, vec![insert("a", json!(1), json!("x")), insert("a", json!(2), json!("y"))]).await;
+        let result = run_transaction(
+            &pool,
+            vec![
+                insert("a", json!(1), json!("x")),
+                insert("a", json!(2), json!("y")),
+            ],
+        )
+        .await;
 
         assert!(result.is_err());
         assert_eq!(count(&pool).await, 0);
@@ -152,12 +176,16 @@ mod tests {
     async fn should_store_integers_as_integers_and_booleans_as_numbers() {
         let pool = memory_pool().await;
 
-        run_transaction(&pool, vec![insert("a", json!(7), json!(true))]).await.expect("transaction commits");
-
-        let row = sqlx::query(sqlx::AssertSqlSafe("SELECT typeof(rev) AS rev_type, note FROM items".to_string()))
-            .fetch_one(&pool)
+        run_transaction(&pool, vec![insert("a", json!(7), json!(true))])
             .await
-            .expect("row exists");
+            .expect("transaction commits");
+
+        let row = sqlx::query(sqlx::AssertSqlSafe(
+            "SELECT typeof(rev) AS rev_type, note FROM items".to_string(),
+        ))
+        .fetch_one(&pool)
+        .await
+        .expect("row exists");
         assert_eq!(row.get::<String, _>("rev_type"), "integer");
         assert_eq!(row.get::<String, _>("note"), "1");
     }
