@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { json } from '@codemirror/lang-json';
-import { Annotation, EditorState, type Extension } from '@codemirror/state';
+import { Annotation, EditorState, Transaction, type Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { codeInputTheme } from './theme';
@@ -26,10 +26,17 @@ interface CodeInputProps {
   className?: string;
 }
 
-/** A single-line input cannot hold line breaks: pasted text with them is rejected. */
-const singleLine = EditorState.transactionFilter.of((transaction) =>
-  transaction.docChanged && transaction.newDoc.lines > 1 ? [] : transaction,
-);
+/**
+ * A single-line input cannot receive line breaks from the user: pasted text with them is
+ * rejected. A value that comes from the model is mirrored as is, or the editor and the model
+ * would disagree about what is sent.
+ */
+const singleLine = EditorState.transactionFilter.of((transaction) => {
+  const isMirroringModel = transaction.annotation(externalChange) === true;
+  return transaction.docChanged && transaction.newDoc.lines > 1 && !isMirroringModel
+    ? []
+    : transaction;
+});
 
 function buildExtensions(
   props: Pick<CodeInputProps, 'ariaLabel' | 'multiline' | 'language' | 'placeholder'>,
@@ -99,7 +106,8 @@ export function CodeInput({
     if (!editor || editor.state.doc.toString() === value) return;
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: value },
-      annotations: [externalChange.of(true)],
+      // Mirroring the model is not a user edit: undo must never bring back a previous row's text.
+      annotations: [externalChange.of(true), Transaction.addToHistory.of(false)],
     });
   }, [value]);
 

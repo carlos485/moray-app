@@ -117,6 +117,8 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
 
     const run = async (input: SendInput, requestId: string) => {
       const oauth2Token = await fetchOAuth2Token(input, requestId);
+      // A newer send or a cancellation may have replaced this one while the token was fetched.
+      if (!isCurrent(input.endpointId, requestId)) return;
       const built = buildRequest({ ...input, oauth2Token });
       if (!built.ok) {
         if (!isCurrent(input.endpointId, requestId)) return;

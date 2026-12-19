@@ -63,6 +63,8 @@ export const es = {
     noCollections: 'Aún no tienes colecciones.',
     createFirst: 'Crear colección',
     noEndpointSelected: 'Selecciona o abre un endpoint en el panel lateral.',
+    contentLoadFailed:
+      'No se pudo cargar el contenido de una colección abierta. Cierra su pestaña y vuelve a abrirla; si el problema continúa, reinicia la app y revisa los permisos de la carpeta de datos.',
   },
   editor: {
     name: 'Nombre del endpoint',

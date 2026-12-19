@@ -1,0 +1,49 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { customVariable } from '../../core/variables/test-fixtures';
+import { es } from '../../i18n/es';
+import { renderAppWithEndpoint } from '../../test/app-fixtures';
+
+describe('editing a protected variable', () => {
+  it('should_keep_a_collection_variable_protected_when_it_is_edited_and_saved', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    await stores.data.getState().saveVariable({
+      id: 'v1',
+      collectionId,
+      environmentId: null,
+      key: 'key',
+      value: 'hidden',
+      isSecret: true,
+      isProtected: true,
+      enabled: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(es.variables.edit) }));
+    const dialog = await screen.findByRole('dialog', { name: es.variables.editTitle });
+
+    expect(within(dialog).getByLabelText(es.variables.protected)).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    expect(stores.data.getState().contents[collectionId].variables[0].isProtected).toBe(true);
+  });
+
+  it('should_keep_a_personal_variable_protected_when_it_is_edited_and_saved', async () => {
+    const { stores } = await renderAppWithEndpoint();
+    await stores.data.getState().saveCustomVariable({
+      ...customVariable('key', 'hidden', [{ kind: 'all' }]),
+      isSecret: true,
+      isProtected: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: es.customVariables.open }));
+    const editButton = await screen.findByRole('button', { name: new RegExp(es.variables.edit) });
+    await waitFor(() => expect(editButton).toBeEnabled());
+    fireEvent.click(editButton);
+    const dialog = await screen.findByRole('dialog', { name: es.customVariables.editTitle });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    expect(stores.data.getState().customVariables[0].isProtected).toBe(true);
+  });
+});

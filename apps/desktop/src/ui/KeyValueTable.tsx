@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { KeyValue } from '../core/model';
 import { es } from '../i18n/es';
 import { CodeInput } from './code-input/CodeInput';
@@ -12,17 +13,39 @@ interface KeyValueTableProps {
 
 const EMPTY_ROW: KeyValue = { key: '', value: '', enabled: true };
 
+function createRowIds(count: number): string[] {
+  return Array.from({ length: count }, () => crypto.randomUUID());
+}
+
+/**
+ * Rows have no identity in the model, but their editors keep state (cursor, undo history):
+ * a stable id per row stops a removed row's editor from being reused by the next one.
+ */
+function useRowIds(count: number) {
+  const [ids, setIds] = useState(() => createRowIds(count));
+  if (ids.length === count) return { rowIds: ids, setIds };
+
+  const resized =
+    ids.length > count ? ids.slice(0, count) : [...ids, ...createRowIds(count - ids.length)];
+  setIds(resized);
+  return { rowIds: resized, setIds };
+}
+
 export function KeyValueTable({ rows, onChange, variableInfo }: KeyValueTableProps) {
   const labels = es.editor.keyValue;
+  const { rowIds, setIds } = useRowIds(rows.length);
   const update = (index: number, patch: Partial<KeyValue>) =>
     onChange(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)));
-  const remove = (index: number) => onChange(rows.filter((_, position) => position !== index));
+  const remove = (index: number) => {
+    setIds(rowIds.filter((_, position) => position !== index));
+    onChange(rows.filter((_, position) => position !== index));
+  };
 
   return (
     <div className="flex flex-col gap-1">
       {rows.length === 0 && <p className="text-xs text-fg-muted">{labels.empty}</p>}
       {rows.map((row, index) => (
-        <div key={index} className="flex items-center gap-2">
+        <div key={rowIds[index]} className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={row.enabled}

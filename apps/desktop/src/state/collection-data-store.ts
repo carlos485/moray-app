@@ -46,8 +46,10 @@ import type {
   FolderRecord,
   VariableRecord,
 } from '../data/local/records';
-import { newId, nowIso } from '../data/local/sql';
+import { newId } from '../data/local/sql';
+import { overlayUnsavedDrafts, upsertDraft } from './draft-records';
 import { createDraftWriter } from './draft-writer';
+import { endpointIdsInFolder } from './folder-tree';
 
 export interface CollectionContent {
   folders: FolderRecord[];
@@ -121,21 +123,6 @@ function newEndpointRecord(
   };
 }
 
-function withDraft(content: CollectionContent, endpoint: EndpointRecord): DraftRecord[] {
-  const existing = content.drafts.find((draft) => draft.endpointId === endpoint.id);
-  const saved = content.endpoints.find((candidate) => candidate.id === endpoint.id);
-  const next: DraftRecord = {
-    endpointId: endpoint.id,
-    collectionId: endpoint.collectionId,
-    endpoint,
-    baseRev: existing?.baseRev ?? saved?.rev ?? endpoint.rev,
-    updatedAt: nowIso(),
-  };
-  return existing
-    ? content.drafts.map((draft) => (draft === existing ? next : draft))
-    : [...content.drafts, next];
-}
-
 function swapped<Item>(items: Item[], index: number, other: number): Item[] {
   const next = [...items];
   [next[index], next[other]] = [next[other], next[index]];
@@ -155,7 +142,16 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         listEnvironments(database, collectionId),
         listVariables(database, collectionId),
       ]);
-      const content = { folders, endpoints, drafts, environments, variables };
+      const unsaved = draftWriter
+        .unsaved()
+        .filter((endpoint) => endpoint.collectionId === collectionId);
+      const content = {
+        folders,
+        endpoints,
+        drafts: overlayUnsavedDrafts(drafts, endpoints, unsaved),
+        environments,
+        variables,
+      };
       set((state) => ({ contents: { ...state.contents, [collectionId]: content } }));
       return content;
     };
@@ -187,7 +183,7 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
       editEndpoint: (endpoint) => {
         const content = get().contents[endpoint.collectionId];
         if (!content) return;
-        const drafts = withDraft(content, endpoint);
+        const drafts = upsertDraft(content.drafts, content.endpoints, endpoint);
         set((state) => ({
           contents: { ...state.contents, [endpoint.collectionId]: { ...content, drafts } },
         }));
@@ -229,6 +225,9 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         await loadContent(folder.collectionId);
       },
       deleteFolder: async (folder) => {
+        const { folders, endpoints } =
+          get().contents[folder.collectionId] ?? (await loadContent(folder.collectionId));
+        endpointIdsInFolder(folders, endpoints, folder.id).forEach(draftWriter.cancel);
         await deleteFolder(database, folder);
         await loadContent(folder.collectionId);
       },
@@ -265,7 +264,16 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         await loadContent(environment.collectionId);
       },
       deleteEnvironment: async (environment) => {
+        const { environments } =
+          get().contents[environment.collectionId] ?? (await loadContent(environment.collectionId));
         await deleteEnvironment(database, environment.id);
+        // Keep the order contiguous so a new environment never shares a position.
+        const remaining = environments.filter((candidate) => candidate.id !== environment.id);
+        for (const [position, candidate] of remaining.entries()) {
+          if (candidate.sortOrder !== position) {
+            await updateEnvironment(database, { ...candidate, sortOrder: position });
+          }
+        }
         await loadContent(environment.collectionId);
       },
       saveVariable: async (variable) => {

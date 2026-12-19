@@ -140,6 +140,7 @@ describe('response store', () => {
   it('should_drop_the_late_answer_of_a_replaced_request', async () => {
     const { http, store, exchange } = setup();
     const first = store.getState().send(input());
+    await inFlight(http, 1);
     const second = store
       .getState()
       .send(input({ endpoint: endpoint({ url: 'https://api.com/b' }) }));
@@ -209,5 +210,26 @@ describe('response store', () => {
     await store.getState().send(input({ endpoint: endpoint({ auth: OAUTH2 }) }));
 
     expect(exchange()).toMatchObject({ status: 'failed', failure: { kind: 'oauth2' } });
+  });
+});
+
+describe('response store with a superseded send', () => {
+  it('should_not_send_the_old_request_when_it_was_replaced_while_fetching_the_token', async () => {
+    const { http, store } = setup();
+    const oauthInput = (url: string) => input({ endpoint: endpoint({ url, auth: OAUTH2 }) });
+    const first = store.getState().send(oauthInput('https://api.com/old'));
+    await inFlight(http, 1);
+    const second = store.getState().send(oauthInput('https://api.com/new'));
+    await inFlight(http, 2);
+
+    http.pending[0].resolve(httpResponse({ bodyText: '{"access_token":"tok"}' }));
+    await first;
+    http.pending[1].resolve(httpResponse({ bodyText: '{"access_token":"tok"}' }));
+    await inFlight(http, 3);
+    http.pending[2].resolve(httpResponse());
+    await second;
+
+    const apiCalls = http.sent.filter(({ request }) => request.url.startsWith('https://api.com'));
+    expect(apiCalls.map(({ request }) => request.url)).toEqual(['https://api.com/new']);
   });
 });

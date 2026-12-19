@@ -62,7 +62,7 @@ export function VariableDialog({
       key: trimmedKey,
       value,
       isSecret,
-      isProtected: false,
+      isProtected: existing?.isProtected ?? false,
       enabled,
     });
     onClose();
@@ -105,7 +105,7 @@ export function VariableDialog({
             {es.variables.secret}
           </label>
           <label className="flex items-center gap-2 opacity-60" title={es.common.comingSoon}>
-            <input type="checkbox" disabled checked={false} readOnly />
+            <input type="checkbox" disabled checked={existing?.isProtected ?? false} readOnly />
             {es.variables.protected}
           </label>
           <label className="flex items-center gap-2">

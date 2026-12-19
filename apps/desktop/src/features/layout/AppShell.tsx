@@ -13,19 +13,32 @@ import { Sidebar } from '../sidebar/Sidebar';
 import { knownEndpointIds, resolveOpenEndpoints } from '../sidebar/sidebar-model';
 import { VariablesPanel } from '../variables/VariablesPanel';
 
-/** Loads each open collection's content once, dropping open endpoints that no longer exist. */
-function useOpenCollectionContent(openIds: string[]) {
+/**
+ * Loads each open collection's content once, dropping open endpoints that no longer exist.
+ * Returns true when a load failed, so the user is told instead of facing an empty view.
+ */
+function useOpenCollectionContent(openIds: string[]): boolean {
   const { workspace, data } = useStores();
   const contents = useCollectionData((state) => state.contents);
+  const [failedIds, setFailedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    for (const id of openIds.filter((candidate) => contents[candidate] === undefined)) {
-      void data
+    const toLoad = openIds.filter(
+      (candidate) => contents[candidate] === undefined && !failedIds.includes(candidate),
+    );
+    for (const id of toLoad) {
+      data
         .getState()
         .loadContent(id)
-        .then((content) => workspace.getState().pruneEndpoints(id, knownEndpointIds(content)));
+        .then((content) => workspace.getState().pruneEndpoints(id, knownEndpointIds(content)))
+        .catch((error: unknown) => {
+          console.error('Could not load the collection content', error);
+          setFailedIds((current) => [...current, id]);
+        });
     }
-  }, [openIds, contents, data, workspace]);
+  }, [openIds, contents, failedIds, data, workspace]);
+
+  return openIds.some((id) => failedIds.includes(id));
 }
 
 function MainView({ collectionId }: { collectionId: string }) {
@@ -107,7 +120,7 @@ export function AppShell() {
   const activeId = useWorkspace((state) => state.workspace.activeCollectionId);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
-  useOpenCollectionContent(openIds);
+  const contentLoadFailed = useOpenCollectionContent(openIds);
 
   return (
     <div className="flex h-screen flex-col bg-bg text-fg">
@@ -132,6 +145,11 @@ export function AppShell() {
           </div>
         )}
       </div>
+      {contentLoadFailed && (
+        <p role="alert" className="border-b border-border bg-bar px-3 py-2 text-sm">
+          {es.main.contentLoadFailed}
+        </p>
+      )}
       {activeId ? (
         <div className="flex min-h-0 flex-1">
           <Sidebar
