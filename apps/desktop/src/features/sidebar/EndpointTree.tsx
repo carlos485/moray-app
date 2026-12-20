@@ -94,7 +94,7 @@ function TreeRowItem({
           style={indent}
           aria-current={selected}
           className={`flex h-full w-full items-center gap-2 rounded pr-2 text-left text-sm ${
-            selected ? 'bg-accent text-on-accent' : 'hover:bg-bar'
+            selected ? 'bg-sel' : 'hover:bg-chip'
           }`}
           onClick={() => onOpenEndpoint(endpoint.id)}
           onContextMenu={(event) => onContextMenu(event, { kind: 'endpoint', endpoint })}
@@ -112,7 +112,7 @@ function TreeRowItem({
         type="button"
         style={indent}
         aria-expanded={expanded}
-        className="flex h-full w-full items-center gap-1 rounded pr-2 text-left text-sm hover:bg-bar"
+        className="flex h-full w-full items-center gap-1 rounded pr-2 text-left text-sm hover:bg-chip"
         onClick={() => onToggle(node.folder.id)}
         onContextMenu={(event) => onContextMenu(event, { kind: 'folder', folder: node.folder })}
       >

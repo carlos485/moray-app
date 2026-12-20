@@ -5,6 +5,7 @@ import { usesBaseUrl } from '../../core/url/url';
 import { interpolate } from '../../core/variables/resolve';
 import { es } from '../../i18n/es';
 import { CodeInput } from '../../ui/code-input/CodeInput';
+import { methodTextClass } from '../../ui/method-colors';
 import type { EditorContext } from './editor-context';
 import type { EndpointTabProps } from './tab-props';
 
@@ -46,7 +47,7 @@ export function UrlBar({
         <select
           aria-label={es.editor.method}
           value={endpoint.method}
-          className="rounded border border-border-strong bg-field px-2 font-mono text-sm"
+          className={`rounded border border-border-strong bg-field px-2 font-mono text-[12.5px] font-medium ${methodTextClass(endpoint.method)}`}
           onChange={(event) => onChange({ ...endpoint, method: event.target.value as HttpMethod })}
         >
           {METHODS.map((method) => (

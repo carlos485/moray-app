@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --bar: #f2f3f5;
   --sidebar: #f7f8fa;
@@ -31,6 +32,7 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #1e1f22;
   --bar: #2b2d30;
   --sidebar: #26282b;
@@ -89,4 +91,15 @@
   --color-method-patch: var(--method-patch);
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Native dropdowns paint their own popup: give it the theme's surface and text. */
+select,
+option {
+  background-color: var(--pop);
+  color: var(--fg);
+}
+
+select:focus-visible {
+  outline: 1px solid var(--accent);
 }

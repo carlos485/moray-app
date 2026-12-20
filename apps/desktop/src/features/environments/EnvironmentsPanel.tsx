@@ -65,7 +65,7 @@ export function EnvironmentsPanel({ collectionId, content, onClose }: Environmen
           <button
             type="button"
             aria-current={selection.kind === 'collection'}
-            className={`${LIST_ITEM_CLASS} ${selection.kind === 'collection' ? 'bg-sidebar' : 'hover:bg-sidebar'}`}
+            className={`${LIST_ITEM_CLASS} ${selection.kind === 'collection' ? 'bg-sel' : 'hover:bg-chip'}`}
             onClick={() => setSelection({ kind: 'collection' })}
           >
             {es.environments.collectionEntry}
@@ -75,7 +75,7 @@ export function EnvironmentsPanel({ collectionId, content, onClose }: Environmen
               <button
                 type="button"
                 aria-current={selected?.id === environment.id}
-                className={`${LIST_ITEM_CLASS} ${selected?.id === environment.id ? 'bg-sidebar' : 'hover:bg-sidebar'}`}
+                className={`${LIST_ITEM_CLASS} ${selected?.id === environment.id ? 'bg-sel' : 'hover:bg-chip'}`}
                 onClick={() => setSelection({ kind: 'environment', id: environment.id })}
               >
                 {environment.name}

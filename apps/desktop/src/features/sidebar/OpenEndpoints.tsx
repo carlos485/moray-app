@@ -23,7 +23,7 @@ export function OpenEndpoints({ rows, selectedId, onSelect, onClose }: OpenEndpo
             <li
               key={row.endpoint.id}
               className={`group flex items-center gap-1 rounded px-1 ${
-                row.endpoint.id === selectedId ? 'bg-accent text-on-accent' : 'hover:bg-bar'
+                row.endpoint.id === selectedId ? 'bg-sel' : 'hover:bg-chip'
               }`}
             >
               <button
@@ -36,7 +36,12 @@ export function OpenEndpoints({ rows, selectedId, onSelect, onClose }: OpenEndpo
                 <span className="truncate">{row.endpoint.name}</span>
               </button>
               {row.hasDraft && (
-                <span role="img" aria-label={es.sidebar.hasDraft} title={es.sidebar.hasDraft}>
+                <span
+                  role="img"
+                  aria-label={es.sidebar.hasDraft}
+                  title={es.sidebar.hasDraft}
+                  className="text-[10px] text-warn"
+                >
                   ●
                 </span>
               )}
