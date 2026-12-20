@@ -124,6 +124,7 @@ export function createResponseStore(
   http: HttpClient,
   vault: VaultStoreApi,
   scripts: ScriptSupport | null = null,
+  sendOptions: () => HttpSendOptions = () => DEFAULT_SEND_OPTIONS,
 ): ResponseStoreApi {
   const tokenCache: TokenCache = createTokenCache();
 
@@ -144,7 +145,7 @@ export function createResponseStore(
       variables: VariableContext,
     ): Promise<HttpResponse> => {
       const ids = protectedIdsInRequest(request);
-      if (ids.length === 0) return http.send(requestId, request, DEFAULT_SEND_OPTIONS);
+      if (ids.length === 0) return http.send(requestId, request, sendOptions());
       if (!(await vault.getState().requestAccess('device'))) {
         throw new HttpSendError({ kind: 'vaultNotOpen' });
       }
@@ -152,7 +153,7 @@ export function createResponseStore(
         userId: vault.getState().userId,
         values: collectSealedValues(ids, variables),
       };
-      return http.send(requestId, request, DEFAULT_SEND_OPTIONS, payload);
+      return http.send(requestId, request, sendOptions(), payload);
     };
 
     const fetchOAuth2Token = (input: SendInput, requestId: string): Promise<string | undefined> => {

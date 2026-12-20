@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppShell } from './features/layout/AppShell';
+import { SettingsRuntime } from './features/settings/SettingsRuntime';
 import { SyncRuntime } from './features/sync/SyncRuntime';
 import { es } from './i18n/es';
 import type { Stores } from './state/stores';
@@ -35,6 +36,7 @@ export default function App({ loadStores }: AppProps) {
       <StoresContext.Provider value={state.stores}>
         <AppShell />
         <SyncRuntime />
+        <SettingsRuntime />
       </StoresContext.Provider>
     );
   }

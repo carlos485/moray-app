@@ -568,6 +568,53 @@ export const es = {
       storage: (message: string) => `No se pudo acceder a la bóveda: ${message}`,
     },
   },
+  settings: {
+    open: 'Ajustes',
+    title: 'Ajustes',
+    reset: 'Restablecer ajustes',
+    sections: {
+      appearance: 'Apariencia',
+      requests: 'Envío',
+      editing: 'Edición',
+      security: 'Seguridad',
+    },
+    theme: {
+      label: 'Tema',
+      system: 'Según el sistema',
+      light: 'Claro',
+      dark: 'Oscuro',
+    },
+    accent: {
+      label: 'Color de acento',
+      default: 'Predeterminado',
+      custom: 'Color personalizado',
+      adjusted: 'Se ajusta automáticamente para que el texto se lea bien (contraste mínimo 4.5:1).',
+      presets: {
+        blue: 'Azul',
+        green: 'Verde',
+        violet: 'Violeta',
+        orange: 'Naranja',
+        rose: 'Rosa',
+      },
+    },
+    fontSize: { label: 'Tamaño de letra', value: (size: number) => `${size} px` },
+    layout: {
+      label: 'Disposición',
+      stacked: 'Editor arriba y respuesta abajo',
+      sideBySide: 'Editor a la izquierda y respuesta a la derecha',
+    },
+    timeout: {
+      label: 'Timeout de la petición (segundos)',
+      hint: '0 espera sin límite.',
+    },
+    followRedirects: 'Seguir redirecciones',
+    ignoreSsl: 'Ignorar errores de certificado SSL',
+    ignoreSslWarning:
+      'Úsalo solo con servidores de prueba: la conexión deja de verificar la identidad del servidor.',
+    autosave: 'Autoguardar borradores tras 2 s sin escribir',
+    vaultSession: 'Duración de la sesión de desbloqueo de la bóveda (minutos)',
+    openVault: 'Abrir la bóveda…',
+  },
   scripts: {
     protectedRead:
       'La variable «{name}» es protegida: los scripts no pueden leerla, así que se devuelve null.',

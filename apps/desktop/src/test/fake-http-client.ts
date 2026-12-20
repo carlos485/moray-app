@@ -4,6 +4,7 @@ import {
   type HttpClient,
   type HttpFailure,
   type HttpResponse,
+  type HttpSendOptions,
   type ProtectedPayload,
 } from '../data/http/http-client';
 
@@ -27,7 +28,12 @@ interface PendingSend {
 }
 
 export interface FakeHttpClient extends HttpClient {
-  sent: { requestId: string; request: HttpRequestSpec; protectedValues?: ProtectedPayload }[];
+  sent: {
+    requestId: string;
+    request: HttpRequestSpec;
+    options: HttpSendOptions;
+    protectedValues?: ProtectedPayload;
+  }[];
   cancelled: string[];
   /** Sends that have not been answered yet; answer them to finish a request on demand. */
   pending: PendingSend[];
@@ -49,8 +55,8 @@ export function createFakeHttpClient(): FakeHttpClient {
     respondWith: (next) => {
       outcome = next;
     },
-    send: (requestId, request, _options, protectedValues) => {
-      fake.sent.push({ requestId, request, protectedValues });
+    send: (requestId, request, options, protectedValues) => {
+      fake.sent.push({ requestId, request, options, protectedValues });
       if (outcome) {
         return isFailure(outcome)
           ? Promise.reject(new HttpSendError(outcome))

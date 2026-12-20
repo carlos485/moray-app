@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { KeyValueTable } from '../../ui/KeyValueTable';
 import { ResizableSplit } from '../../ui/ResizableSplit';
 import { ResponsePanel } from '../response/ResponsePanel';
+import { useSettings } from '../settings/use-settings';
 import { AuthTab } from './AuthTab';
 import { BodyTab } from './BodyTab';
 import { curlFor } from './curl';
@@ -15,6 +16,7 @@ import { ParamsTab } from './ParamsTab';
 import { ScriptTab } from './ScriptTab';
 import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
+import { useAutosave } from './use-autosave';
 import { useKeyboardShortcut } from './use-keyboard-shortcut';
 import { useSend } from './use-send';
 
@@ -45,6 +47,9 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
     () => void data.getState().saveDrafts(collectionId, [endpoint.id]),
     [data, collectionId, endpoint.id],
   );
+  const layout = useSettings((state) => state.settings.layout);
+  const autosave = useSettings((state) => state.settings.autosave);
+  useAutosave(autosave, hasDraft, endpoint, save);
   useKeyboardShortcut('s', save);
   useKeyboardShortcut('Enter', send);
 
@@ -118,6 +123,7 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
     <section className="flex min-h-0 flex-1 flex-col p-3">
       <ResizableSplit
         label={es.response.resize}
+        orientation={layout}
         primary={editor}
         secondary={<ResponsePanel exchange={exchange} />}
       />
