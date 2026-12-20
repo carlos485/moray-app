@@ -86,7 +86,8 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
         <input
           aria-label={es.editor.name}
           value={endpoint.name}
-          className="min-w-0 max-w-96 rounded border border-transparent bg-transparent px-1 font-semibold hover:border-border focus:border-accent focus:outline-none"
+          size={Math.max(endpoint.name.length, 1)}
+          className="field-sizing-content min-w-8 max-w-96 rounded border border-transparent bg-transparent px-1 font-semibold hover:border-border focus:border-accent focus:outline-none"
           onChange={(event) => edit({ ...endpoint, name: event.target.value })}
         />
         {hasDraft && (
