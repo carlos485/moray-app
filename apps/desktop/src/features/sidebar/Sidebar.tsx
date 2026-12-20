@@ -195,7 +195,7 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
           aria-label={es.sidebar.searchPlaceholder}
           className="mx-3 mb-2 rounded border border-border bg-bg px-2 py-1 text-sm text-fg"
         />
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div data-tree-scroll className="relative min-h-0 flex-1 overflow-y-auto">
           {tree.length === 0 ? (
             <p className="px-3 text-xs text-fg-muted">
               {isSearching ? es.sidebar.noResults : es.sidebar.treeEmpty}
