@@ -63,9 +63,25 @@ pub struct SendResponse {
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum HttpError {
-    InvalidRequest { message: String },
-    FileUnavailable { path: String },
+    InvalidRequest {
+        message: String,
+    },
+    FileUnavailable {
+        path: String,
+    },
     Timeout,
     Cancelled,
-    Network { message: String },
+    Network {
+        message: String,
+    },
+    /// The vault key is not on this computer yet: the master key must be entered once.
+    VaultNotOpen,
+    /// A protected variable has no value on this computer.
+    ProtectedValueMissing {
+        variable_id: String,
+    },
+    /// A protected value could not be decrypted (corrupt or tampered).
+    ProtectedValueUnreadable {
+        variable_id: String,
+    },
 }

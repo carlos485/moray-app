@@ -1,4 +1,5 @@
 mod client;
+mod protected;
 mod types;
 
 use std::collections::HashMap;
@@ -7,7 +8,10 @@ use std::sync::{Mutex, PoisonError};
 use tauri::State;
 use tokio::sync::oneshot;
 
+pub use protected::ProtectedPayload;
 pub use types::{HttpError, SendOptions, SendRequest, SendResponse};
+
+use crate::vault::VaultService;
 
 /// In-flight requests by id, so `http_cancel` can interrupt them.
 #[derive(Default)]
@@ -37,15 +41,22 @@ impl HttpRequests {
 #[tauri::command]
 pub async fn http_send(
     requests: State<'_, HttpRequests>,
+    vault: State<'_, VaultService>,
     request_id: String,
     request: SendRequest,
     options: SendOptions,
+    protected: Option<ProtectedPayload>,
 ) -> Result<SendResponse, HttpError> {
+    // Protected values are decrypted and substituted here, so they never reach the webview;
+    // whatever the server echoes back is masked before it leaves Rust.
+    let (request, secrets) = protected::prepare(request, protected.as_ref(), &vault)?;
     let (canceller, cancelled) = oneshot::channel();
     requests.register(request_id.clone(), canceller);
     let result = client::send(request, &options, cancelled).await;
     requests.finish(&request_id);
     result
+        .map(|response| secrets.mask_response(response))
+        .map_err(|error| secrets.mask_error(error))
 }
 
 #[tauri::command]

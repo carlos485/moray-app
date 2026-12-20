@@ -2,7 +2,9 @@ mod store;
 
 use keyring::Entry;
 
-use store::{KeychainError, SecretStore};
+use store::SecretStore;
+
+pub use store::KeychainError;
 
 const KEYCHAIN_SERVICE: &str = "app.moray.desktop";
 
@@ -51,4 +53,16 @@ pub fn keychain_set(key: String, value: String) -> Result<(), KeychainError> {
 #[tauri::command]
 pub fn keychain_delete(key: String) -> Result<(), KeychainError> {
     store::delete_value(&SystemKeychain, &key)
+}
+
+pub fn read_secret(key: &str) -> Result<Option<String>, KeychainError> {
+    store::read_value(&SystemKeychain, key)
+}
+
+pub fn write_secret(key: &str, value: &str) -> Result<(), KeychainError> {
+    store::write_value(&SystemKeychain, key, value)
+}
+
+pub fn delete_secret(key: &str) -> Result<(), KeychainError> {
+    store::delete_value(&SystemKeychain, key)
 }

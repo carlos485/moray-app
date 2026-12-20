@@ -1,7 +1,9 @@
+mod biometric;
 mod db;
 mod http;
 mod keychain;
 mod local_files;
+mod vault;
 
 use tauri::Manager;
 
@@ -22,6 +24,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(http::HttpRequests::default())
+        .manage(vault::system_vault())
         .setup(|app| {
             // The installer registers moray:// for release builds; `tauri dev` has no
             // installer, so the scheme is registered at runtime.
@@ -41,7 +44,19 @@ pub fn run() {
             keychain::keychain_set,
             keychain::keychain_delete,
             local_files::adopt_legacy_database_command,
-            local_files::delete_user_database_command
+            local_files::delete_user_database_command,
+            vault::vault_status,
+            vault::vault_create,
+            vault::vault_open,
+            vault::vault_unlock_biometric,
+            vault::vault_enable_biometric,
+            vault::vault_disable_biometric,
+            vault::vault_lock,
+            vault::vault_set_session_minutes,
+            vault::vault_change_master_key,
+            vault::vault_forget_device,
+            vault::vault_encrypt,
+            vault::vault_reveal
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
