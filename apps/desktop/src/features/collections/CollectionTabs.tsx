@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react';
 import { es } from '../../i18n/es';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { UnsavedChangesDialog } from '../drafts/UnsavedChangesDialog';
+import { useShortcuts } from '../layout/use-shortcuts';
 import { CollectionPicker } from './CollectionPicker';
 
 const MIDDLE_MOUSE_BUTTON = 1;
@@ -35,6 +36,15 @@ export function CollectionTabs() {
     await workspace.getState().closeCollection(collectionId);
     setClosingId(null);
   };
+
+  useShortcuts({
+    openPicker: () => setPickerOpen(true),
+    closeCollection: () => activeId && requestClose(activeId),
+    goToCollection: (index = -1) => {
+      const id = openIds[index];
+      if (id) void workspace.getState().activateCollection(id);
+    },
+  });
 
   const closeOnMiddleClick = (event: MouseEvent, collectionId: string) => {
     if (event.button !== MIDDLE_MOUSE_BUTTON) return;

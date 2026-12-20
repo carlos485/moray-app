@@ -138,6 +138,19 @@ export function closeEndpoint(
 }
 
 /** Drops ids that no longer exist (deleted or missing collections and endpoints) after a restart. */
+/** The open endpoint after (`1`) or before (`-1`) the selected one, wrapping around. */
+export function adjacentEndpointId(
+  openEndpointIds: readonly string[],
+  selectedEndpointId: string | null,
+  direction: 1 | -1,
+): string | null {
+  if (openEndpointIds.length === 0) return null;
+  const index = selectedEndpointId === null ? -1 : openEndpointIds.indexOf(selectedEndpointId);
+  if (index === -1) return openEndpointIds[direction === 1 ? 0 : openEndpointIds.length - 1];
+  const count = openEndpointIds.length;
+  return openEndpointIds[(index + direction + count) % count];
+}
+
 export function pruneWorkspace(
   state: WorkspaceState,
   existingCollectionIds: ReadonlySet<string>,

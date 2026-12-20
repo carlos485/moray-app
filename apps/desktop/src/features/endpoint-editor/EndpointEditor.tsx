@@ -17,7 +17,7 @@ import { ScriptTab } from './ScriptTab';
 import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
 import { useAutosave } from './use-autosave';
-import { useKeyboardShortcut } from './use-keyboard-shortcut';
+import { useShortcuts } from '../layout/use-shortcuts';
 import { useSend } from './use-send';
 
 type CopyStatus = 'copied' | 'failed' | 'relative-url' | null;
@@ -35,6 +35,10 @@ interface EndpointEditorProps {
   hasDraft: boolean;
 }
 
+function focusUrlBar() {
+  document.querySelector<HTMLElement>(`[aria-label="${es.editor.url}"]`)?.focus();
+}
+
 export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: EndpointEditorProps) {
   const { data } = useStores();
   const { context, variableInfo } = useEditorContext(collectionId, content);
@@ -50,8 +54,7 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
   const layout = useSettings((state) => state.settings.layout);
   const autosave = useSettings((state) => state.settings.autosave);
   useAutosave(autosave, hasDraft, endpoint, save);
-  useKeyboardShortcut('s', save);
-  useKeyboardShortcut('Enter', send);
+  useShortcuts({ save, send, focusUrl: focusUrlBar });
 
   const copyCurl = async () => {
     const result = curlFor(endpoint, context);

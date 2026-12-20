@@ -1,13 +1,14 @@
-import { useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import type { FolderRecord } from '../../data/local/records';
 import { es } from '../../i18n/es';
 import type { CollectionContent } from '../../state/collection-data-store';
-import { getCollectionWorkspace } from '../../state/workspace-logic';
+import { adjacentEndpointId, getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ContextMenu, type ContextMenuItem } from '../../ui/ContextMenu';
 import { TextPromptDialog } from '../../ui/TextPromptDialog';
 import { UnsavedChangesDialog } from '../drafts/UnsavedChangesDialog';
+import { useShortcuts } from '../layout/use-shortcuts';
 import { EndpointTree, type TreeTarget } from './EndpointTree';
 import { OpenEndpoints } from './OpenEndpoints';
 import {
@@ -53,6 +54,7 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   const openRows = resolveOpenEndpoints(content, collectionWorkspace.openEndpointIds);
   const tree = buildTree(content, query);
@@ -80,6 +82,32 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
     else await data.getState().discardDraft(collectionId, row.endpoint.id);
     await closeEndpoint(row.endpoint.id);
   };
+
+  const cycleEndpoint = (direction: 1 | -1) => {
+    const next = adjacentEndpointId(
+      collectionWorkspace.openEndpointIds,
+      collectionWorkspace.selectedEndpointId,
+      direction,
+    );
+    if (next) void workspace.getState().selectEndpoint(collectionId, next);
+  };
+
+  useShortcuts({
+    newEndpoint: () => void createEndpoint(null),
+    closeEndpoint: () => {
+      const selected = openRows.find(
+        (row) => row.endpoint.id === collectionWorkspace.selectedEndpointId,
+      );
+      if (selected) requestCloseEndpoint(selected);
+    },
+    nextEndpoint: () => cycleEndpoint(1),
+    previousEndpoint: () => cycleEndpoint(-1),
+    search: () => searchInput.current?.focus(),
+    saveAll: () => {
+      const draftIds = content.drafts.map((draft) => draft.endpointId);
+      if (draftIds.length > 0) void data.getState().saveDrafts(collectionId, draftIds);
+    },
+  });
 
   const deleteFolder = async (folder: FolderRecord) => {
     await data.getState().deleteFolder(folder);
@@ -160,6 +188,7 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
           </div>
         </div>
         <input
+          ref={searchInput}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={es.sidebar.searchPlaceholder}

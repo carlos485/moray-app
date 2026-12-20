@@ -13,6 +13,7 @@ import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
 import { EnvironmentSelector } from '../environments/EnvironmentSelector';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { ImportDialog } from '../import/ImportDialog';
+import { useShortcuts } from './use-shortcuts';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { Sidebar } from '../sidebar/Sidebar';
 import { VaultPrompts } from '../vault/VaultPrompts';
@@ -148,6 +149,10 @@ export function AppShell() {
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useShortcuts({
+    settings: () => setSettingsOpen(true),
+    environments: () => activeId && setPanel('environments'),
+  });
   const contentLoadFailed = useOpenCollectionContent(openIds);
 
   return (

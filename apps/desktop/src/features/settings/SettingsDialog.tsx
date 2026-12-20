@@ -8,6 +8,7 @@ import {
   type Settings,
   type ThemeMode,
 } from '../../core/settings/settings';
+import { COLLECTION_SHORTCUT_KEYS, SHORTCUTS, shortcutKeys } from '../../core/shortcuts/shortcuts';
 import { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from '../../core/vault/types';
 import { es } from '../../i18n/es';
 import { useStores } from '../../state/stores-context';
@@ -128,6 +129,23 @@ function SecuritySection() {
   );
 }
 
+function ShortcutsSection() {
+  return (
+    <Section title={es.settings.sections.shortcuts}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        {SHORTCUTS.map((shortcut) => (
+          <div key={shortcut.id} className="contents">
+            <dt className="font-mono text-fg-muted">{shortcutKeys(shortcut)}</dt>
+            <dd>{es.shortcuts[shortcut.id]}</dd>
+          </div>
+        ))}
+        <dt className="font-mono text-fg-muted">{COLLECTION_SHORTCUT_KEYS}</dt>
+        <dd>{es.shortcuts.goToCollection}</dd>
+      </dl>
+    </Section>
+  );
+}
+
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { settings: store } = useStores();
   const settings = useSettings((state) => state.settings);
@@ -230,6 +248,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           />
         </Section>
         <SecuritySection />
+        <ShortcutsSection />
       </div>
     </Dialog>
   );
