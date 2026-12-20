@@ -131,7 +131,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           {es.importer.source}
           <select
             value={source}
-            className="rounded border border-border bg-bg px-2 py-1"
+            className="rounded border border-border-strong bg-field px-2 py-1"
             onChange={(event) => setSource(event.target.value as ImportSource)}
           >
             {IMPORT_SOURCES.map((candidate) => (
@@ -146,7 +146,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             {es.importer.targetCollection}
             <select
               value={targetId}
-              className="rounded border border-border bg-bg px-2 py-1"
+              className="rounded border border-border-strong bg-field px-2 py-1"
               onChange={(event) => setTargetId(event.target.value)}
             >
               {collections.map((collection) => (
@@ -168,7 +168,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             value={text}
             rows={8}
             spellCheck={false}
-            className="rounded border border-border bg-bg px-2 py-1 font-mono text-xs"
+            className="rounded border border-border-strong bg-field px-2 py-1 font-mono text-xs"
             onChange={(event) => setText(event.target.value)}
           />
         </label>

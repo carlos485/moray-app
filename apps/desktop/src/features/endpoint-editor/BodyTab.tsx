@@ -59,7 +59,7 @@ export function BodyTab(props: EndpointTabProps) {
         {es.editor.body.type}
         <select
           value={endpoint.body.type}
-          className="rounded border border-border bg-bg px-2 py-1"
+          className="rounded border border-border-strong bg-field px-2 py-1"
           onChange={(event) =>
             onChange({
               ...endpoint,

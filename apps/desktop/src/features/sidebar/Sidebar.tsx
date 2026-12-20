@@ -192,7 +192,7 @@ export function Sidebar({ collectionId }: SidebarProps) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={es.sidebar.searchPlaceholder}
           aria-label={es.sidebar.searchPlaceholder}
-          className="mx-3 mb-2 rounded border border-border bg-bg px-2 py-1 text-sm text-fg"
+          className="mx-3 mb-2 rounded border border-border-strong bg-field px-2 py-1 text-sm text-fg"
         />
         <div data-tree-scroll className="relative min-h-0 flex-1 overflow-y-auto">
           {tree.length === 0 ? (

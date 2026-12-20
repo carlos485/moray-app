@@ -133,7 +133,7 @@ export function VariablesPanel({ collectionId, content, onClose }: VariablesPane
             {es.variables.scope}
             <select
               value={scope}
-              className="rounded border border-border bg-bg px-2 py-1"
+              className="rounded border border-border-strong bg-field px-2 py-1"
               onChange={(event) => setScope(event.target.value)}
             >
               <option value={COLLECTION_SCOPE}>{es.variables.collection}</option>

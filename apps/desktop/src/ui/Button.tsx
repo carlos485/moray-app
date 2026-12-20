@@ -3,8 +3,8 @@ import type { ButtonHTMLAttributes } from 'react';
 type Variant = 'primary' | 'secondary' | 'danger';
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent hover:opacity-90',
-  secondary: 'border border-border text-fg hover:bg-sidebar',
+  primary: 'bg-accent font-semibold text-on-accent hover:opacity-90',
+  secondary: 'border border-border-strong text-fg hover:bg-sidebar',
   danger: 'bg-method-delete text-on-accent hover:opacity-90',
 };
 
@@ -21,7 +21,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`rounded px-3 py-1 text-sm disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`rounded px-3.5 py-1.5 text-sm disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
     />
   );

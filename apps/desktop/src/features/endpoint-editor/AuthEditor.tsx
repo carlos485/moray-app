@@ -6,7 +6,7 @@ import { CodeInput } from '../../ui/code-input/CodeInput';
 import type { VariableInfoProvider } from '../../ui/code-input/variable-highlight';
 
 const API_KEY_LOCATIONS = ['header', 'query'] as const;
-const SELECT_CLASS = 'rounded border border-border bg-bg px-2 py-1';
+const SELECT_CLASS = 'rounded border border-border-strong bg-field px-2 py-1';
 
 interface FieldSpec {
   key: string;

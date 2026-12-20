@@ -72,21 +72,15 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
   const editor = (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex items-center gap-2">
+        <span className="shrink-0 text-fg-muted">{context.collection?.name} /</span>
         <input
           aria-label={es.editor.name}
           value={endpoint.name}
-          className="flex-1 rounded border border-transparent bg-transparent px-1 text-lg font-semibold hover:border-border focus:border-accent focus:outline-none"
+          className="min-w-0 max-w-96 rounded border border-transparent bg-transparent px-1 font-semibold hover:border-border focus:border-accent focus:outline-none"
           onChange={(event) => edit({ ...endpoint, name: event.target.value })}
         />
-        {isSending ? (
-          <Button variant="danger" onClick={cancel}>
-            {es.response.cancel}
-          </Button>
-        ) : (
-          <Button variant="primary" onClick={send}>
-            {es.response.send}
-          </Button>
-        )}
+        {hasDraft && <span className="shrink-0 text-[11px] text-warn">● {es.editor.unsaved}</span>}
+        <span className="flex-1" />
         <Button onClick={() => void copyCurl()}>{es.editor.copyCurl}</Button>
         <Button disabled={!hasDraft} onClick={save}>
           {es.editor.save}
@@ -97,7 +91,20 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
           {COPY_MESSAGES[copyStatus]}
         </p>
       )}
-      <UrlBar {...tabProps} context={context} />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <UrlBar {...tabProps} context={context} />
+        </div>
+        {isSending ? (
+          <Button variant="danger" className="h-9 px-4.5" onClick={cancel}>
+            {es.response.cancel}
+          </Button>
+        ) : (
+          <Button variant="primary" className="h-9 px-4.5" onClick={send}>
+            {es.response.send}
+          </Button>
+        )}
+      </div>
       <EditorTabs endpoint={endpoint} active={tab} onSelect={setTab} />
       <div
         role="tabpanel"

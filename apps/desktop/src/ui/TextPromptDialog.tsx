@@ -38,7 +38,7 @@ export function TextPromptDialog({
             autoFocus
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="rounded border border-border bg-bg px-2 py-1 text-fg"
+            className="rounded border border-border-strong bg-field px-2 py-1 text-fg"
           />
         </label>
         <div className="flex justify-end gap-2">

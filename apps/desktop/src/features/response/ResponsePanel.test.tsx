@@ -25,6 +25,9 @@ function openTab(name: string) {
   fireEvent.click(responsePanel().getByRole('tab', { name }));
 }
 
+/** The body is split in colored pieces, so its text is read from the whole block. */
+const bodyText = () => document.querySelector('pre')?.textContent;
+
 describe('sending a request', () => {
   it('should_show_status_time_and_size_when_the_response_arrives', async () => {
     await renderAndSend(
@@ -40,7 +43,15 @@ describe('sending a request', () => {
   it('should_show_the_json_body_formatted_by_default', async () => {
     await renderAndSend(httpResponse({ bodyText: '{"a":1}' }));
 
-    expect(await screen.findByText(/"a": 1/)).toBeInTheDocument();
+    await waitFor(() => expect(bodyText()).toContain('"a": 1'));
+  });
+
+  it('should_color_json_keys_strings_and_numbers_apart', async () => {
+    await renderAndSend(httpResponse({ bodyText: '{"name":"ana","age":3}' }));
+
+    expect((await screen.findByText('"name"')).parentElement).toHaveClass('text-syn-key');
+    expect(screen.getByText('"ana"').parentElement).toHaveClass('text-syn-str');
+    expect(screen.getByText('3').parentElement).toHaveClass('text-syn-num');
   });
 
   it('should_send_when_ctrl_enter_is_pressed', async () => {
@@ -140,11 +151,11 @@ describe('response tabs', () => {
 
   it('should_switch_to_raw_text_when_raw_mode_is_chosen', async () => {
     await renderAndSend(httpResponse({ bodyText: '{"a":1}' }));
-    await screen.findByText(/"a": 1/);
+    await waitFor(() => expect(bodyText()).toContain('"a": 1'));
 
     fireEvent.click(screen.getByRole('button', { name: es.response.body.raw }));
 
-    expect(screen.getByText('{"a":1}')).toBeInTheDocument();
+    expect(bodyText()).toBe('{"a":1}');
   });
 
   it('should_count_matches_when_searching_the_body', async () => {

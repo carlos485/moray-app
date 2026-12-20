@@ -70,7 +70,7 @@ function AccentPicker({
           type="color"
           aria-label={es.settings.accent.custom}
           value={accent ?? FALLBACK_ACCENT}
-          className="h-7 w-9 cursor-pointer rounded border border-border bg-bg"
+          className="h-7 w-9 cursor-pointer rounded border border-border-strong bg-field"
           onChange={(event) => onChange(event.target.value)}
         />
       </div>
@@ -115,7 +115,7 @@ function SecuritySection() {
           min={MIN_SESSION_MINUTES}
           max={MAX_SESSION_MINUTES}
           value={sessionMinutes}
-          className="w-16 rounded border border-border bg-bg px-2 py-1"
+          className="w-16 rounded border border-border-strong bg-field px-2 py-1"
           onChange={(event) => void vault.getState().setSessionMinutes(Number(event.target.value))}
         />
       </label>
@@ -170,7 +170,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             {es.settings.theme.label}
             <select
               value={settings.theme}
-              className="rounded border border-border bg-bg px-2 py-1"
+              className="rounded border border-border-strong bg-field px-2 py-1"
               onChange={(event) => change({ theme: event.target.value as ThemeMode })}
             >
               {THEME_OPTIONS.map((option) => (
@@ -198,7 +198,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             {es.settings.layout.label}
             <select
               value={settings.layout}
-              className="rounded border border-border bg-bg px-2 py-1"
+              className="rounded border border-border-strong bg-field px-2 py-1"
               onChange={(event) => change({ layout: event.target.value as LayoutMode })}
             >
               {LAYOUT_OPTIONS.map((option) => (
@@ -220,7 +220,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               min={0}
               max={TIMEOUT_MAX_SECONDS}
               value={settings.timeoutSeconds}
-              className="w-20 rounded border border-border bg-bg px-2 py-1"
+              className="w-20 rounded border border-border-strong bg-field px-2 py-1"
               onChange={(event) => change({ timeoutSeconds: Number(event.target.value) })}
             />
           </label>

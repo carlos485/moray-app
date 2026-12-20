@@ -89,7 +89,7 @@ export function CustomVariableDialog({
           <input
             autoFocus
             value={key}
-            className="rounded border border-border bg-bg px-2 py-1 font-mono"
+            className="rounded border border-border-strong bg-field px-2 py-1 font-mono"
             onChange={(event) => setKey(event.target.value)}
           />
         </label>

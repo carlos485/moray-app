@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tokenizeJson, type JsonTokenKind } from '../../core/response/json-tokens';
 import {
   contentTypeOf,
   countMatches,
@@ -12,9 +13,21 @@ import { es } from '../../i18n/es';
 
 type Mode = 'formatted' | 'raw';
 
+const TOKEN_CLASS: Record<JsonTokenKind, string> = {
+  key: 'text-syn-key',
+  string: 'text-syn-str',
+  number: 'text-syn-num',
+  literal: 'text-syn-num',
+  plain: '',
+};
+
 function displayedText(response: HttpResponse, mode: Mode): string {
   const bodyText = response.bodyText ?? '';
   return mode === 'formatted' ? (prettyJson(bodyText) ?? bodyText) : bodyText;
+}
+
+function tokensOf(text: string, isJson: boolean) {
+  return isJson ? tokenizeJson(text) : [{ text, kind: 'plain' as const }];
 }
 
 export function ResponseBody({ response }: { response: HttpResponse }) {
@@ -56,7 +69,7 @@ export function ResponseBody({ response }: { response: HttpResponse }) {
           value={query}
           placeholder={es.response.body.search}
           aria-label={es.response.body.search}
-          className="rounded border border-border bg-bg px-2 py-0.5"
+          className="rounded border border-border-strong bg-field px-2 py-0.5"
           onChange={(event) => setQuery(event.target.value)}
         />
         {query !== '' && (
@@ -66,15 +79,19 @@ export function ResponseBody({ response }: { response: HttpResponse }) {
         )}
       </div>
       <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all font-mono text-sm">
-        {splitByQuery(text, query).map((segment, index) =>
-          segment.isMatch ? (
-            <mark key={index} className="bg-accent/30 text-fg">
-              {segment.text}
-            </mark>
-          ) : (
-            <span key={index}>{segment.text}</span>
-          ),
-        )}
+        {tokensOf(text, kind === 'json').map((token, tokenIndex) => (
+          <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
+            {splitByQuery(token.text, query).map((segment, index) =>
+              segment.isMatch ? (
+                <mark key={index} className="bg-accent/30 text-fg">
+                  {segment.text}
+                </mark>
+              ) : (
+                <span key={index}>{segment.text}</span>
+              ),
+            )}
+          </span>
+        ))}
       </pre>
     </div>
   );

@@ -13,9 +13,9 @@ const FALLBACK_CLASS = 'text-fg-muted';
 export function MethodBadge({ method }: { method: HttpMethod }) {
   return (
     <span
-      className={`w-10 shrink-0 font-mono text-[10px] font-semibold ${METHOD_CLASSES[method] ?? FALLBACK_CLASS}`}
+      className={`w-11 shrink-0 font-mono text-[11px] font-medium ${METHOD_CLASSES[method] ?? FALLBACK_CLASS}`}
     >
-      {method === HttpMethod.Delete ? 'DEL' : method}
+      {method}
     </span>
   );
 }

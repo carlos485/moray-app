@@ -83,6 +83,7 @@ export const es = {
       'No se pudo cargar el contenido de una colección abierta. Cierra su pestaña y vuelve a abrirla; si el problema continúa, reinicia la app y revisa los permisos de la carpeta de datos.',
   },
   editor: {
+    unsaved: 'sin guardar',
     name: 'Nombre del endpoint',
     save: 'Guardar',
     copyCurl: 'Copiar cURL',

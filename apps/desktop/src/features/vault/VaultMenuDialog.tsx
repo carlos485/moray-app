@@ -126,7 +126,7 @@ function MenuBody({ onMode }: { onMode: (mode: Mode) => void }) {
           min={MIN_SESSION_MINUTES}
           max={MAX_SESSION_MINUTES}
           value={sessionMinutes}
-          className="w-16 rounded border border-border bg-bg px-2 py-1"
+          className="w-16 rounded border border-border-strong bg-field px-2 py-1"
           onChange={(event) =>
             void run(() => vault.getState().setSessionMinutes(Number(event.target.value)))
           }

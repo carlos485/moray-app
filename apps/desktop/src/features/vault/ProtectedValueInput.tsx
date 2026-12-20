@@ -19,7 +19,7 @@ export function ProtectedValueInput({ controller, label, masked }: ProtectedValu
         {label}
         {locked ? (
           <div className="flex items-center gap-2">
-            <output className="flex-1 rounded border border-border bg-bg px-2 py-1 font-mono text-fg-muted">
+            <output className="flex-1 rounded border border-border-strong bg-field px-2 py-1 font-mono text-fg-muted">
               {es.vault.lockedValue}
             </output>
             <Button onClick={() => void unlock()}>{es.vault.unlockValue}</Button>
@@ -29,7 +29,7 @@ export function ProtectedValueInput({ controller, label, masked }: ProtectedValu
             type={masked ? 'password' : 'text'}
             value={value}
             autoComplete="off"
-            className="rounded border border-border bg-bg px-2 py-1 font-mono"
+            className="rounded border border-border-strong bg-field px-2 py-1 font-mono"
             onChange={(event) => setValue(event.target.value)}
           />
         )}

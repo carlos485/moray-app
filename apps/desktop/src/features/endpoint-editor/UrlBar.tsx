@@ -46,7 +46,7 @@ export function UrlBar({
         <select
           aria-label={es.editor.method}
           value={endpoint.method}
-          className="rounded border border-border bg-bg px-2 font-mono text-sm"
+          className="rounded border border-border-strong bg-field px-2 font-mono text-sm"
           onChange={(event) => onChange({ ...endpoint, method: event.target.value as HttpMethod })}
         >
           {METHODS.map((method) => (

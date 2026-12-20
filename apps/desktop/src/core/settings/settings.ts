@@ -28,7 +28,7 @@ const LAYOUTS: LayoutMode[] = ['stacked', 'side-by-side'];
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   accent: null,
-  fontSize: 16,
+  fontSize: 15,
   layout: 'stacked',
   timeoutSeconds: 30,
   followRedirects: true,

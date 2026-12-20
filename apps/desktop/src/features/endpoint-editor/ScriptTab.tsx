@@ -24,7 +24,7 @@ export function ScriptTab({ endpoint, phase, onChange }: ScriptTabProps) {
         value={endpoint[phase]}
         spellCheck={false}
         placeholder={es.scripts.editor.placeholder}
-        className="min-h-40 flex-1 resize-none rounded border border-border bg-bg px-2 py-1 font-mono text-xs"
+        className="min-h-40 flex-1 resize-none rounded border border-border-strong bg-field px-2 py-1 font-mono text-xs"
         onChange={(event) => onChange({ ...endpoint, [phase]: event.target.value })}
       />
     </div>

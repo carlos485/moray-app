@@ -114,7 +114,7 @@ export function CodeInput({
   return (
     <div
       ref={host}
-      className={`min-w-0 rounded border border-border bg-bg focus-within:border-accent ${className}`}
+      className={`min-w-0 rounded border border-border-strong bg-field focus-within:border-accent ${className}`}
     />
   );
 }
