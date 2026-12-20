@@ -5,7 +5,8 @@ export const testMessages: ScriptMessages = {
   protectedWrite: 'cannot change protected {name}',
   invalidJson: 'not json',
   timeout: 'timeout',
-  noResponse: 'no response',
+  workerFailed: 'worker failed',
+  invalidMethod: 'invalid method {method}',
   matchers: {
     toBe: ['{actual} should be {expected}', '{actual} should not be {expected}'],
     toEqual: ['{actual} should equal {expected}', '{actual} should not equal {expected}'],

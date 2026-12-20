@@ -57,7 +57,7 @@ function checks(actual: unknown): Record<MatcherName, (...args: unknown[]) => Ch
     toBeLessThan: (expected) => ({ pass: numeric(actual) < numeric(expected), expected }),
     toHaveProperty: (path, ...expected) => ({
       pass: hasProperty(actual, path as string | string[], expected),
-      expected: expected.length > 0 ? expected[0] : path,
+      expected: path,
     }),
   };
 }

@@ -49,7 +49,9 @@ export interface ScriptMessages {
   protectedWrite: string;
   invalidJson: string;
   timeout: string;
-  noResponse: string;
+  workerFailed: string;
+  /** `{method}` placeholder. */
+  invalidMethod: string;
   matchers: MatcherMessages;
 }
 
