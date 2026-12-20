@@ -1,0 +1,124 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Tienda", "description": "API de la tienda" },
+  "servers": [
+    {
+      "url": "https://{env}.tienda.test/v1",
+      "description": "Producción",
+      "variables": { "env": { "default": "api" } }
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "Productos" }, { "name": "Pedidos" }],
+  "paths": {
+    "/health": {
+      "get": { "summary": "Estado del servicio", "responses": { "200": { "description": "ok" } } }
+    },
+    "/productos": {
+      "get": {
+        "tags": ["Productos"],
+        "operationId": "listarProductos",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "default": 1 }
+          },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "X-Tenant", "in": "header", "required": true, "schema": { "type": "string" } },
+          { "name": "Authorization", "in": "header", "schema": { "type": "string" } }
+        ]
+      },
+      "post": {
+        "tags": ["Productos"],
+        "summary": "Crear producto",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Producto" } }
+          }
+        }
+      }
+    },
+    "/productos/{id}": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "put": {
+        "tags": ["Productos"],
+        "summary": "Actualizar producto",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Producto" },
+              "example": { "nombre": "Taza", "precio": 9.5 }
+            }
+          }
+        }
+      }
+    },
+    "/pedidos": {
+      "post": {
+        "tags": ["Pedidos"],
+        "summary": "Crear pedido",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "producto": { "type": "string", "example": "p1" },
+                  "cantidad": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pedidos/{id}/factura": {
+      "post": {
+        "tags": ["Pedidos"],
+        "summary": "Subir factura",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nota": { "type": "string" },
+                  "archivo": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } },
+    "schemas": {
+      "Producto": {
+        "type": "object",
+        "properties": {
+          "nombre": { "type": "string" },
+          "precio": { "type": "number" },
+          "creado": { "type": "string", "format": "date-time" },
+          "etiquetas": { "type": "array", "items": { "type": "string" } },
+          "categoria": { "$ref": "#/components/schemas/Categoria" }
+        }
+      },
+      "Categoria": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "padre": { "$ref": "#/components/schemas/Categoria" }
+        }
+      }
+    }
+  }
+}
