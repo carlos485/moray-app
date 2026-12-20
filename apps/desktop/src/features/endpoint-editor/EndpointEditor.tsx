@@ -17,6 +17,7 @@ import { ScriptTab } from './ScriptTab';
 import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
 import { useAutosave } from './use-autosave';
+import { resolveEffectiveAuth } from '../../core/auth/auth';
 import { useShortcuts } from '../layout/use-shortcuts';
 import { useSend } from './use-send';
 
@@ -68,6 +69,15 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
   };
 
   const tabProps = { endpoint, onChange: edit, variableInfo };
+  const effectiveAuth = resolveEffectiveAuth({
+    endpoint: endpoint.auth,
+    environment: context.environment?.auth ?? null,
+    collection: context.collection?.auth ?? null,
+  }).auth;
+  const inheritedAuthLabel =
+    endpoint.auth.type === 'inherit' && effectiveAuth.type !== 'none'
+      ? es.editor.auth[effectiveAuth.type]
+      : null;
 
   const editor = (
     <div className="flex h-full min-h-0 flex-col gap-3">
@@ -105,7 +115,12 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
           </Button>
         )}
       </div>
-      <EditorTabs endpoint={endpoint} active={tab} onSelect={setTab} />
+      <EditorTabs
+        endpoint={endpoint}
+        active={tab}
+        onSelect={setTab}
+        inheritedAuth={inheritedAuthLabel}
+      />
       <div
         role="tabpanel"
         id="editor-tabpanel"

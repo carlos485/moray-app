@@ -10,6 +10,7 @@ import { es } from '../../i18n/es';
 import type { Exchange } from '../../state/response-store';
 import { failureMessage } from './failure-message';
 import { ResponseBody } from './ResponseBody';
+import type { ScriptReport } from '../../state/script-flow';
 import { ConsoleView, TestsView } from './ScriptReportView';
 import { SentRequest } from './SentRequest';
 
@@ -25,14 +26,34 @@ const STATUS_COLOR: Record<StatusClass, string> = {
   'server-error': 'text-method-delete',
 };
 
-function Summary({ response }: { response: HttpResponse }) {
+function TestsBadge({ script }: { script: ScriptReport }) {
+  const total = script.tests.length;
+  if (total === 0) return null;
+  const passed = script.tests.filter((test) => test.passed).length;
+  return (
+    <span className={passed === total ? 'text-ok' : 'text-method-delete'}>
+      {es.scripts.report.badge(passed, total)}
+    </span>
+  );
+}
+
+function tabCount(id: Tab, exchange: Extract<Exchange, { status: 'done' }>): string | null {
+  if (id === 'headers') return String(exchange.response.headers.length);
+  const total = exchange.script.tests.length;
+  if (id !== 'tests' || total === 0) return null;
+  return `${exchange.script.tests.filter((test) => test.passed).length}/${total}`;
+}
+
+function Summary({ exchange }: { exchange: Extract<Exchange, { status: 'done' }> }) {
+  const { response } = exchange;
   return (
     <p className="flex gap-3 text-sm" aria-label={es.response.panel}>
       <strong className={STATUS_COLOR[statusClass(response.status)]}>
         {es.response.status(response.status, response.statusText)}
       </strong>
-      <span>{formatDuration(response.timeMs)}</span>
-      <span>{formatSize(response.size)}</span>
+      <span className="text-fg-muted">{formatDuration(response.timeMs)}</span>
+      <span className="text-fg-muted">{formatSize(response.size)}</span>
+      <TestsBadge script={exchange.script} />
     </p>
   );
 }
@@ -101,7 +122,7 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
   const [tab, setTab] = useState<Tab>('body');
   return (
     <>
-      <Summary response={exchange.response} />
+      <Summary exchange={exchange} />
       <Notices unresolved={exchange.unresolved} />
       <div
         role="tablist"
@@ -123,6 +144,12 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
             onClick={() => setTab(id)}
           >
             {es.response.tabs[id]}
+            {tabCount(id, exchange) && (
+              <span aria-hidden="true" className="text-fg-muted">
+                {' '}
+                {tabCount(id, exchange)}
+              </span>
+            )}
           </button>
         ))}
       </div>

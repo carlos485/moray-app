@@ -28,11 +28,13 @@ function indicatorFor(tab: EditorTab, endpoint: ScriptedEndpoint): string | null
 
 interface EditorTabsProps {
   endpoint: ScriptedEndpoint;
+  /** Type of the auth this endpoint inherits, shown next to the tab name. */
+  inheritedAuth?: string | null;
   active: EditorTab;
   onSelect: (tab: EditorTab) => void;
 }
 
-export function EditorTabs({ endpoint, active, onSelect }: EditorTabsProps) {
+export function EditorTabs({ endpoint, active, onSelect, inheritedAuth = null }: EditorTabsProps) {
   return (
     <div
       role="tablist"
@@ -57,6 +59,11 @@ export function EditorTabs({ endpoint, active, onSelect }: EditorTabsProps) {
             onClick={() => onSelect(id)}
           >
             {es.editor.tabs[id]}
+            {id === 'auth' && inheritedAuth && (
+              <span aria-hidden="true" className="ml-1 text-[11px]">
+                {es.editor.inheritedAuth(inheritedAuth)}
+              </span>
+            )}
             {indicator && (
               <span aria-label={es.editor.hasContent} className="ml-1 text-xs text-accent">
                 {indicator}

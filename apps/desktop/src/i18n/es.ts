@@ -84,6 +84,7 @@ export const es = {
   },
   editor: {
     unsaved: 'sin guardar',
+    inheritedAuth: (type: string) => `(heredada: ${type})`,
     name: 'Nombre del endpoint',
     save: 'Guardar',
     copyCurl: 'Copiar cURL',
@@ -750,6 +751,8 @@ export const es = {
     },
     report: {
       noTests: 'Este envío no ejecutó tests. Declara alguno con moray.test en el post-script.',
+      badge: (passed: number, total: number) =>
+        `${passed === total ? '✓' : '✗'} ${passed}/${total} tests`,
       summary: (passed: number, total: number) => `${passed} de ${total} tests pasaron`,
       passed: 'Pasó',
       failed: 'Falló',
