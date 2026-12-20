@@ -4,8 +4,11 @@ import { es } from '../../i18n/es';
 import { useStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { LockIllustration } from '../../ui/watercolor/Details';
 import { AuthField } from '../auth/AuthField';
 import { useVault, useVaultAction } from './use-vault';
+
+const LINK_CLASS = 'text-accent hover:underline';
 
 function RecoverForm({ onBack }: { onBack: () => void }) {
   const { vault } = useStores();
@@ -55,17 +58,13 @@ function RecoverForm({ onBack }: { onBack: () => void }) {
   );
 }
 
-/**
- * Asks for the master key, on a new computer (to open the vault there) or when the unlock
- * session ended. Offers the computer's biometric check when it is enabled.
- */
-export function UnlockDialog() {
+function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings?: () => void }) {
   const { vault } = useStores();
   const status = useVault((state) => state.status);
-  const [recovering, setRecovering] = useState(false);
+  const subject = useVault((state) => state.prompt?.subject);
+  const sessionMinutes = useVault((state) => state.sessionMinutes);
   const [masterKey, setMasterKey] = useState('');
   const { busy, error, run } = useVaultAction();
-  const cancel = () => vault.getState().cancelPrompt();
   const canUseBiometric = status.deviceOpen && status.biometricEnabled;
 
   const submit = (event: FormEvent) => {
@@ -73,64 +72,103 @@ export function UnlockDialog() {
     if (masterKey !== '') void run(() => vault.getState().unlockWithMasterKey(masterKey));
   };
 
+  const openSettings = () => {
+    vault.getState().cancelPrompt();
+    onSettings?.();
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-3.5 px-2 py-2 text-center">
+      <LockIllustration size={80} />
+      <div>
+        <div aria-hidden="true" className="mb-1 text-[17px] font-semibold">
+          {status.deviceOpen ? es.vault.unlock.unlockTitle : es.vault.unlock.openTitle}
+        </div>
+        {subject?.name ? (
+          <p className="text-fg-muted">
+            {es.vault.unlock.forView} <span className="font-mono text-fg">{subject.name}</span> ·{' '}
+            {subject.location}
+          </p>
+        ) : (
+          !status.deviceOpen && <p className="text-fg-muted">{es.vault.unlock.openBody}</p>
+        )}
+      </div>
+      {canUseBiometric && (
+        <Button
+          variant="primary"
+          className="px-4.5 py-2 font-semibold"
+          disabled={busy}
+          onClick={() => void run(() => vault.getState().unlockWithBiometric())}
+        >
+          {es.vault.unlock.biometric}
+        </Button>
+      )}
+      {canUseBiometric && (
+        <p className="flex w-full max-w-85 items-center gap-2.5 text-xs text-fg-muted">
+          <span className="h-px flex-1 bg-border" />
+          {es.vault.unlock.or}
+          <span className="h-px flex-1 bg-border" />
+        </p>
+      )}
+      <form onSubmit={submit} className="flex w-full max-w-85 gap-2">
+        <input
+          autoFocus={!canUseBiometric}
+          type="password"
+          autoComplete="current-password"
+          aria-label={es.vault.unlock.masterKey}
+          placeholder={es.vault.unlock.masterKey}
+          value={masterKey}
+          className="min-w-0 flex-1 rounded border border-border bg-field px-2 py-1.5 text-fg"
+          onChange={(event) => setMasterKey(event.target.value)}
+        />
+        <Button type="submit" disabled={busy || masterKey === ''}>
+          {es.vault.unlock.submit}
+        </Button>
+      </form>
+      {error && (
+        <p role="alert" className="text-xs text-method-delete">
+          {error}
+        </p>
+      )}
+      <p className="text-xs text-fg-muted">
+        {es.vault.unlock.visibleFor(sessionMinutes)} ·{' '}
+        {onSettings && (
+          <>
+            <button type="button" className={LINK_CLASS} onClick={openSettings}>
+              {es.vault.unlock.changeInSettings}
+            </button>{' '}
+            ·{' '}
+          </>
+        )}
+        <button type="button" className={LINK_CLASS} onClick={onForgot}>
+          {es.vault.unlock.forgot}
+        </button>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Asks for the master key, on a new computer (to open the vault there) or when the unlock
+ * session ended. Offers Windows Hello when it is enabled.
+ */
+export function UnlockDialog({ onOpenSettings }: { onOpenSettings?: () => void }) {
+  const { vault } = useStores();
+  const deviceOpen = useVault((state) => state.status.deviceOpen);
+  const [recovering, setRecovering] = useState(false);
+  const title = deviceOpen ? es.vault.unlock.unlockTitle : es.vault.unlock.openTitle;
+
   return (
     <Dialog
-      title={
-        recovering
-          ? es.vault.recover.title
-          : status.deviceOpen
-            ? es.vault.unlock.unlockTitle
-            : es.vault.unlock.openTitle
-      }
-      onClose={cancel}
+      title={recovering ? es.vault.recover.title : title}
+      bare={!recovering}
+      widthRem={30}
+      onClose={() => vault.getState().cancelPrompt()}
     >
       {recovering ? (
         <RecoverForm onBack={() => setRecovering(false)} />
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-3">
-          {!status.deviceOpen && <p className="text-fg-muted">{es.vault.unlock.openBody}</p>}
-          {canUseBiometric && (
-            <Button
-              variant="primary"
-              disabled={busy}
-              onClick={() => void run(() => vault.getState().unlockWithBiometric())}
-            >
-              {es.vault.unlock.biometric}
-            </Button>
-          )}
-          <AuthField
-            autoFocus={!canUseBiometric}
-            type="password"
-            autoComplete="current-password"
-            label={es.vault.unlock.masterKey}
-            value={masterKey}
-            onChange={(event) => setMasterKey(event.target.value)}
-          />
-          {error && (
-            <p role="alert" className="text-xs text-method-delete">
-              {error}
-            </p>
-          )}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              className="text-xs text-accent hover:underline"
-              onClick={() => setRecovering(true)}
-            >
-              {es.vault.unlock.forgot}
-            </button>
-            <div className="flex gap-2">
-              <Button onClick={cancel}>{es.common.cancel}</Button>
-              <Button
-                type="submit"
-                variant={canUseBiometric ? 'secondary' : 'primary'}
-                disabled={busy || masterKey === ''}
-              >
-                {es.vault.unlock.submit}
-              </Button>
-            </div>
-          </div>
-        </form>
+        <UnlockForm onForgot={() => setRecovering(true)} onSettings={onOpenSettings} />
       )}
     </Dialog>
   );

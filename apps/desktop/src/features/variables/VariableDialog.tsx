@@ -42,7 +42,13 @@ export function VariableDialog({
   const customVariables = useCollectionData((state) => state.customVariables);
   const [id] = useState(() => existing?.id ?? newId());
   const [key, setKey] = useState(existing?.key ?? '');
-  const valueEditor = useVariableValue(id, existing);
+  const environmentName = content.environments.find(
+    (candidate) => candidate.id === environmentId,
+  )?.name;
+  const valueEditor = useVariableValue(id, existing, {
+    name: existing?.key ?? '',
+    location: environmentName ? `${collection.name} / ${environmentName}` : collection.name,
+  });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
 

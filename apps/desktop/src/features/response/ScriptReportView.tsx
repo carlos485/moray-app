@@ -3,7 +3,7 @@ import type { ReportedLog, ScriptReport } from '../../state/script-flow';
 
 const LEVEL_CLASS: Record<ReportedLog['level'], string> = {
   log: 'text-fg',
-  warn: 'text-method-post',
+  warn: 'text-warn',
   error: 'text-method-delete',
 };
 
@@ -49,7 +49,10 @@ export function ConsoleView({ report }: { report: ScriptReport }) {
       {report.logs.map((log, index) => (
         <li key={index} className={`flex gap-2 py-0.5 ${LEVEL_CLASS[log.level]}`}>
           <span className="text-fg-muted">{es.scripts.report.phase[log.phase]}</span>
-          <span className="whitespace-pre-wrap break-all">{log.text}</span>
+          <span className="whitespace-pre-wrap break-all">
+            {log.level === 'warn' && '⚠ '}
+            {log.text}
+          </span>
         </li>
       ))}
     </ul>

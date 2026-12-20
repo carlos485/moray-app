@@ -14,6 +14,7 @@ describe('describeVariable', () => {
       name: 'host',
       source: 'environment',
       value: 'https://qa',
+      isProtected: false,
     });
   });
 
@@ -36,6 +37,15 @@ describe('describeVariable', () => {
       context({ collectionVariables: [variable('key', 'hidden', { isProtected: true })] }),
     );
 
-    expect(description).toMatchObject({ status: 'resolved', value: null });
+    expect(description).toMatchObject({ status: 'resolved', value: null, isProtected: true });
+  });
+
+  it('should_not_flag_a_secret_that_is_not_protected', () => {
+    const description = describeVariable(
+      'token',
+      context({ collectionVariables: [variable('token', 's3cret', { isSecret: true })] }),
+    );
+
+    expect(description).toMatchObject({ isProtected: false });
   });
 });

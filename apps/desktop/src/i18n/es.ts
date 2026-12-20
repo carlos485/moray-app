@@ -9,6 +9,7 @@ export const es = {
   common: {
     cancel: 'Cancelar',
     close: 'Cerrar',
+    closeWindow: 'Cerrar ventana',
     create: 'Crear',
     rename: 'Renombrar',
     delete: 'Eliminar',
@@ -155,6 +156,7 @@ export const es = {
         dynamic: 'variable dinámica',
       },
       resolved: (value: string, source: string) => `${value} — ${source}`,
+      protectedValue: (source: string) => `🔒 •••••••• — Protegida · ${source}`,
     },
   },
   response: {
@@ -193,6 +195,7 @@ export const es = {
       curlCopyFailed:
         'No se pudo copiar al portapapeles. Revisa los permisos e inténtalo de nuevo.',
       copyWithValues: 'Copiar con valores',
+      protectedNote: '(usa una variable protegida)',
       copyWithValuesNeedsUnlock:
         'Para copiar con los valores protegidos primero debes desbloquear la bóveda.',
       hiddenValuesNote: 'Los valores protegidos se muestran como ••••.',
@@ -504,32 +507,58 @@ export const es = {
     lockedOnThisComputer: 'Bloqueada en este equipo',
     noValueOnThisComputer: 'Define tu valor',
     valueUnavailable: 'No se pudo leer el valor.',
+    wizard: {
+      title: 'Activar variables protegidas',
+      step: (current: number) => `Paso ${current} de 2`,
+      continue: 'Continuar',
+      finish: 'Finalizar',
+      strength: {
+        0: 'Fortaleza: sin clave',
+        1: 'Fortaleza: baja',
+        2: 'Fortaleza: media',
+        3: 'Fortaleza: alta',
+        4: 'Fortaleza: muy alta',
+      },
+    },
     setup: {
       title: 'Crea tu clave maestra',
       intro:
-        'Las variables protegidas se cifran con una clave que solo tú conoces. Si la olvidas y pierdes el código de recuperación, sus valores no se pueden recuperar.',
+        'Con ella se cifran tus variables protegidas antes de salir de este equipo. La necesitarás en cada equipo nuevo y como respaldo de Windows Hello.',
       masterKey: 'Clave maestra',
-      confirm: 'Repite la clave maestra',
+      confirm: 'Confirmar clave maestra',
       create: 'Crear bóveda',
-      mismatch: 'Las claves no coinciden.',
-      minLength: (length: number) => `Usa al menos ${length} caracteres.`,
+      matches: 'Las dos claves coinciden',
+      minLength: (length: number) => `Al menos ${length} caracteres`,
+      warning:
+        'No guardamos tu clave maestra. Si la olvidas y pierdes el código de recuperación, tus valores protegidos no se podrán recuperar.',
     },
     recoveryCode: {
       title: 'Guarda tu código de recuperación',
-      body: 'Es la única forma de recuperar la bóveda si olvidas la clave maestra. Guárdalo en un lugar seguro: no volverá a mostrarse.',
-      copy: 'Copiar código',
+      body: 'Si olvidas la clave maestra, este código te permite crear una nueva. Solo lo verás ahora.',
+      copy: 'Copiar',
+      download: 'Descargar .txt',
       copied: 'Código copiado',
-      confirm: 'Ya lo guardé',
+      confirm: 'Guardé el código en un lugar seguro, fuera de este equipo',
+      useBiometric: 'Usar Windows Hello en este equipo',
+      biometricHint: 'Desbloquea con huella, rostro o PIN en lugar de escribir la clave maestra.',
+      activate: 'Activar',
+      keepUnlocked: 'Mantener desbloqueado durante',
+      minutes: (count: number) => (count === 1 ? '1 minuto' : `${count} minutos`),
     },
     unlock: {
       unlockTitle: 'Desbloquear variables protegidas',
       openTitle: 'Abrir la bóveda en este equipo',
       openBody:
         'Ingresa tu clave maestra una vez para usar tus variables protegidas en este equipo.',
+      forView: 'Para ver',
       masterKey: 'Clave maestra',
+      or: 'o con tu clave maestra',
       submit: 'Desbloquear',
-      biometric: 'Usar la verificación del equipo',
-      forgot: 'Olvidé mi clave',
+      biometric: 'Usar Windows Hello',
+      forgot: '¿Olvidaste la clave?',
+      visibleFor: (minutes: number) =>
+        `Quedarán visibles ${minutes === 1 ? '1 minuto' : `${minutes} minutos`}`,
+      changeInSettings: 'Cambiar en Ajustes',
     },
     recover: {
       title: 'Recuperar con el código',
@@ -540,9 +569,9 @@ export const es = {
     },
     status: {
       label: 'Bóveda',
-      locked: 'Bloqueada',
-      unlocked: (time: string) => `Desbloqueada · ${time}`,
-      open: 'Abrir el menú de la bóveda',
+      locked: 'Protegidas bloqueadas',
+      unlocked: (time: string) => `Desbloqueadas · ${time} · Bloquear ahora`,
+      notOpen: 'Bloqueadas en este equipo · Ingresar clave maestra',
     },
     menu: {
       title: 'Bóveda de variables protegidas',

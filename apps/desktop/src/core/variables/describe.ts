@@ -10,6 +10,7 @@ export type VariableDescription =
       source: VariableSource;
       /** `null` when the value must not be shown: secret and protected values (SPEC §5.5, §5.6). */
       value: string | null;
+      isProtected: boolean;
     };
 
 export function describeVariable(
@@ -33,5 +34,6 @@ export function describeVariable(
     name,
     source: resolved.source,
     value: resolved.isProtected || isSecret ? null : resolved.value,
+    isProtected: resolved.isProtected,
   };
 }

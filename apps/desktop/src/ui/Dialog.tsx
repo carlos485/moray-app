@@ -1,4 +1,5 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { es } from '../i18n/es';
 
 interface DialogProps {
   title: string;
@@ -7,9 +8,24 @@ interface DialogProps {
   footer?: ReactNode;
   /** For panels with a list and a detail pane. */
   wide?: boolean;
+  /** Small text at the end of the header: a step counter, a shortcut. */
+  aside?: ReactNode;
+  /** Width in rem for dialogs that are neither default nor wide. */
+  widthRem?: number;
+  /** No header bar: the content carries its own title; the name stays for screen readers. */
+  bare?: boolean;
 }
 
-export function Dialog({ title, onClose, children, footer, wide = false }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  children,
+  footer,
+  wide = false,
+  aside,
+  widthRem,
+  bare = false,
+}: DialogProps) {
   const titleId = useId();
 
   useEffect(() => {
@@ -20,17 +36,36 @@ export function Dialog({ title, onClose, children, footer, wide = false }: Dialo
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [onClose]);
 
+  const sizeClass = wide ? 'w-[56rem]' : 'w-105';
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-24">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`${wide ? 'w-[56rem]' : 'w-105'} max-w-[90vw] rounded-md border border-border bg-bar text-fg shadow-xl`}
+        style={widthRem ? { width: `${widthRem}rem` } : undefined}
+        className={`${widthRem ? '' : sizeClass} relative max-w-[90vw] rounded-[10px] border border-border bg-pop text-fg shadow-2xl`}
       >
-        <h2 id={titleId} className="border-b border-border px-4 py-3 text-sm font-semibold">
-          {title}
-        </h2>
+        <div
+          className={
+            bare
+              ? 'absolute right-3 top-2.5'
+              : 'flex items-center gap-2.5 border-b border-border px-4 py-3'
+          }
+        >
+          <h2 id={titleId} className={bare ? 'sr-only' : 'flex-1 text-[15px] font-semibold'}>
+            {title}
+          </h2>
+          {aside && <span className="text-xs text-fg-muted">{aside}</span>}
+          <button
+            type="button"
+            aria-label={es.common.closeWindow}
+            className="text-base text-fg-muted hover:text-fg"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
         <div className="px-4 py-3 text-sm">{children}</div>
         {footer && (
           <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>

@@ -1,32 +1,65 @@
-import { useState } from 'react';
 import { es } from '../../i18n/es';
-import { VaultMenuDialog } from './VaultMenuDialog';
+import { useCollectionData, useStores } from '../../state/stores-context';
+import { LockIcon } from '../../ui/LockIcon';
 import { formatCountdown, useSecondsLeft, useVault } from './use-vault';
 
-/** Status bar lock: shows whether protected values can be revealed and the time left. */
+const PILL_CLASS = 'flex items-center gap-1.5 rounded-[3px] px-1.5 py-px';
+
+function useHasProtectedValues(): boolean {
+  const contents = useCollectionData((state) => state.contents);
+  const customVariables = useCollectionData((state) => state.customVariables);
+  const inCollections = Object.values(contents).some((content) =>
+    content.variables.some((variable) => variable.isProtected && variable.sealed),
+  );
+  return (
+    inCollections || customVariables.some((variable) => variable.isProtected && variable.sealed)
+  );
+}
+
+/**
+ * Status bar lock (SPEC §5.6, design «Variables protegidas en la interfaz»): locked, unlocked with
+ * the time left, or not open on this computer yet. Clicking unlocks, locks, or asks for the key.
+ */
 export function VaultStatusButton() {
+  const { vault } = useStores();
   const deviceOpen = useVault((state) => state.status.deviceOpen);
   const unlocked = useVault((state) => state.status.unlocked);
   const secondsLeft = useSecondsLeft();
-  const [menuOpen, setMenuOpen] = useState(false);
-  if (!deviceOpen) return null;
+  const hasProtectedValues = useHasProtectedValues();
 
-  return (
-    <>
+  if (deviceOpen && unlocked) {
+    return (
       <button
         type="button"
-        aria-label={es.vault.status.open}
-        className="flex items-center gap-1 hover:text-fg"
-        onClick={() => setMenuOpen(true)}
+        className={`${PILL_CLASS} bg-ok/15 text-ok`}
+        onClick={() => void vault.getState().lock()}
       >
-        <span aria-hidden>{unlocked ? '🔓' : '🔒'}</span>
-        <span>
-          {unlocked
-            ? es.vault.status.unlocked(formatCountdown(secondsLeft))
-            : es.vault.status.locked}
-        </span>
+        <LockIcon open />
+        {es.vault.status.unlocked(formatCountdown(secondsLeft))}
       </button>
-      {menuOpen && <VaultMenuDialog onClose={() => setMenuOpen(false)} />}
-    </>
+    );
+  }
+  if (deviceOpen) {
+    return (
+      <button
+        type="button"
+        className={`${PILL_CLASS} hover:text-fg`}
+        onClick={() => void vault.getState().requestAccess('session')}
+      >
+        <LockIcon />
+        {es.vault.status.locked}
+      </button>
+    );
+  }
+  if (!hasProtectedValues) return null;
+  return (
+    <button
+      type="button"
+      className={`${PILL_CLASS} bg-warn/15 text-warn`}
+      onClick={() => void vault.getState().requestAccess('device')}
+    >
+      <LockIcon />
+      {es.vault.status.notOpen}
+    </button>
   );
 }

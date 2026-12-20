@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SealedValue } from '../../core/vault/types';
+import type { PromptSubject } from '../../state/vault-store';
 import { useProtectedValue, type ProtectedValueController } from './use-protected-value';
 
 interface ExistingValue {
@@ -31,8 +32,9 @@ export interface VariableValueEditor {
 export function useVariableValue(
   variableId: string,
   existing: ExistingValue | undefined,
+  subject?: PromptSubject,
 ): VariableValueEditor {
-  const controller = useProtectedValue(variableId, existing, existing?.value ?? '');
+  const controller = useProtectedValue(variableId, existing, existing?.value ?? '', subject);
   const [isSecret, setIsSecret] = useState(existing?.isSecret ?? false);
   const [isProtected, setIsProtected] = useState(existing?.isProtected ?? false);
 

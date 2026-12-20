@@ -33,12 +33,17 @@ describe('protected variables', () => {
     fireEvent.click(within(dialog).getByLabelText(es.variables.protected));
     fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
 
-    const setup = await screen.findByRole('dialog', { name: es.vault.setup.title });
+    const setup = await screen.findByRole('dialog', { name: es.vault.wizard.title });
+    expect(within(setup).getByText(es.vault.wizard.step(1))).toBeInTheDocument();
     typeInto(setup, es.vault.setup.masterKey, MASTER_KEY);
     typeInto(setup, es.vault.setup.confirm, MASTER_KEY);
-    fireEvent.click(within(setup).getByRole('button', { name: es.vault.setup.create }));
-    const recovery = await screen.findByRole('dialog', { name: es.vault.recoveryCode.title });
-    fireEvent.click(within(recovery).getByRole('button', { name: es.vault.recoveryCode.confirm }));
+    fireEvent.click(within(setup).getByRole('button', { name: es.vault.wizard.continue }));
+    await screen.findByText(es.vault.wizard.step(2));
+    const recovery = screen.getByRole('dialog', { name: es.vault.wizard.title });
+    const finish = within(recovery).getByRole('button', { name: es.vault.wizard.finish });
+    expect(finish).toBeDisabled();
+    fireEvent.click(within(recovery).getByLabelText(es.vault.recoveryCode.confirm));
+    fireEvent.click(finish);
 
     await waitFor(() => {
       const saved = stores.data.getState().contents[collectionId].variables;

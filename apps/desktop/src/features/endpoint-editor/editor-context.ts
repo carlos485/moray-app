@@ -58,6 +58,7 @@ export function createVariableInfoProvider(context: EditorContext): VariableInfo
       description.source === 'environment' && context.environment
         ? `${messages.sources.environment} «${context.environment.name}»`
         : messages.sources[description.source];
+    if (description.isProtected) return { found: true, text: messages.protectedValue(source) };
     return {
       found: true,
       text: messages.resolved(description.value ?? messages.hidden, source),

@@ -42,7 +42,10 @@ export function CustomVariableDialog({
   const customVariables = useCollectionData((state) => state.customVariables);
   const [id] = useState(() => existing?.id ?? newId());
   const [key, setKey] = useState(existing?.key ?? '');
-  const valueEditor = useVariableValue(id, existing);
+  const valueEditor = useVariableValue(id, existing, {
+    name: existing?.key ?? '',
+    location: es.customVariables.title,
+  });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [targets, setTargets] = useState<CustomTarget[]>(existing?.targets ?? []);

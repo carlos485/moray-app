@@ -22,7 +22,14 @@ const SESSION_MINUTES_KEY = 'vault_session_minutes';
 /** `device`: the vault key must be on this computer (enough to send). `session`: also unlocked. */
 export type AccessLevel = 'device' | 'session';
 
+/** What the user is trying to see, so the unlock dialog can say it. */
+export interface PromptSubject {
+  name: string;
+  location: string;
+}
+
 export interface VaultPrompt {
+  subject?: PromptSubject;
   /** `setup` creates the vault; `master` asks for the key (and offers biometrics or recovery). */
   kind: 'setup' | 'master';
   level: AccessLevel;
@@ -40,7 +47,7 @@ export interface VaultStore {
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
   /** Resolves `true` once the vault reached `level`, `false` if the user gave up. */
-  requestAccess: (level: AccessLevel) => Promise<boolean>;
+  requestAccess: (level: AccessLevel, subject?: PromptSubject) => Promise<boolean>;
   cancelPrompt: () => void;
   dismissRecoveryCode: () => void;
   createVault: (masterKey: string) => Promise<void>;
@@ -160,7 +167,7 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
           await refresh();
         })()),
       refresh,
-      requestAccess: async (level) => {
+      requestAccess: async (level, subject) => {
         await refresh();
         if (reached(level, get().status)) return true;
         if (pendingLevel) return new Promise<boolean>((resolve) => waiters.push(resolve));
@@ -168,7 +175,7 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         const hasRecord = (await loadRecord()) !== null;
         return new Promise<boolean>((resolve) => {
           waiters.push(resolve);
-          set({ prompt: { kind: hasRecord ? 'master' : 'setup', level } });
+          set({ prompt: { kind: hasRecord ? 'master' : 'setup', level, subject } });
         });
       },
       cancelPrompt: () => settle(false),

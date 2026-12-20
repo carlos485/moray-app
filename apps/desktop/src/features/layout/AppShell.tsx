@@ -162,7 +162,7 @@ export function AppShell() {
       {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {/* Last, so it stacks above the panels that can open it. */}
-      <VaultPrompts />
+      <VaultPrompts onOpenSettings={() => setSettingsOpen(true)} />
     </div>
   );
 }

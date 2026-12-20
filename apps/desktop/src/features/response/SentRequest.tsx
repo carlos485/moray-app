@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { HttpRequestSpec } from '../../core/request/types';
 import { toCurl } from '../../core/request/curl';
-import { protectedIdsInRequest, revealRequest } from '../../core/vault/markers';
+import { PROTECTED_MASK, protectedIdsInRequest, revealRequest } from '../../core/vault/markers';
 import type { ProtectedValueEntry } from '../../core/vault/sealed-values';
 import { es } from '../../i18n/es';
 import { useOptionalStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
+import { LockIcon } from '../../ui/LockIcon';
 import { describeVaultError } from '../vault/vault-error-message';
 
 type CopyStatus = 'copied' | 'failed' | 'locked' | null;
@@ -76,7 +77,10 @@ export function SentRequest({ request, template = null, sealedValues = [] }: Sen
         </code>
         <Button onClick={() => void copy(toCurl(request))}>{es.response.sent.copyCurl}</Button>
         {hasProtected && (
-          <Button onClick={() => void copyWithValues()}>{es.response.sent.copyWithValues}</Button>
+          <Button className="flex items-center gap-1.5" onClick={() => void copyWithValues()}>
+            <LockIcon />
+            {es.response.sent.copyWithValues}
+          </Button>
         )}
       </div>
       {hasProtected && <p className="text-xs text-fg-muted">{es.response.sent.hiddenValuesNote}</p>}
@@ -100,7 +104,15 @@ export function SentRequest({ request, template = null, sealedValues = [] }: Sen
           {request.headers.map((header, index) => (
             <div key={index} className="flex gap-2">
               <dt className="text-fg-muted">{header.name}:</dt>
-              <dd className="break-all">{header.value}</dd>
+              <dd className="break-all">
+                {header.value === PROTECTED_MASK ? (
+                  <span className="text-accent">
+                    🔒 {PROTECTED_MASK} {es.response.sent.protectedNote}
+                  </span>
+                ) : (
+                  header.value
+                )}
+              </dd>
             </div>
           ))}
         </dl>
