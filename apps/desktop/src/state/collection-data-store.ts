@@ -16,7 +16,9 @@ import {
 import {
   createCollection,
   listCollections,
+  listCollectionSummaries,
   updateCollection,
+  type CollectionSummary,
 } from '../data/local/repositories/collections';
 import {
   createCustomVariable,
@@ -113,6 +115,8 @@ export interface CollectionDataStore {
   deleteCustomVariable: (variable: CustomVariable) => Promise<void>;
   /** Loads every collection's content, e.g. to pick targets for a personal variable. */
   loadAllContents: () => Promise<void>;
+  /** Counts and last change of every collection, for the picker. */
+  loadSummaries: () => Promise<CollectionSummary[]>;
 }
 
 export type CollectionDataStoreApi = StoreApi<CollectionDataStore>;
@@ -368,6 +372,7 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         await deleteCustomVariable(database, variable.id);
         await get().loadCollections();
       },
+      loadSummaries: () => listCollectionSummaries(database),
       loadAllContents: async () => {
         await Promise.all(get().collections.map((collection) => loadContent(collection.id)));
       },

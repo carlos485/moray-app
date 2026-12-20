@@ -64,6 +64,42 @@ export async function getCollection(
   return rows.length > 0 ? toRecord(rows[0]) : null;
 }
 
+export interface CollectionSummary {
+  id: string;
+  endpointCount: number;
+  environmentCount: number;
+  /** The latest change to the collection or to any of its endpoints. */
+  updatedAt: string;
+}
+
+interface SummaryRow {
+  id: string;
+  endpoint_count: number;
+  environment_count: number;
+  updated_at: string;
+}
+
+/** What the collection picker shows next to each name, without loading every collection. */
+export async function listCollectionSummaries(database: SqlDatabase): Promise<CollectionSummary[]> {
+  const rows = await database.select<SummaryRow>(
+    `SELECT c.id,
+       (SELECT COUNT(*) FROM endpoints e WHERE e.collection_id = c.id AND e.deleted_at IS NULL)
+         AS endpoint_count,
+       (SELECT COUNT(*) FROM environments v WHERE v.collection_id = c.id AND v.deleted_at IS NULL)
+         AS environment_count,
+       MAX(c.updated_at, COALESCE(
+         (SELECT MAX(e.updated_at) FROM endpoints e WHERE e.collection_id = c.id), c.updated_at
+       )) AS updated_at
+     FROM collections c WHERE c.deleted_at IS NULL`,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    endpointCount: row.endpoint_count,
+    environmentCount: row.environment_count,
+    updatedAt: row.updated_at,
+  }));
+}
+
 export type CollectionPatch = Partial<Pick<CollectionRecord, 'name' | 'description' | 'auth'>>;
 
 export async function updateCollection(

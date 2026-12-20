@@ -25,11 +25,26 @@ export const es = {
     hasDrafts: 'Tiene cambios sin guardar',
   },
   picker: {
-    title: 'Colecciones',
+    title: 'Abrir colección',
     searchPlaceholder: 'Buscar colección…',
+    mine: 'Mis colecciones',
     empty: 'No hay colecciones que coincidan.',
     newCollection: 'Nueva colección',
     newCollectionName: 'Nombre de la colección',
+    open: 'Abrir',
+    opened: 'Abierta',
+    import: 'Importar…',
+    endpoints: (count: number) => (count === 1 ? '1 endpoint' : `${count} endpoints`),
+    environments: (count: number) =>
+      count === 0 ? 'sin ambientes' : count === 1 ? '1 ambiente' : `${count} ambientes`,
+    edited: {
+      now: 'editada ahora',
+      minutes: (count: number) => `editada hace ${count} min`,
+      hours: (count: number) => `editada hace ${count} h`,
+      yesterday: 'editada ayer',
+      days: (count: number) => `editada hace ${count} días`,
+      date: (date: string) => `editada el ${date}`,
+    },
   },
   sidebar: {
     open: 'Abiertos',
