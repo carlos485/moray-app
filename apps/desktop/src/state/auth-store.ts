@@ -39,6 +39,8 @@ export interface AuthStoreDependencies {
   deepLinks: DeepLinkSource;
   /** Closes and removes the user's local database. */
   deleteLocalData: (userId: string) => Promise<void>;
+  /** Removes the vault key from this computer (SPEC §5.6: signing out forgets it). */
+  forgetDevice?: (userId: string) => Promise<void>;
 }
 
 function phaseFor(decision: StartupDecision): Pick<AuthStore, 'phase' | 'session'> {
@@ -47,7 +49,7 @@ function phaseFor(decision: StartupDecision): Pick<AuthStore, 'phase' | 'session
 }
 
 export function createAuthStore(dependencies: AuthStoreDependencies): AuthStoreApi {
-  const { service, deepLinks, deleteLocalData } = dependencies;
+  const { service, deepLinks, deleteLocalData, forgetDevice } = dependencies;
   let initialization: Promise<void> | null = null;
 
   return createStore<AuthStore>((set, get) => {
@@ -95,6 +97,13 @@ export function createAuthStore(dependencies: AuthStoreDependencies): AuthStoreA
       },
       signOut: async ({ deleteLocalData: shouldDelete }) => {
         const userId = get().session?.userId;
+        if (userId && forgetDevice) {
+          try {
+            await forgetDevice(userId);
+          } catch (error) {
+            return { ok: false, code: 'unknown', message: String(error) };
+          }
+        }
         const result = await service.signOut();
         if (!result.ok) return result;
         set({ phase: 'signed-out', session: null, recovering: false });

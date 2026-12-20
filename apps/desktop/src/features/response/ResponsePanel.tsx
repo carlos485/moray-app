@@ -69,7 +69,13 @@ function TabContent({
     case 'console':
       return <p className="text-fg-muted">{es.response.consolePending}</p>;
     case 'sent':
-      return <SentRequest request={exchange.sent} />;
+      return (
+        <SentRequest
+          request={exchange.sent}
+          template={exchange.template}
+          sealedValues={exchange.sealedValues}
+        />
+      );
   }
 }
 
@@ -143,7 +149,11 @@ export function ResponsePanel({ exchange }: { exchange: Exchange | undefined }) 
           <Notices failure={failureMessage(exchange.failure)} unresolved={exchange.unresolved} />
           {exchange.sent && (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <SentRequest request={exchange.sent} />
+              <SentRequest
+                request={exchange.sent}
+                template={exchange.template}
+                sealedValues={exchange.sealedValues}
+              />
             </div>
           )}
         </>

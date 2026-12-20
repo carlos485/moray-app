@@ -195,6 +195,10 @@ export const es = {
       curlCopied: 'cURL copiado',
       curlCopyFailed:
         'No se pudo copiar al portapapeles. Revisa los permisos e inténtalo de nuevo.',
+      copyWithValues: 'Copiar con valores',
+      copyWithValuesNeedsUnlock:
+        'Para copiar con los valores protegidos primero debes desbloquear la bóveda.',
+      hiddenValuesNote: 'Los valores protegidos se muestran como ••••.',
     },
     notices: {
       relativeUrl:
@@ -211,6 +215,12 @@ export const es = {
       oauth2: (message: string) =>
         `No se pudo obtener el token OAuth 2.0: ${message} Revisa la URL del token y las credenciales.`,
       unresolved: (names: string[]) => `Variables sin definir: ${names.join(', ')}.`,
+      vaultNotOpen:
+        'La petición usa variables protegidas y la bóveda no está abierta en este equipo. Ingresa tu clave maestra e inténtalo de nuevo.',
+      protectedValueMissing:
+        'Una variable protegida no tiene valor en este equipo. Define su valor en el panel de variables y vuelve a enviar.',
+      protectedValueUnreadable:
+        'No se pudo leer una variable protegida: el valor está dañado o la bóveda es otra. Vuelve a definir su valor.',
     },
   },
   environments: {
@@ -467,6 +477,96 @@ export const es = {
       is_secret: 'Secreta',
       is_protected: 'Protegida',
       kind: 'Tipo',
+    },
+  },
+  vault: {
+    alreadyExists: 'Ya existe una bóveda en esta cuenta. Ábrela con tu clave maestra.',
+    biometricUnlockReason: 'Desbloquear las variables protegidas de Moray',
+    biometricEnableReason: 'Activar la verificación del equipo para las variables protegidas',
+    protectedLabel: 'Protegida',
+    protectedHint:
+      'El valor se cifra en este equipo y es solo tuyo: nunca se comparte ni sale en claro.',
+    lockedValue: '🔒 ••••••',
+    unlockValue: 'Desbloquear',
+    lockedOnThisComputer: 'Bloqueada en este equipo',
+    noValueOnThisComputer: 'Define tu valor',
+    valueUnavailable: 'No se pudo leer el valor.',
+    setup: {
+      title: 'Crea tu clave maestra',
+      intro:
+        'Las variables protegidas se cifran con una clave que solo tú conoces. Si la olvidas y pierdes el código de recuperación, sus valores no se pueden recuperar.',
+      masterKey: 'Clave maestra',
+      confirm: 'Repite la clave maestra',
+      create: 'Crear bóveda',
+      mismatch: 'Las claves no coinciden.',
+      minLength: (length: number) => `Usa al menos ${length} caracteres.`,
+    },
+    recoveryCode: {
+      title: 'Guarda tu código de recuperación',
+      body: 'Es la única forma de recuperar la bóveda si olvidas la clave maestra. Guárdalo en un lugar seguro: no volverá a mostrarse.',
+      copy: 'Copiar código',
+      copied: 'Código copiado',
+      confirm: 'Ya lo guardé',
+    },
+    unlock: {
+      unlockTitle: 'Desbloquear variables protegidas',
+      openTitle: 'Abrir la bóveda en este equipo',
+      openBody:
+        'Ingresa tu clave maestra una vez para usar tus variables protegidas en este equipo.',
+      masterKey: 'Clave maestra',
+      submit: 'Desbloquear',
+      biometric: 'Usar la verificación del equipo',
+      forgot: 'Olvidé mi clave',
+    },
+    recover: {
+      title: 'Recuperar con el código',
+      code: 'Código de recuperación',
+      newKey: 'Nueva clave maestra',
+      submit: 'Definir clave nueva',
+      back: 'Volver',
+    },
+    status: {
+      label: 'Bóveda',
+      locked: 'Bloqueada',
+      unlocked: (time: string) => `Desbloqueada · ${time}`,
+      open: 'Abrir el menú de la bóveda',
+    },
+    menu: {
+      title: 'Bóveda de variables protegidas',
+      lockNow: 'Bloquear ahora',
+      unlock: 'Desbloquear',
+      sessionMinutes: 'Duración de la sesión de desbloqueo (minutos)',
+      biometric: 'Desbloquear con la verificación del equipo',
+      changeKey: 'Cambiar clave maestra',
+      reset: 'Restablecer bóveda',
+    },
+    changeKey: {
+      title: 'Cambiar clave maestra',
+      current: 'Clave maestra actual',
+      next: 'Clave maestra nueva',
+      submit: 'Cambiar clave',
+      done: 'Clave maestra cambiada.',
+    },
+    reset: {
+      title: 'Restablecer la bóveda',
+      body: 'Se borrarán los valores de todas tus variables protegidas, en todos tus equipos. Las variables y sus nombres se conservan. Esta acción no se puede deshacer.',
+      confirm: 'Borrar valores y restablecer',
+    },
+    errors: {
+      wrongKey: 'La clave no es correcta. Revísala e inténtalo de nuevo.',
+      weakMasterKey: (length: number) =>
+        `La clave maestra debe tener al menos ${length} caracteres.`,
+      offline: 'No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      notOpen: 'La bóveda no está abierta en este equipo. Ingresa tu clave maestra.',
+      locked: 'La bóveda está bloqueada. Desbloquéala para continuar.',
+      biometricUnavailable: 'La verificación del equipo no está disponible. Usa tu clave maestra.',
+      biometricDenied:
+        'No se pudo verificar tu identidad. Inténtalo de nuevo o usa tu clave maestra.',
+      corruptData:
+        'Los datos de la bóveda están dañados. Si el problema continúa, restablece la bóveda.',
+      noVaultRecord:
+        'No se encontró la bóveda de esta cuenta. Créala desde una variable protegida.',
+      storage: (message: string) => `No se pudo acceder a la bóveda: ${message}`,
     },
   },
   status: {

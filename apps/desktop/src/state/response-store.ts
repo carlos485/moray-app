@@ -9,16 +9,20 @@ import {
 import type { Auth, ConcreteAuth, Endpoint } from '../core/model';
 import { buildRequest } from '../core/request/build';
 import type { HttpRequestSpec } from '../core/request/types';
+import { maskRequest, protectedIdsInRequest } from '../core/vault/markers';
+import { collectSealedValues, type ProtectedValueEntry } from '../core/vault/sealed-values';
 import { interpolate } from '../core/variables/resolve';
 import type { VariableContext } from '../core/variables/types';
 import {
   HttpSendError,
+  type ProtectedPayload,
   type HttpClient,
   type HttpFailure,
   type HttpResponse,
   type HttpSendOptions,
 } from '../data/http/http-client';
 import { newId } from '../data/local/sql';
+import type { VaultStoreApi } from './vault-store';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -41,8 +45,24 @@ export type SendFailure =
 
 export type Exchange =
   | { status: 'sending'; requestId: string }
-  | { status: 'done'; sent: HttpRequestSpec; unresolved: string[]; response: HttpResponse }
-  | { status: 'failed'; sent: HttpRequestSpec | null; unresolved: string[]; failure: SendFailure };
+  | {
+      status: 'done';
+      /** Safe to show: protected values are hidden. */
+      sent: HttpRequestSpec;
+      /** The request with opaque markers, to copy it with values while unlocked. */
+      template: HttpRequestSpec;
+      sealedValues: ProtectedValueEntry[];
+      unresolved: string[];
+      response: HttpResponse;
+    }
+  | {
+      status: 'failed';
+      sent: HttpRequestSpec | null;
+      template: HttpRequestSpec | null;
+      sealedValues: ProtectedValueEntry[];
+      unresolved: string[];
+      failure: SendFailure;
+    };
 
 /** What a send needs to know, already resolved by the caller from the active collection and environment. */
 export interface SendInput {
@@ -70,6 +90,10 @@ function toSendFailure(error: unknown): SendFailure {
   return { kind: 'network', message: String(error) };
 }
 
+function sealedValuesOf(request: HttpRequestSpec, input: SendInput): ProtectedValueEntry[] {
+  return collectSealedValues(protectedIdsInRequest(request), input.variables);
+}
+
 function interpolatedOAuth2(auth: OAuth2Auth, variables: VariableContext): OAuth2Auth {
   const apply = (template: string) => interpolate(template, variables).text;
   return {
@@ -81,7 +105,7 @@ function interpolatedOAuth2(auth: OAuth2Auth, variables: VariableContext): OAuth
   };
 }
 
-export function createResponseStore(http: HttpClient): ResponseStoreApi {
+export function createResponseStore(http: HttpClient, vault: VaultStoreApi): ResponseStoreApi {
   const tokenCache: TokenCache = createTokenCache();
 
   return createStore<ResponseStore>((set, get) => {
@@ -94,6 +118,24 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
       return current?.status === 'sending' && current.requestId === requestId;
     };
 
+    /** Sends a request; protected variables need the vault key on this computer (SPEC §5.6). */
+    const sendRequest = async (
+      requestId: string,
+      request: HttpRequestSpec,
+      variables: VariableContext,
+    ): Promise<HttpResponse> => {
+      const ids = protectedIdsInRequest(request);
+      if (ids.length === 0) return http.send(requestId, request, DEFAULT_SEND_OPTIONS);
+      if (!(await vault.getState().requestAccess('device'))) {
+        throw new HttpSendError({ kind: 'vaultNotOpen' });
+      }
+      const payload: ProtectedPayload = {
+        userId: vault.getState().userId,
+        values: collectSealedValues(ids, variables),
+      };
+      return http.send(requestId, request, DEFAULT_SEND_OPTIONS, payload);
+    };
+
     const fetchOAuth2Token = (input: SendInput, requestId: string): Promise<string | undefined> => {
       const { auth } = resolveEffectiveAuth({
         endpoint: input.endpoint.auth,
@@ -104,10 +146,10 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
       return getOAuth2Token(
         interpolatedOAuth2(auth, input.variables),
         async (request) => {
-          const { status, bodyText } = await http.send(
+          const { status, bodyText } = await sendRequest(
             tokenRequestId(requestId),
             request,
-            DEFAULT_SEND_OPTIONS,
+            input.variables,
           );
           return { status, bodyText };
         },
@@ -125,16 +167,20 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
         return record(input.endpointId, {
           status: 'failed',
           sent: null,
+          template: null,
+          sealedValues: [],
           unresolved: built.unresolved,
           failure: { kind: 'relativeUrl' },
         });
       }
       try {
-        const response = await http.send(requestId, built.request, DEFAULT_SEND_OPTIONS);
+        const response = await sendRequest(requestId, built.request, input.variables);
         if (!isCurrent(input.endpointId, requestId)) return;
         record(input.endpointId, {
           status: 'done',
-          sent: built.request,
+          sent: maskRequest(built.request),
+          template: built.request,
+          sealedValues: sealedValuesOf(built.request, input),
           unresolved: built.unresolved,
           response,
         });
@@ -142,7 +188,9 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
         if (!isCurrent(input.endpointId, requestId)) return;
         record(input.endpointId, {
           status: 'failed',
-          sent: built.request,
+          sent: maskRequest(built.request),
+          template: built.request,
+          sealedValues: sealedValuesOf(built.request, input),
           unresolved: built.unresolved,
           failure: toSendFailure(error),
         });
@@ -161,6 +209,8 @@ export function createResponseStore(http: HttpClient): ResponseStoreApi {
           record(input.endpointId, {
             status: 'failed',
             sent: null,
+            template: null,
+            sealedValues: [],
             unresolved: [],
             failure: toSendFailure(error),
           });

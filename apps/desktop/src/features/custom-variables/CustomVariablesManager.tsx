@@ -3,6 +3,7 @@ import type { CustomVariable } from '../../core/variables/types';
 import { es } from '../../i18n/es';
 import { useCollectionData, useStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
+import { ProtectedCell } from '../vault/ProtectedCell';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Dialog } from '../../ui/Dialog';
 import { CustomVariableDialog } from './CustomVariableDialog';
@@ -27,7 +28,13 @@ function CustomVariableRow({ variable, targetCollections, onEdit, onDelete }: Ro
     <tr className="border-t border-border align-top">
       <td className="py-1 pr-2 font-mono">{variable.key}</td>
       <td className="max-w-48 truncate py-1 pr-2 font-mono">
-        {hidden ? es.variables.masked : variable.value}
+        {variable.isProtected ? (
+          <ProtectedCell sealed={variable.sealed} />
+        ) : hidden ? (
+          es.variables.masked
+        ) : (
+          variable.value
+        )}
       </td>
       <td className="py-1 pr-2">
         <ul className="flex flex-wrap gap-1">
@@ -47,7 +54,7 @@ function CustomVariableRow({ variable, targetCollections, onEdit, onDelete }: Ro
         </ul>
       </td>
       <td className="py-1 text-right">
-        {variable.isSecret && (
+        {variable.isSecret && !variable.isProtected && (
           <Button onClick={() => setRevealed(!revealed)}>
             {revealed ? es.variables.hide : es.variables.reveal}
             <span className="sr-only">: {variable.key}</span>

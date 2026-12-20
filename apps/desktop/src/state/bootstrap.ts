@@ -8,11 +8,14 @@ import { openTauriDatabase } from '../data/local/tauri-database';
 import { browserNetwork } from '../data/sync/browser-network';
 import { createSyncEngine } from '../data/sync/engine';
 import { createSupabaseRemote } from '../data/sync/supabase-remote';
+import { tauriVaultClient } from '../data/vault/vault-client';
+import { createSupabaseVaultRemote } from '../data/vault/vault-remote';
 import { createStores, type Stores } from './stores';
+import { createVaultStore } from './vault-store';
 
 const pendingByUser = new Map<string, Promise<Stores>>();
 
-async function openUserStores(userFile: string): Promise<Stores> {
+async function openUserStores(userId: string, userFile: string): Promise<Stores> {
   await adoptLegacyDatabase(userFile);
   const database = await openTauriDatabase(userFile);
   // Migrate first so the outbox triggers exist before anything can write.
@@ -25,7 +28,14 @@ async function openUserStores(userFile: string): Promise<Stores> {
     remote: createSupabaseRemote(getSupabaseClient()),
     network: browserNetwork,
   });
-  const stores = await createStores(observed.database, tauriHttpClient, sync);
+  const vault = createVaultStore({
+    userId,
+    client: tauriVaultClient,
+    remote: createSupabaseVaultRemote(getSupabaseClient(), userId),
+    database,
+  });
+  const stores = await createStores(observed.database, tauriHttpClient, sync, vault);
+  await vault.getState().initialize();
   observed.onWrite(sync.notifyLocalWrite);
   return stores;
 }
@@ -36,7 +46,7 @@ export function bootstrapStores(userId: string): Promise<Stores> {
   const userFile = userDatabaseFileName(userId);
   let pending = pendingByUser.get(userFile);
   if (!pending) {
-    pending = openUserStores(userFile);
+    pending = openUserStores(userId, userFile);
     pendingByUser.set(userFile, pending);
     pending.catch(() => pendingByUser.delete(userFile));
   }

@@ -1,0 +1,250 @@
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import {
+  DEFAULT_SESSION_MINUTES,
+  MAX_SESSION_MINUTES,
+  MIN_SESSION_MINUTES,
+  type SealedValue,
+  type VaultCredential,
+  type VaultRecord,
+  type VaultStatus,
+} from '../core/vault/types';
+import type { SqlDatabase } from '../data/local/database';
+import { clearProtectedValues } from '../data/local/repositories/variables';
+import { getUiState, setUiState } from '../data/local/repositories/ui-state';
+import { RemoteError } from '../data/sync/remote';
+import { VaultError, type VaultClient } from '../data/vault/vault-client';
+import type { VaultRemote } from '../data/vault/vault-remote';
+import { es } from '../i18n/es';
+
+const RECORD_KEY = 'vault_record';
+const SESSION_MINUTES_KEY = 'vault_session_minutes';
+
+/** `device`: the vault key must be on this computer (enough to send). `session`: also unlocked. */
+export type AccessLevel = 'device' | 'session';
+
+export interface VaultPrompt {
+  /** `setup` creates the vault; `master` asks for the key (and offers biometrics or recovery). */
+  kind: 'setup' | 'master';
+  level: AccessLevel;
+}
+
+export interface VaultStore {
+  userId: string;
+  status: VaultStatus;
+  /** When `status` was read, to run the countdown between refreshes. */
+  statusAt: number;
+  sessionMinutes: number;
+  prompt: VaultPrompt | null;
+  /** Shown once after creating the vault, then forgotten. */
+  recoveryCode: string | null;
+  initialize: () => Promise<void>;
+  refresh: () => Promise<void>;
+  /** Resolves `true` once the vault reached `level`, `false` if the user gave up. */
+  requestAccess: (level: AccessLevel) => Promise<boolean>;
+  cancelPrompt: () => void;
+  dismissRecoveryCode: () => void;
+  createVault: (masterKey: string) => Promise<void>;
+  unlockWithMasterKey: (masterKey: string) => Promise<void>;
+  unlockWithRecoveryCode: (code: string, newMasterKey: string) => Promise<void>;
+  unlockWithBiometric: () => Promise<void>;
+  changeMasterKey: (current: VaultCredential, newMasterKey: string) => Promise<void>;
+  setBiometric: (enabled: boolean) => Promise<void>;
+  setSessionMinutes: (minutes: number) => Promise<void>;
+  lock: () => Promise<void>;
+  /** Erases the protected values and the vault; the variable definitions stay. */
+  resetVault: () => Promise<void>;
+  encrypt: (variableId: string, plaintext: string) => Promise<SealedValue>;
+  reveal: (variableId: string, sealed: SealedValue) => Promise<string>;
+}
+
+export type VaultStoreApi = StoreApi<VaultStore>;
+
+export interface VaultStoreDependencies {
+  userId: string;
+  client: VaultClient;
+  /** `null` when there is no account: the vault cannot be created or opened elsewhere. */
+  remote: VaultRemote | null;
+  database: SqlDatabase;
+}
+
+const CLOSED_STATUS: VaultStatus = {
+  deviceOpen: false,
+  unlocked: false,
+  secondsLeft: 0,
+  biometricAvailable: false,
+  biometricEnabled: false,
+};
+
+function clampMinutes(minutes: number): number {
+  return Math.min(MAX_SESSION_MINUTES, Math.max(MIN_SESSION_MINUTES, Math.round(minutes)));
+}
+
+/** Server failures reach the UI as vault failures, so dialogs handle one error type. */
+async function viaRemote<Result>(action: () => Promise<Result>): Promise<Result> {
+  try {
+    return await action();
+  } catch (error) {
+    if (error instanceof RemoteError) throw new VaultError({ kind: 'offline' });
+    throw error;
+  }
+}
+
+function reached(level: AccessLevel, status: VaultStatus): boolean {
+  return level === 'device' ? status.deviceOpen : status.unlocked;
+}
+
+export function createVaultStore(dependencies: VaultStoreDependencies): VaultStoreApi {
+  const { userId, client, remote, database } = dependencies;
+  let record: VaultRecord | null = null;
+  let pendingLevel: AccessLevel | null = null;
+  let waiters: Array<(granted: boolean) => void> = [];
+  let initialization: Promise<void> | null = null;
+
+  return createStore<VaultStore>((set, get) => {
+    const settle = (granted: boolean) => {
+      const finished = waiters;
+      waiters = [];
+      pendingLevel = null;
+      set({ prompt: null });
+      finished.forEach((resolve) => resolve(granted));
+    };
+
+    const loadRecord = async (): Promise<VaultRecord | null> => {
+      if (record) return record;
+      record = await getUiState<VaultRecord>(database, RECORD_KEY);
+      if (record || !remote) return record;
+      record = await viaRemote(() => remote.fetch());
+      if (record) await setUiState(database, RECORD_KEY, record);
+      return record;
+    };
+
+    const requireRecord = async (): Promise<VaultRecord> => {
+      const loaded = await loadRecord();
+      if (!loaded) throw new VaultError({ kind: 'noVaultRecord' });
+      return loaded;
+    };
+
+    const keepRecord = async (updated: VaultRecord) => {
+      record = updated;
+      await setUiState(database, RECORD_KEY, updated);
+    };
+
+    const refresh = async () => {
+      const status = await client.status(userId);
+      set({ status, statusAt: Date.now() });
+      const { prompt, recoveryCode } = get();
+      // The recovery code stays on screen until the user confirms they saved it.
+      if (pendingLevel && prompt && recoveryCode === null && reached(pendingLevel, status)) {
+        settle(true);
+      }
+    };
+
+    const publishRecord = async (created: VaultRecord) => {
+      if (remote) await viaRemote(() => remote.save(created));
+      await keepRecord(created);
+    };
+
+    return {
+      userId,
+      status: CLOSED_STATUS,
+      statusAt: Date.now(),
+      sessionMinutes: DEFAULT_SESSION_MINUTES,
+      prompt: null,
+      recoveryCode: null,
+      initialize: () =>
+        (initialization ??= (async () => {
+          const minutes = await getUiState<number>(database, SESSION_MINUTES_KEY);
+          const sessionMinutes = clampMinutes(minutes ?? DEFAULT_SESSION_MINUTES);
+          await client.setSessionMinutes(sessionMinutes);
+          set({ sessionMinutes });
+          await refresh();
+        })()),
+      refresh,
+      requestAccess: async (level) => {
+        await refresh();
+        if (reached(level, get().status)) return true;
+        if (pendingLevel) return new Promise<boolean>((resolve) => waiters.push(resolve));
+        pendingLevel = level;
+        const hasRecord = (await loadRecord()) !== null;
+        return new Promise<boolean>((resolve) => {
+          waiters.push(resolve);
+          set({ prompt: { kind: hasRecord ? 'master' : 'setup', level } });
+        });
+      },
+      cancelPrompt: () => settle(false),
+      dismissRecoveryCode: () => {
+        set({ recoveryCode: null });
+        void refresh();
+      },
+      createVault: async (masterKey) => {
+        if (remote && (await viaRemote(() => remote.fetch()))) {
+          throw new VaultError({ kind: 'storage', message: es.vault.alreadyExists });
+        }
+        const created = await client.create(userId, masterKey);
+        try {
+          await publishRecord(created.record);
+        } catch (error) {
+          await client.forgetDevice(userId);
+          throw error;
+        }
+        set({ recoveryCode: created.recoveryCode });
+        await refresh();
+      },
+      unlockWithMasterKey: async (masterKey) => {
+        await client.open(userId, { type: 'masterKey', value: masterKey }, await requireRecord());
+        await refresh();
+      },
+      unlockWithRecoveryCode: async (code, newMasterKey) => {
+        const rewrapped = await client.changeMasterKey(
+          userId,
+          { type: 'recoveryCode', value: code },
+          newMasterKey,
+          await requireRecord(),
+        );
+        await publishRecord(rewrapped);
+        await refresh();
+      },
+      unlockWithBiometric: async () => {
+        await client.unlockWithBiometric(userId, es.vault.biometricUnlockReason);
+        await refresh();
+      },
+      changeMasterKey: async (current, newMasterKey) => {
+        const rewrapped = await client.changeMasterKey(
+          userId,
+          current,
+          newMasterKey,
+          await requireRecord(),
+        );
+        await publishRecord(rewrapped);
+        await refresh();
+      },
+      setBiometric: async (enabled) => {
+        if (enabled) await client.enableBiometric(userId, es.vault.biometricEnableReason);
+        else await client.disableBiometric(userId);
+        await refresh();
+      },
+      setSessionMinutes: async (minutes) => {
+        const sessionMinutes = clampMinutes(minutes);
+        await client.setSessionMinutes(sessionMinutes);
+        await setUiState(database, SESSION_MINUTES_KEY, sessionMinutes);
+        set({ sessionMinutes });
+      },
+      lock: async () => {
+        await client.lock();
+        await refresh();
+      },
+      resetVault: async () => {
+        if (remote) await viaRemote(() => remote.remove());
+        await client.forgetDevice(userId);
+        await clearProtectedValues(database);
+        await database.transaction([
+          { query: 'DELETE FROM ui_state WHERE key = ?', values: [RECORD_KEY] },
+        ]);
+        record = null;
+        await refresh();
+      },
+      encrypt: (variableId, plaintext) => client.encrypt(userId, variableId, plaintext),
+      reveal: (variableId, sealed) => client.reveal(userId, variableId, sealed),
+    };
+  });
+}

@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import type { HttpRequestSpec } from '../../core/request/types';
 import { toCurl } from '../../core/request/curl';
+import { protectedIdsInRequest, revealRequest } from '../../core/vault/markers';
+import type { ProtectedValueEntry } from '../../core/vault/sealed-values';
 import { es } from '../../i18n/es';
+import { useOptionalStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
+import { describeVaultError } from '../vault/vault-error-message';
 
-type CopyStatus = 'copied' | 'failed' | null;
+type CopyStatus = 'copied' | 'failed' | 'locked' | null;
 
 function bodyText(request: HttpRequestSpec): string | null {
   const { body } = request;
@@ -23,17 +27,44 @@ function bodyText(request: HttpRequestSpec): string | null {
   }
 }
 
-/** The request as it left the app: variables resolved, auth applied (SPEC §3.5). */
-export function SentRequest({ request }: { request: HttpRequestSpec }) {
-  const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
-  const body = bodyText(request);
+interface SentRequestProps {
+  /** Already masked: protected values never reach this component. */
+  request: HttpRequestSpec;
+  /** The same request with markers, and the sealed values to reveal them while unlocked. */
+  template?: HttpRequestSpec | null;
+  sealedValues?: ProtectedValueEntry[];
+}
 
-  const copyCurl = async () => {
+/** The request as it left the app: variables resolved, auth applied (SPEC §3.5). */
+export function SentRequest({ request, template = null, sealedValues = [] }: SentRequestProps) {
+  const stores = useOptionalStores();
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const body = bodyText(request);
+  const hasProtected = template !== null && protectedIdsInRequest(template).length > 0;
+
+  const copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(toCurl(request));
+      await navigator.clipboard.writeText(text);
       setCopyStatus('copied');
     } catch {
       setCopyStatus('failed');
+    }
+  };
+
+  const copyWithValues = async () => {
+    const vault = stores?.vault;
+    if (!vault || !template) return;
+    setFailure(null);
+    try {
+      if (!(await vault.getState().requestAccess('session'))) return setCopyStatus('locked');
+      const values = new Map<string, string>();
+      for (const entry of sealedValues) {
+        values.set(entry.variableId, await vault.getState().reveal(entry.variableId, entry));
+      }
+      await copy(toCurl(revealRequest(template, values)));
+    } catch (error) {
+      setFailure(describeVaultError(error));
     }
   };
 
@@ -43,11 +74,22 @@ export function SentRequest({ request }: { request: HttpRequestSpec }) {
         <code className="min-w-0 flex-1 break-all font-mono">
           {request.method} {request.url}
         </code>
-        <Button onClick={() => void copyCurl()}>{es.response.sent.copyCurl}</Button>
+        <Button onClick={() => void copy(toCurl(request))}>{es.response.sent.copyCurl}</Button>
+        {hasProtected && (
+          <Button onClick={() => void copyWithValues()}>{es.response.sent.copyWithValues}</Button>
+        )}
       </div>
+      {hasProtected && <p className="text-xs text-fg-muted">{es.response.sent.hiddenValuesNote}</p>}
       {copyStatus && (
         <p role="status" className="text-xs text-fg-muted">
-          {copyStatus === 'copied' ? es.response.sent.curlCopied : es.response.sent.curlCopyFailed}
+          {copyStatus === 'copied' && es.response.sent.curlCopied}
+          {copyStatus === 'failed' && es.response.sent.curlCopyFailed}
+          {copyStatus === 'locked' && es.response.sent.copyWithValuesNeedsUnlock}
+        </p>
+      )}
+      {failure && (
+        <p role="alert" className="text-xs text-method-delete">
+          {failure}
         </p>
       )}
       <section aria-label={es.response.sent.headers}>

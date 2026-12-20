@@ -19,5 +19,11 @@ export function failureMessage(failure: SendFailure): string {
       return notices.fileUnavailable(failure.path);
     case 'oauth2':
       return notices.oauth2(failure.message);
+    case 'vaultNotOpen':
+      return notices.vaultNotOpen;
+    case 'protectedValueMissing':
+      return notices.protectedValueMissing;
+    case 'protectedValueUnreadable':
+      return notices.protectedValueUnreadable;
   }
 }

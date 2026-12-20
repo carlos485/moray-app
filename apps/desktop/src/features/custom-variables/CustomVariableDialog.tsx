@@ -6,6 +6,10 @@ import { es } from '../../i18n/es';
 import { useCollectionData, useStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { ProtectedValueInput } from '../vault/ProtectedValueInput';
+import { SecurityFlags } from '../vault/SecurityFlags';
+import { useVariableValue } from '../vault/use-variable-value';
+import { describeVaultError } from '../vault/vault-error-message';
 import { checkCustomVariable } from './custom-variable-validation';
 import { TargetPicker } from './TargetPicker';
 import { targetLabel, type TargetCollection } from './targets';
@@ -38,8 +42,8 @@ export function CustomVariableDialog({
   const customVariables = useCollectionData((state) => state.customVariables);
   const [id] = useState(() => existing?.id ?? newId());
   const [key, setKey] = useState(existing?.key ?? '');
-  const [value, setValue] = useState(existing?.value ?? '');
-  const [isSecret, setIsSecret] = useState(existing?.isSecret ?? false);
+  const valueEditor = useVariableValue(id, existing);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [targets, setTargets] = useState<CustomTarget[]>(existing?.targets ?? []);
 
@@ -56,16 +60,19 @@ export function CustomVariableDialog({
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;
-    await data.getState().saveCustomVariable({
-      id,
-      key: trimmedKey,
-      value,
-      isSecret,
-      isProtected: existing?.isProtected ?? false,
-      enabled,
-      targets,
-    });
-    onClose();
+    try {
+      const stored = await valueEditor.build();
+      await data.getState().saveCustomVariable({
+        id,
+        key: trimmedKey,
+        ...stored,
+        enabled,
+        targets,
+      });
+      onClose();
+    } catch (error) {
+      setSaveError(describeVaultError(error));
+    }
   };
 
   return (
@@ -83,28 +90,13 @@ export function CustomVariableDialog({
             onChange={(event) => setKey(event.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          {es.variables.value}
-          <input
-            type={isSecret ? 'password' : 'text'}
-            value={value}
-            className="rounded border border-border bg-bg px-2 py-1 font-mono"
-            onChange={(event) => setValue(event.target.value)}
-          />
-        </label>
+        <ProtectedValueInput
+          controller={valueEditor.controller}
+          label={es.variables.value}
+          masked={valueEditor.isSecret || valueEditor.isProtected}
+        />
         <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={isSecret}
-              onChange={(event) => setIsSecret(event.target.checked)}
-            />
-            {es.variables.secret}
-          </label>
-          <label className="flex items-center gap-2 opacity-60" title={es.common.comingSoon}>
-            <input type="checkbox" disabled checked={existing?.isProtected ?? false} readOnly />
-            {es.variables.protected}
-          </label>
+          <SecurityFlags editor={valueEditor} />
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -114,6 +106,11 @@ export function CustomVariableDialog({
             {es.variables.enabled}
           </label>
         </div>
+        {saveError && (
+          <p role="alert" className="text-xs text-method-delete">
+            {saveError}
+          </p>
+        )}
         <TargetPicker targets={targets} collections={targetCollections} onChange={setTargets} />
         {nameError && (
           <p role="alert" className="text-xs text-method-delete">

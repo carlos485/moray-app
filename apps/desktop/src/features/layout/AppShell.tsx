@@ -13,6 +13,8 @@ import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
 import { EnvironmentSelector } from '../environments/EnvironmentSelector';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { Sidebar } from '../sidebar/Sidebar';
+import { VaultPrompts } from '../vault/VaultPrompts';
+import { VaultStatusButton } from '../vault/VaultStatusButton';
 import { knownEndpointIds, resolveOpenEndpoints } from '../sidebar/sidebar-model';
 import { VariablesPanel } from '../variables/VariablesPanel';
 
@@ -95,6 +97,7 @@ function StatusBar({ collectionId }: { collectionId: string | null }) {
       <span>{es.app.name}</span>
       <div className="flex items-center gap-4">
         {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+        <VaultStatusButton />
         <SyncIndicatorButton />
         <AccountMenu />
       </div>
@@ -172,6 +175,7 @@ export function AppShell() {
       )}
       <StatusBar collectionId={activeId} />
       <SyncNotices />
+      <VaultPrompts />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
       )}

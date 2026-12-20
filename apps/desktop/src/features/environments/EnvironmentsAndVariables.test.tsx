@@ -193,11 +193,4 @@ describe('variables panel', () => {
 
     expect(screen.getByText('s3cret')).toBeInTheDocument();
   });
-
-  it('should_disable_the_protected_option_until_the_vault_exists', async () => {
-    await renderAppWithEndpoint();
-    const dialog = await openNewVariableDialog();
-
-    expect(within(dialog).getByLabelText(es.variables.protected)).toBeDisabled();
-  });
 });

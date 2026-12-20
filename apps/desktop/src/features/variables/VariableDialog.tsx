@@ -6,6 +6,10 @@ import type { CollectionContent } from '../../state/collection-data-store';
 import { useCollectionData, useStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { describeVaultError } from '../vault/vault-error-message';
+import { ProtectedValueInput } from '../vault/ProtectedValueInput';
+import { SecurityFlags } from '../vault/SecurityFlags';
+import { useVariableValue } from '../vault/use-variable-value';
 import {
   buildCollectionScope,
   checkVariable,
@@ -38,8 +42,8 @@ export function VariableDialog({
   const customVariables = useCollectionData((state) => state.customVariables);
   const [id] = useState(() => existing?.id ?? newId());
   const [key, setKey] = useState(existing?.key ?? '');
-  const [value, setValue] = useState(existing?.value ?? '');
-  const [isSecret, setIsSecret] = useState(existing?.isSecret ?? false);
+  const valueEditor = useVariableValue(id, existing);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
 
   const trimmedKey = key.trim();
@@ -55,17 +59,20 @@ export function VariableDialog({
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;
-    await data.getState().saveVariable({
-      id,
-      collectionId: collection.id,
-      environmentId,
-      key: trimmedKey,
-      value,
-      isSecret,
-      isProtected: existing?.isProtected ?? false,
-      enabled,
-    });
-    onClose();
+    try {
+      const stored = await valueEditor.build();
+      await data.getState().saveVariable({
+        id,
+        collectionId: collection.id,
+        environmentId,
+        key: trimmedKey,
+        ...stored,
+        enabled,
+      });
+      onClose();
+    } catch (error) {
+      setSaveError(describeVaultError(error));
+    }
   };
 
   return (
@@ -86,28 +93,13 @@ export function VariableDialog({
             {NAME_ERROR_MESSAGES[nameError]}
           </p>
         )}
-        <label className="flex flex-col gap-1">
-          {es.variables.value}
-          <input
-            type={isSecret ? 'password' : 'text'}
-            value={value}
-            className="rounded border border-border bg-bg px-2 py-1 font-mono"
-            onChange={(event) => setValue(event.target.value)}
-          />
-        </label>
+        <ProtectedValueInput
+          controller={valueEditor.controller}
+          label={es.variables.value}
+          masked={valueEditor.isSecret || valueEditor.isProtected}
+        />
         <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={isSecret}
-              onChange={(event) => setIsSecret(event.target.checked)}
-            />
-            {es.variables.secret}
-          </label>
-          <label className="flex items-center gap-2 opacity-60" title={es.common.comingSoon}>
-            <input type="checkbox" disabled checked={existing?.isProtected ?? false} readOnly />
-            {es.variables.protected}
-          </label>
+          <SecurityFlags editor={valueEditor} />
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -117,6 +109,11 @@ export function VariableDialog({
             {es.variables.enabled}
           </label>
         </div>
+        {saveError && (
+          <p role="alert" className="text-xs text-method-delete">
+            {saveError}
+          </p>
+        )}
         {warnings.length > 0 && (
           <div role="status" className="rounded border border-border bg-bg p-2 text-xs">
             <p className="mb-1 font-semibold">{es.variables.warningsTitle}</p>
