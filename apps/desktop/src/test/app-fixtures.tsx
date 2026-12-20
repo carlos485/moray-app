@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import App from '../App';
 import { es } from '../i18n/es';
 import { createStores, type Stores } from '../state/stores';
+import { inProcessScriptRunner } from './fake-script-runner';
 import type { VaultStoreApi } from '../state/vault-store';
 import { createFakeHttpClient, type FakeHttpClient } from './fake-http-client';
 import { createMigratedDatabase } from './memory-database';
@@ -24,7 +25,13 @@ export async function renderAppWithEndpoint(
   http: FakeHttpClient = createFakeHttpClient(),
   vault: VaultStoreApi | null = null,
 ): Promise<RenderedApp> {
-  const stores = await createStores(await createMigratedDatabase(), http, null, vault);
+  const stores = await createStores(
+    await createMigratedDatabase(),
+    http,
+    null,
+    vault,
+    inProcessScriptRunner,
+  );
   const collectionId = await stores.data.getState().createCollection(COLLECTION_NAME);
   await stores.workspace.getState().openCollection(collectionId);
   const endpointId = await stores.data

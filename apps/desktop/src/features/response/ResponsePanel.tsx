@@ -10,6 +10,7 @@ import { es } from '../../i18n/es';
 import type { Exchange } from '../../state/response-store';
 import { failureMessage } from './failure-message';
 import { ResponseBody } from './ResponseBody';
+import { ConsoleView, TestsView } from './ScriptReportView';
 import { SentRequest } from './SentRequest';
 
 type Tab = 'body' | 'headers' | 'tests' | 'console' | 'sent';
@@ -65,9 +66,9 @@ function TabContent({
     case 'headers':
       return <HeadersList response={exchange.response} />;
     case 'tests':
-      return <p className="text-fg-muted">{es.response.testsPending}</p>;
+      return <TestsView report={exchange.script} />;
     case 'console':
-      return <p className="text-fg-muted">{es.response.consolePending}</p>;
+      return <ConsoleView report={exchange.script} />;
     case 'sent':
       return (
         <SentRequest
@@ -147,6 +148,7 @@ export function ResponsePanel({ exchange }: { exchange: Exchange | undefined }) 
       {exchange?.status === 'failed' && (
         <>
           <Notices failure={failureMessage(exchange.failure)} unresolved={exchange.unresolved} />
+          {exchange.script.logs.length > 0 && <ConsoleView report={exchange.script} />}
           {exchange.sent && (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <SentRequest

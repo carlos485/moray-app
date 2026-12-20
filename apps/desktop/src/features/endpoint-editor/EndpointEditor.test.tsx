@@ -118,11 +118,19 @@ describe('EndpointEditor', () => {
     expect(await within(tab).findByLabelText(es.editor.hasContent)).toHaveTextContent('1');
   });
 
-  it('should_disable_script_tabs_until_scripts_are_available', async () => {
-    await renderEditor();
+  it('should_enable_the_script_tabs_and_keep_what_is_typed_in_them', async () => {
+    const { stores, endpointId, collectionId } = await renderEditor();
 
-    expect(screen.getByRole('tab', { name: es.editor.tabs.preScript })).toBeDisabled();
-    expect(screen.getByRole('tab', { name: es.editor.tabs.postScript })).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: es.editor.tabs.preScript }));
+    fireEvent.change(screen.getByRole('textbox', { name: es.editor.tabs.preScript }), {
+      target: { value: "moray.log('hola')" },
+    });
+
+    const draft = stores.data
+      .getState()
+      .contents[collectionId].drafts.find((candidate) => candidate.endpointId === endpointId);
+    expect(draft?.endpoint.preScript).toBe("moray.log('hola')");
+    expect(screen.getByRole('tab', { name: new RegExp(es.editor.tabs.preScript) })).toBeEnabled();
   });
 
   it('should_show_where_auth_comes_from_when_endpoint_inherits_it', async () => {

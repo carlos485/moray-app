@@ -145,7 +145,6 @@ export const es = {
       scope: 'Scope',
       secretsHint: 'Se recomienda usar variables secretas para tokens y contraseñas.',
     },
-    scriptsPending: 'Los scripts llegan en una próxima versión.',
     variable: {
       missing: (name: string) => `«${name}» no está definida`,
       hidden: 'valor oculto',
@@ -185,8 +184,6 @@ export const es = {
       unknownType: 'tipo desconocido',
     },
     headersEmpty: 'La respuesta no trae headers.',
-    testsPending: 'Los tests llegan junto con los scripts.',
-    consolePending: 'La consola llega junto con los scripts.',
     sent: {
       headers: 'Headers enviados',
       body: 'Body enviado',

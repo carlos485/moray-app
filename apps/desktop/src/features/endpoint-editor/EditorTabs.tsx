@@ -4,21 +4,11 @@ import { es } from '../../i18n/es';
 
 export type EditorTab = 'params' | 'headers' | 'body' | 'auth' | 'preScript' | 'postScript';
 
-interface TabDefinition {
-  id: EditorTab;
-  disabled: boolean;
-}
+const TABS: EditorTab[] = ['params', 'headers', 'body', 'auth', 'preScript', 'postScript'];
 
-const TABS: TabDefinition[] = [
-  { id: 'params', disabled: false },
-  { id: 'headers', disabled: false },
-  { id: 'body', disabled: false },
-  { id: 'auth', disabled: false },
-  { id: 'preScript', disabled: true },
-  { id: 'postScript', disabled: true },
-];
+type ScriptedEndpoint = Endpoint & { preScript: string; postScript: string };
 
-function indicatorFor(tab: EditorTab, endpoint: Endpoint): string | null {
+function indicatorFor(tab: EditorTab, endpoint: ScriptedEndpoint): string | null {
   const indicators = tabIndicators(endpoint);
   switch (tab) {
     case 'params':
@@ -29,13 +19,15 @@ function indicatorFor(tab: EditorTab, endpoint: Endpoint): string | null {
       return indicators.body ? '●' : null;
     case 'auth':
       return indicators.auth ? '●' : null;
-    default:
-      return null;
+    case 'preScript':
+      return endpoint.preScript.trim() !== '' ? '●' : null;
+    case 'postScript':
+      return endpoint.postScript.trim() !== '' ? '●' : null;
   }
 }
 
 interface EditorTabsProps {
-  endpoint: Endpoint;
+  endpoint: ScriptedEndpoint;
   active: EditorTab;
   onSelect: (tab: EditorTab) => void;
 }
@@ -47,7 +39,7 @@ export function EditorTabs({ endpoint, active, onSelect }: EditorTabsProps) {
       aria-label={es.editor.tabsLabel}
       className="flex gap-1 border-b border-border"
     >
-      {TABS.map(({ id, disabled }) => {
+      {TABS.map((id) => {
         const indicator = indicatorFor(id, endpoint);
         return (
           <button
@@ -57,9 +49,7 @@ export function EditorTabs({ endpoint, active, onSelect }: EditorTabsProps) {
             id={`editor-tab-${id}`}
             aria-selected={active === id}
             aria-controls="editor-tabpanel"
-            disabled={disabled}
-            title={disabled ? es.editor.scriptsPending : undefined}
-            className={`-mb-px border-b-2 px-3 py-1.5 text-sm disabled:opacity-50 ${
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${
               active === id
                 ? 'border-accent text-fg'
                 : 'border-transparent text-fg-muted hover:text-fg'

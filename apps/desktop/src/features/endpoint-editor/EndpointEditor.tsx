@@ -12,6 +12,7 @@ import { BodyTab } from './BodyTab';
 import { curlFor } from './curl';
 import { EditorTabs, type EditorTab } from './EditorTabs';
 import { ParamsTab } from './ParamsTab';
+import { ScriptTab } from './ScriptTab';
 import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
 import { useKeyboardShortcut } from './use-keyboard-shortcut';
@@ -106,6 +107,9 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
         )}
         {tab === 'body' && <BodyTab {...tabProps} />}
         {tab === 'auth' && <AuthTab {...tabProps} context={context} />}
+        {(tab === 'preScript' || tab === 'postScript') && (
+          <ScriptTab endpoint={endpoint} phase={tab} onChange={edit} />
+        )}
       </div>
     </div>
   );
