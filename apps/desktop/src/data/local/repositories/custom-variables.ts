@@ -1,5 +1,6 @@
 import type { CustomTarget, CustomVariable } from '../../../core/variables/types';
 import type { SqlDatabase, SqlStatement } from '../database';
+import { toSealed, toStoredValue } from '../sealed-columns';
 import { NOT_DELETED, newId, nowIso, softDelete, toBoolean, toFlag } from '../sql';
 
 interface CustomVariableRow {
@@ -9,6 +10,8 @@ interface CustomVariableRow {
   is_secret: number;
   is_protected: number;
   enabled: number;
+  value_ciphertext: string | null;
+  nonce: string | null;
 }
 
 interface TargetRow {
@@ -54,7 +57,7 @@ function targetStatement(
 
 export async function listCustomVariables(database: SqlDatabase): Promise<CustomVariable[]> {
   const variables = await database.select<CustomVariableRow>(
-    `SELECT id, key, value, is_secret, is_protected, enabled FROM custom_variables
+    `SELECT id, key, value, value_ciphertext, nonce, is_secret, is_protected, enabled FROM custom_variables
      WHERE ${NOT_DELETED} ORDER BY key COLLATE NOCASE`,
   );
   const targets = await database.select<TargetRow>(
@@ -67,6 +70,7 @@ export async function listCustomVariables(database: SqlDatabase): Promise<Custom
     value: row.value,
     isSecret: toBoolean(row.is_secret),
     isProtected: toBoolean(row.is_protected),
+    sealed: toSealed(row.value_ciphertext, row.nonce),
     enabled: toBoolean(row.enabled),
     targets: targets.filter((target) => target.custom_variable_id === row.id).map(toTarget),
   }));
@@ -77,14 +81,17 @@ export async function createCustomVariable(
   variable: CustomVariable,
 ): Promise<void> {
   const timestamp = nowIso();
+  const stored = toStoredValue(variable);
   await database.transaction([
     {
-      query: `INSERT INTO custom_variables (id, key, value, is_secret, is_protected, enabled, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      query: `INSERT INTO custom_variables (id, key, value, value_ciphertext, nonce, is_secret, is_protected,
+                enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       values: [
         variable.id,
         variable.key,
-        variable.value,
+        stored.value,
+        stored.valueCiphertext,
+        stored.nonce,
         toFlag(variable.isSecret || variable.isProtected),
         toFlag(variable.isProtected),
         toFlag(variable.enabled),
@@ -101,13 +108,16 @@ export async function updateCustomVariable(
   variable: CustomVariable,
 ): Promise<void> {
   const timestamp = nowIso();
+  const stored = toStoredValue(variable);
   await database.transaction([
     {
-      query: `UPDATE custom_variables SET key = ?, value = ?, is_secret = ?, is_protected = ?, enabled = ?,
-                updated_at = ? WHERE id = ?`,
+      query: `UPDATE custom_variables SET key = ?, value = ?, value_ciphertext = ?, nonce = ?, is_secret = ?,
+                is_protected = ?, enabled = ?, updated_at = ? WHERE id = ?`,
       values: [
         variable.key,
-        variable.value,
+        stored.value,
+        stored.valueCiphertext,
+        stored.nonce,
         toFlag(variable.isSecret || variable.isProtected),
         toFlag(variable.isProtected),
         toFlag(variable.enabled),

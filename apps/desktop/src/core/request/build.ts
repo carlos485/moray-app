@@ -1,6 +1,7 @@
 import { applyAuth, resolveEffectiveAuth } from '../auth/auth';
 import type { Body, ConcreteAuth, Endpoint, KeyValue } from '../model';
 import { resolveRequestUrl } from '../url/url';
+import { encodeFormComponent } from '../vault/markers';
 import { interpolate } from '../variables/resolve';
 import type { BuildRequestInput, BuildRequestResult, HttpBody, HttpHeader } from './types';
 
@@ -53,7 +54,7 @@ function interpolateAuth(auth: ConcreteAuth, apply: Interpolator): ConcreteAuth 
 
 function encodeForm(fields: KeyValue[]): string {
   return fields
-    .map((field) => `${encodeURIComponent(field.key)}=${encodeURIComponent(field.value)}`)
+    .map((field) => `${encodeFormComponent(field.key)}=${encodeFormComponent(field.value)}`)
     .join('&');
 }
 

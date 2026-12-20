@@ -261,7 +261,7 @@ describe('migration 2 on a database that already has data', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([2, 3]);
+    expect(applied).toEqual([2, 3, 4]);
     const entries = await listOutbox(database);
     expect(entries.map((entry) => entry.rowId)).toEqual(['c1', 'parent', 'child', 'e1']);
     expect(entries.every((entry) => entry.operation === 'upsert' && entry.baseRev === 0)).toBe(
@@ -288,7 +288,7 @@ describe('secret values in the outbox', () => {
     const [entry] = await secretEntries();
 
     expect(entry).toMatchObject({ rowId: 'v1', operation: 'upsert', baseRev: 0 });
-    expect(entry.payload).toEqual({ value: 'hunter2' });
+    expect(entry.payload).toEqual({ value: 'hunter2', value_ciphertext: null, nonce: null });
   });
 
   it('should_not_queue_a_secret_entry_for_a_plain_variable_or_an_empty_secret', async () => {
@@ -306,7 +306,11 @@ describe('secret values in the outbox', () => {
     expect(await secretEntries()).toEqual([]);
 
     await updateVariable(database, variable({ key: 'renamed', value: 'b', isSecret: true }));
-    expect((await secretEntries())[0].payload).toEqual({ value: 'b' });
+    expect((await secretEntries())[0].payload).toEqual({
+      value: 'b',
+      value_ciphertext: null,
+      nonce: null,
+    });
   });
 
   it('should_queue_the_value_when_a_plain_variable_becomes_secret', async () => {
@@ -314,7 +318,11 @@ describe('secret values in the outbox', () => {
 
     await updateVariable(database, variable({ value: 'x', isSecret: true }));
 
-    expect((await secretEntries())[0].payload).toEqual({ value: 'x' });
+    expect((await secretEntries())[0].payload).toEqual({
+      value: 'x',
+      value_ciphertext: null,
+      nonce: null,
+    });
   });
 
   it('should_collapse_repeated_edits_and_keep_the_rev_they_were_based_on', async () => {
@@ -348,6 +356,58 @@ describe('secret values in the outbox', () => {
     ]);
 
     expect(await countOutbox(database)).toBe(0);
+  });
+
+  it('should_queue_only_the_sealed_value_when_a_protected_variable_is_created', async () => {
+    const sealed = { ciphertext: 'Y2lwaGVy', nonce: 'bm9uY2U=' };
+
+    await createVariable(
+      database,
+      variable({ key: 'api_key', value: 'never stored', isProtected: true, sealed }),
+    );
+
+    const [entry] = await secretEntries();
+    expect(entry.payload).toEqual({
+      value: null,
+      value_ciphertext: sealed.ciphertext,
+      nonce: sealed.nonce,
+    });
+    const [row] = await database.select<{ value: string }>('SELECT value FROM variables');
+    expect(row.value).toBe('');
+  });
+
+  it('should_clear_the_server_ciphertext_when_a_protected_variable_becomes_plain', async () => {
+    const sealed = { ciphertext: 'Y2lwaGVy', nonce: 'bm9uY2U=' };
+    await createVariable(database, variable({ isProtected: true, sealed }));
+    await database.transaction([{ query: 'DELETE FROM outbox' }]);
+
+    await updateVariable(database, variable({ value: 'plain now', isSecret: true }));
+
+    const [entry] = await secretEntries();
+    expect(entry.payload).toEqual({ value: 'plain now', value_ciphertext: null, nonce: null });
+  });
+
+  it('should_queue_the_ciphertext_of_a_protected_custom_variable_in_its_own_row', async () => {
+    const sealed = { ciphertext: 'Y2lwaGVy', nonce: 'bm9uY2U=' };
+
+    await createCustomVariable(database, {
+      id: 'cv1',
+      key: 'pwd',
+      value: 'never stored',
+      isSecret: true,
+      isProtected: true,
+      sealed,
+      enabled: true,
+      targets: [{ kind: 'all' }],
+    });
+
+    const entry = (await listOutbox(database)).find((candidate) => candidate.rowId === 'cv1');
+    expect(entry?.payload).toMatchObject({
+      value: '',
+      value_ciphertext: sealed.ciphertext,
+      nonce: sealed.nonce,
+      is_protected: 1,
+    });
   });
 
   it('should_queue_secrets_that_existed_before_this_migration', async () => {

@@ -4,6 +4,7 @@ import {
   systemDynamicProvider,
   type DynamicProvider,
 } from './dynamic';
+import { protectedMarker } from '../vault/markers';
 import type {
   CustomTarget,
   CustomVariable,
@@ -19,9 +20,7 @@ export interface Interpolation {
   unresolved: string[];
 }
 
-export function protectedMarker(variableId: string): string {
-  return `⟦protected:${variableId}⟧`;
-}
+export { protectedMarker };
 
 export function extractVariableNames(template: string): string[] {
   const names = new Set<string>();

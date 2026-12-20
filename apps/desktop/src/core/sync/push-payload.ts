@@ -1,3 +1,4 @@
+import { base64ToByteaHex } from '../vault/bytea';
 import type { PendingChange, Row, ServerChange, SyncTable } from './types';
 
 const BOOLEAN_COLUMNS: Partial<Record<SyncTable, readonly string[]>> = {
@@ -6,6 +7,11 @@ const BOOLEAN_COLUMNS: Partial<Record<SyncTable, readonly string[]>> = {
 };
 
 const SECRET_VALUE_PLACEHOLDER = '';
+const BYTEA_COLUMNS = ['value_ciphertext', 'nonce'] as const;
+const TABLES_WITH_PROTECTED_VALUES: readonly SyncTable[] = [
+  'custom_variables',
+  'user_secret_values',
+];
 
 export function booleanColumns(table: SyncTable): readonly string[] {
   return BOOLEAN_COLUMNS[table] ?? [];
@@ -31,9 +37,20 @@ function withoutSharedSecret(table: SyncTable, data: Row): Row {
   return isSharedSecret ? { ...data, value: SECRET_VALUE_PLACEHOLDER } : data;
 }
 
+/** Sealed values are base64 locally and `bytea` on the server. */
+function withByteaColumns(table: SyncTable, data: Row): Row {
+  if (!TABLES_WITH_PROTECTED_VALUES.includes(table)) return data;
+  const converted: Row = { ...data };
+  for (const column of BYTEA_COLUMNS) {
+    const value = converted[column];
+    if (typeof value === 'string') converted[column] = base64ToByteaHex(value);
+  }
+  return converted;
+}
+
 /** Column values exactly as they are sent, and as the server stores them. */
 export function toServerData(table: SyncTable, payload: Row): Row {
-  return withoutSharedSecret(table, normalizeRow(table, payload));
+  return withByteaColumns(table, withoutSharedSecret(table, normalizeRow(table, payload)));
 }
 
 export function toServerChange(change: PendingChange): ServerChange {

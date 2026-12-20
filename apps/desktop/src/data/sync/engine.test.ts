@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpMethod } from '../../core/model';
 import type { Row } from '../../core/sync/types';
+import { base64ToByteaHex } from '../../core/vault/bytea';
 import { FakeSyncServer } from '../../test/fake-sync-server';
 import { createFakeNetwork, type FakeNetwork } from '../../test/fake-network';
 import { createMigratedDatabase } from '../../test/memory-database';
@@ -353,6 +354,44 @@ describe('sync engine', () => {
       expect(server.row('variables', VARIABLE_ID)).toMatchObject({ value: '' });
       expect(server.row('user_secret_values', VARIABLE_ID)).toMatchObject({ value: 'hunter2' });
       expect(await countOutbox(database)).toBe(0);
+    });
+
+    describe('protected values', () => {
+      const SEALED = { ciphertext: btoa('sealed-bytes'), nonce: btoa('nonce-bytes') };
+      const protectedVariable = () =>
+        variable({ key: 'api_key', value: '', isProtected: true, sealed: SEALED });
+
+      async function syncedProtected() {
+        await createCollection(database, { id: COLLECTION_ID, name: 'Pagos' });
+        await createVariable(database, protectedVariable());
+        await engine.syncNow();
+      }
+
+      it('should_send_only_the_ciphertext_as_bytea_and_never_plaintext', async () => {
+        await syncedProtected();
+
+        const sent = server.pushCalls.flat();
+        expect(sent.find((change) => change.table === 'user_secret_values')?.data).toEqual({
+          value: null,
+          value_ciphertext: base64ToByteaHex(SEALED.ciphertext),
+          nonce: base64ToByteaHex(SEALED.nonce),
+        });
+        expect(JSON.stringify(sent)).not.toContain('hunter2');
+      });
+
+      it('should_deliver_the_ciphertext_to_a_second_computer_as_base64', async () => {
+        await syncedProtected();
+        const { otherDatabase, otherEngine } = await secondComputer();
+
+        await otherEngine.syncNow();
+
+        expect((await listVariables(otherDatabase, COLLECTION_ID))[0]).toMatchObject({
+          isProtected: true,
+          value: '',
+          sealed: SEALED,
+        });
+        expect(await countOutbox(otherDatabase)).toBe(0);
+      });
     });
 
     it('should_keep_this_computers_value_when_another_device_renames_the_variable', async () => {

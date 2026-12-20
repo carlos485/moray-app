@@ -4,10 +4,14 @@ import type { Row, SyncTable } from '../../core/sync/types';
 import type { SqlStatement, SqlValue } from '../local/database';
 import { SYNCED_TABLES } from '../local/migrations/002-sync';
 import { SECRET_VALUES_TABLE } from '../local/migrations/003-secret-values';
+import { PROTECTED_VALUE_COLUMNS } from '../local/migrations/004-protected-values';
+import { byteaHexToBase64 } from '../../core/vault/bytea';
 
 const AUDIT_COLUMNS = ['rev', 'updated_at', 'updated_by'];
 const LOCAL_ONLY_COLUMNS: Partial<Record<SyncTable, string[]>> = { collections: ['owner_id'] };
 const SHARED_SECRET_VALUE_COLUMN = 'value';
+/** Tables whose rows carry a protected value next to the regular columns. */
+const PROTECTED_VALUE_TABLES: readonly SyncTable[] = ['custom_variables'];
 
 interface TableSpec {
   columns: string[];
@@ -19,14 +23,24 @@ function specOf(table: SyncTable): TableSpec {
   const synced = SYNCED_TABLES.find((candidate) => candidate.name === table);
   if (!synced) throw new Error(`Unknown synced table: ${table}`);
   return {
-    columns: [...synced.columns, ...(LOCAL_ONLY_COLUMNS[table] ?? []), ...AUDIT_COLUMNS],
+    columns: [
+      ...synced.columns,
+      ...(PROTECTED_VALUE_TABLES.includes(table) ? PROTECTED_VALUE_COLUMNS : []),
+      ...(LOCAL_ONLY_COLUMNS[table] ?? []),
+      ...AUDIT_COLUMNS,
+    ],
     json: synced.jsonColumns ?? [],
     booleans: booleanColumns(table),
   };
 }
 
+function isProtectedValueColumn(column: string): boolean {
+  return (PROTECTED_VALUE_COLUMNS as readonly string[]).includes(column);
+}
+
 function toLocalValue(spec: TableSpec, column: string, value: unknown): SqlValue {
   if (value === null || value === undefined) return null;
+  if (isProtectedValueColumn(column) && typeof value === 'string') return byteaHexToBase64(value);
   if (spec.json.includes(column)) return JSON.stringify(value);
   if (spec.booleans.includes(column)) return value === true || value === 1 ? 1 : 0;
   return value as SqlValue;
@@ -38,8 +52,15 @@ export function upsertServerRow(table: SyncTable, row: Row): SqlStatement {
   if (table === SECRET_VALUES_TABLE) {
     // The secret lives in `variables.value`; the id of its row is the id of the variable.
     return {
-      query: 'UPDATE variables SET value = ?, secret_rev = ? WHERE id = ?',
-      values: [String(row.value ?? ''), Number(row.rev), String(row.id)],
+      query:
+        'UPDATE variables SET value = ?, value_ciphertext = ?, nonce = ?, secret_rev = ? WHERE id = ?',
+      values: [
+        String(row.value ?? ''),
+        toLocalValue(specOf('custom_variables'), 'value_ciphertext', row.value_ciphertext),
+        toLocalValue(specOf('custom_variables'), 'nonce', row.nonce),
+        Number(row.rev),
+        String(row.id),
+      ],
     };
   }
   const spec = specOf(table);

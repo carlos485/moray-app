@@ -4,6 +4,7 @@ import {
   type HttpClient,
   type HttpFailure,
   type HttpResponse,
+  type ProtectedPayload,
 } from '../data/http/http-client';
 
 export function httpResponse(overrides: Partial<HttpResponse> = {}): HttpResponse {
@@ -26,7 +27,7 @@ interface PendingSend {
 }
 
 export interface FakeHttpClient extends HttpClient {
-  sent: { requestId: string; request: HttpRequestSpec }[];
+  sent: { requestId: string; request: HttpRequestSpec; protectedValues?: ProtectedPayload }[];
   cancelled: string[];
   /** Sends that have not been answered yet; answer them to finish a request on demand. */
   pending: PendingSend[];
@@ -48,8 +49,8 @@ export function createFakeHttpClient(): FakeHttpClient {
     respondWith: (next) => {
       outcome = next;
     },
-    send: (requestId, request) => {
-      fake.sent.push({ requestId, request });
+    send: (requestId, request, _options, protectedValues) => {
+      fake.sent.push({ requestId, request, protectedValues });
       if (outcome) {
         return isFailure(outcome)
           ? Promise.reject(new HttpSendError(outcome))

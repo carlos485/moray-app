@@ -3,7 +3,7 @@ import type { Migration } from '../migrator';
 /** `sync_state` key that silences the outbox triggers while server data is applied locally. */
 export const APPLYING_REMOTE_KEY = 'applying_remote';
 
-interface SyncedTable {
+export interface SyncedTable {
   name: string;
   /** Columns sent to the server; JSON columns are stored as text locally and nested in the payload. */
   columns: string[];
@@ -85,7 +85,7 @@ function payloadExpression(table: SyncedTable, row: string): string {
  * construction. Repeated edits of one row collapse into a single entry that keeps the rev it
  * was first based on and moves to the end of the queue, so parents stay ahead of their children.
  */
-function outboxTrigger(table: SyncedTable, event: 'INSERT' | 'UPDATE'): string {
+export function outboxTrigger(table: SyncedTable, event: 'INSERT' | 'UPDATE'): string {
   return `CREATE TRIGGER ${table.name}_outbox_${event.toLowerCase()} AFTER ${event} ON ${table.name}
     WHEN (SELECT value FROM sync_state WHERE key = '${APPLYING_REMOTE_KEY}') IS NOT '1'
     BEGIN

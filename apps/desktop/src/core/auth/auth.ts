@@ -1,4 +1,5 @@
 import type { Auth, ConcreteAuth, KeyValue } from '../model';
+import { base64OfTemplate } from '../vault/markers';
 
 const AUTHORIZATION_HEADER = 'Authorization';
 
@@ -43,11 +44,6 @@ function header(key: string, value: string): KeyValue {
   return { key, value, enabled: true };
 }
 
-function toBase64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  return btoa(String.fromCharCode(...bytes));
-}
-
 function hasAuthorizationHeader(headers: KeyValue[]): boolean {
   return headers.some(
     (entry) => entry.enabled && entry.key.toLowerCase() === AUTHORIZATION_HEADER.toLowerCase(),
@@ -81,7 +77,7 @@ export function applyAuth(auth: ConcreteAuth, options: ApplyAuthOptions): Applie
             headers: [
               header(
                 AUTHORIZATION_HEADER,
-                `Basic ${toBase64(`${auth.username}:${auth.password}`)}`,
+                `Basic ${base64OfTemplate(`${auth.username}:${auth.password}`)}`,
               ),
             ],
             query: [],

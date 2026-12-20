@@ -1,3 +1,5 @@
+import type { SealedValue } from '../vault/types';
+
 export interface Variable {
   id: string;
   key: string;
@@ -5,6 +7,8 @@ export interface Variable {
   enabled: boolean;
   isSecret: boolean;
   isProtected: boolean;
+  /** The encrypted value of a protected variable; its `value` is empty. */
+  sealed?: SealedValue | null;
 }
 
 export type CustomTarget =
