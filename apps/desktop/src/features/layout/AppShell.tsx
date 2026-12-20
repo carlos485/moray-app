@@ -175,13 +175,14 @@ export function AppShell() {
       )}
       <StatusBar collectionId={activeId} />
       <SyncNotices />
-      <VaultPrompts />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
       )}
       {activeId && panel && (
         <CollectionPanel panel={panel} collectionId={activeId} onClose={() => setPanel(null)} />
       )}
+      {/* Last, so it stacks above the panels that can open it. */}
+      <VaultPrompts />
     </div>
   );
 }
