@@ -22,6 +22,13 @@ import {
   type HttpSendOptions,
 } from '../data/http/http-client';
 import { newId } from '../data/local/sql';
+import {
+  EMPTY_REPORT,
+  runPostScript,
+  runPreScript,
+  type ScriptReport,
+  type ScriptSupport,
+} from './script-flow';
 import type { VaultStoreApi } from './vault-store';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -41,7 +48,10 @@ function tokenRequestId(requestId: string): string {
 }
 
 export type SendFailure =
-  HttpFailure | { kind: 'relativeUrl' } | { kind: 'oauth2'; message: string };
+  | HttpFailure
+  | { kind: 'relativeUrl' }
+  | { kind: 'oauth2'; message: string }
+  | { kind: 'script'; message: string };
 
 export type Exchange =
   | { status: 'sending'; requestId: string }
@@ -54,6 +64,7 @@ export type Exchange =
       sealedValues: ProtectedValueEntry[];
       unresolved: string[];
       response: HttpResponse;
+      script: ScriptReport;
     }
   | {
       status: 'failed';
@@ -62,6 +73,7 @@ export type Exchange =
       sealedValues: ProtectedValueEntry[];
       unresolved: string[];
       failure: SendFailure;
+      script: ScriptReport;
     };
 
 /** What a send needs to know, already resolved by the caller from the active collection and environment. */
@@ -73,6 +85,9 @@ export interface SendInput {
   baseUrl: string | null;
   environmentAuth: Auth | null;
   collectionAuth: Auth | null;
+  /** The endpoint's scripts, run around the send when there is something to run. */
+  preScript?: string;
+  postScript?: string;
 }
 
 export interface ResponseStore {
@@ -105,7 +120,11 @@ function interpolatedOAuth2(auth: OAuth2Auth, variables: VariableContext): OAuth
   };
 }
 
-export function createResponseStore(http: HttpClient, vault: VaultStoreApi): ResponseStoreApi {
+export function createResponseStore(
+  http: HttpClient,
+  vault: VaultStoreApi,
+  scripts: ScriptSupport | null = null,
+): ResponseStoreApi {
   const tokenCache: TokenCache = createTokenCache();
 
   return createStore<ResponseStore>((set, get) => {
@@ -157,7 +176,21 @@ export function createResponseStore(http: HttpClient, vault: VaultStoreApi): Res
       );
     };
 
-    const run = async (input: SendInput, requestId: string) => {
+    const run = async (original: SendInput, requestId: string) => {
+      const pre = await runPreScript(scripts, original);
+      if (!isCurrent(original.endpointId, requestId)) return;
+      if (!pre.ok) {
+        return record(original.endpointId, {
+          status: 'failed',
+          sent: null,
+          template: null,
+          sealedValues: [],
+          unresolved: [],
+          failure: { kind: 'script', message: pre.report.failure?.message ?? '' },
+          script: pre.report,
+        });
+      }
+      const input = pre.send;
       const oauth2Token = await fetchOAuth2Token(input, requestId);
       // A newer send or a cancellation may have replaced this one while the token was fetched.
       if (!isCurrent(input.endpointId, requestId)) return;
@@ -171,10 +204,13 @@ export function createResponseStore(http: HttpClient, vault: VaultStoreApi): Res
           sealedValues: [],
           unresolved: built.unresolved,
           failure: { kind: 'relativeUrl' },
+          script: pre.report,
         });
       }
       try {
         const response = await sendRequest(requestId, built.request, input.variables);
+        if (!isCurrent(input.endpointId, requestId)) return;
+        const script = await runPostScript(scripts, input, response, pre.report);
         if (!isCurrent(input.endpointId, requestId)) return;
         record(input.endpointId, {
           status: 'done',
@@ -183,6 +219,7 @@ export function createResponseStore(http: HttpClient, vault: VaultStoreApi): Res
           sealedValues: sealedValuesOf(built.request, input),
           unresolved: built.unresolved,
           response,
+          script,
         });
       } catch (error) {
         if (!isCurrent(input.endpointId, requestId)) return;
@@ -193,6 +230,7 @@ export function createResponseStore(http: HttpClient, vault: VaultStoreApi): Res
           sealedValues: sealedValuesOf(built.request, input),
           unresolved: built.unresolved,
           failure: toSendFailure(error),
+          script: pre.report,
         });
       }
     };
@@ -213,6 +251,7 @@ export function createResponseStore(http: HttpClient, vault: VaultStoreApi): Res
             sealedValues: [],
             unresolved: [],
             failure: toSendFailure(error),
+            script: EMPTY_REPORT,
           });
         }
       },

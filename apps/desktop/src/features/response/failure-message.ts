@@ -19,6 +19,8 @@ export function failureMessage(failure: SendFailure): string {
       return notices.fileUnavailable(failure.path);
     case 'oauth2':
       return notices.oauth2(failure.message);
+    case 'script':
+      return notices.scriptFailed(failure.message);
     case 'vaultNotOpen':
       return notices.vaultNotOpen;
     case 'protectedValueMissing':

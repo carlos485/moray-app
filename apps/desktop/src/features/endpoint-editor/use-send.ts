@@ -26,6 +26,8 @@ export function useSend(endpoint: EndpointRecord, context: EditorContext): SendC
       baseUrl: context.baseUrl,
       environmentAuth: context.environment?.auth ?? null,
       collectionAuth: context.collection?.auth ?? null,
+      preScript: endpoint.preScript,
+      postScript: endpoint.postScript,
     });
   }, [response, endpoint, context, isSending]);
 

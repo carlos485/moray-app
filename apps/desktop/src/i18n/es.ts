@@ -219,6 +219,8 @@ export const es = {
         'La petición usa variables protegidas y la bóveda no está abierta en este equipo. Ingresa tu clave maestra e inténtalo de nuevo.',
       protectedValueMissing:
         'Una variable protegida no tiene valor en este equipo. Define su valor en el panel de variables y vuelve a enviar.',
+      scriptFailed: (message: string) =>
+        `El pre-script falló: ${message} La petición no se envió; corrige el script e inténtalo de nuevo.`,
       protectedValueUnreadable:
         'No se pudo leer una variable protegida: el valor está dañado o la bóveda es otra. Vuelve a definir su valor.',
     },
@@ -567,6 +569,73 @@ export const es = {
       noVaultRecord:
         'No se encontró la bóveda de esta cuenta. Créala desde una variable protegida.',
       storage: (message: string) => `No se pudo acceder a la bóveda: ${message}`,
+    },
+  },
+  scripts: {
+    protectedRead:
+      'La variable «{name}» es protegida: los scripts no pueden leerla, así que se devuelve null.',
+    protectedWrite:
+      'No se puede cambiar «{name}» desde un script: es una variable protegida. Edítala desde el panel de variables.',
+    invalidJson:
+      'El body de la respuesta no es JSON válido. Revisa la respuesta antes de llamar a json().',
+    timeout:
+      'El script superó los 5 segundos y se detuvo. Revisa que no tenga bucles infinitos o esperas largas.',
+    workerFailed: 'No se pudo ejecutar el script. Inténtalo de nuevo.',
+    invalidMethod:
+      'El método «{method}» no es válido. Usa GET, POST, PUT, PATCH, DELETE, HEAD u OPTIONS.',
+    matchers: {
+      toBe: [
+        'Se esperaba que {actual} fuera {expected}',
+        'Se esperaba que {actual} no fuera {expected}',
+      ],
+      toEqual: [
+        'Se esperaba que {actual} fuera igual a {expected}',
+        'Se esperaba que {actual} no fuera igual a {expected}',
+      ],
+      toBeTruthy: [
+        'Se esperaba que {actual} fuera verdadero',
+        'Se esperaba que {actual} no fuera verdadero',
+      ],
+      toBeFalsy: [
+        'Se esperaba que {actual} fuera falso',
+        'Se esperaba que {actual} no fuera falso',
+      ],
+      toContain: [
+        'Se esperaba que {actual} contuviera {expected}',
+        'Se esperaba que {actual} no contuviera {expected}',
+      ],
+      toMatch: [
+        'Se esperaba que {actual} coincidiera con {expected}',
+        'Se esperaba que {actual} no coincidiera con {expected}',
+      ],
+      toBeGreaterThan: [
+        'Se esperaba que {actual} fuera mayor que {expected}',
+        'Se esperaba que {actual} no fuera mayor que {expected}',
+      ],
+      toBeLessThan: [
+        'Se esperaba que {actual} fuera menor que {expected}',
+        'Se esperaba que {actual} no fuera menor que {expected}',
+      ],
+      toHaveProperty: [
+        'Se esperaba que {actual} tuviera la propiedad {expected}',
+        'Se esperaba que {actual} no tuviera la propiedad {expected}',
+      ],
+    },
+    editor: {
+      preScriptHint:
+        'Se ejecuta antes de armar la petición. Puedes cambiar moray.request (url, method, headers, body) solo para este envío.',
+      postScriptHint:
+        'Se ejecuta con la respuesta. Usa moray.test, moray.expect, moray.log y moray.env.set.',
+      placeholder: '// moray.log(moray.vars.get("host"))',
+    },
+    report: {
+      noTests: 'Este envío no ejecutó tests. Declara alguno con moray.test en el post-script.',
+      summary: (passed: number, total: number) => `${passed} de ${total} tests pasaron`,
+      passed: 'Pasó',
+      failed: 'Falló',
+      noLogs: 'La consola está vacía. Usa moray.log en un script para escribir aquí.',
+      phase: { pre: 'pre-script', post: 'post-script' },
+      scriptError: (phase: string, message: string) => `El ${phase} falló: ${message}`,
     },
   },
   importer: {

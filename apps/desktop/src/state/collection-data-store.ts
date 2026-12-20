@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { EnvPlan } from '../core/scripts/env-set';
 import type {
   ImportedCollection,
   ImportedEndpoint,
@@ -102,6 +103,8 @@ export interface CollectionDataStore {
   importCollection: (imported: ImportedCollection) => Promise<string>;
   importEnvironment: (collectionId: string, imported: ImportedEnvironment) => Promise<string>;
   importEndpoint: (collectionId: string, imported: ImportedEndpoint) => Promise<string>;
+  /** Stores the outcome of `moray.env.set` calls (SPEC §8.2). */
+  applyEnvPlans: (collectionId: string, plans: EnvPlan[]) => Promise<void>;
   saveVariable: (variable: VariableRecord) => Promise<void>;
   deleteVariable: (variable: VariableRecord) => Promise<void>;
   saveCollectionAuth: (collectionId: string, auth: Auth) => Promise<void>;
@@ -318,6 +321,32 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         );
         await loadContent(collectionId);
         return id;
+      },
+      applyEnvPlans: async (collectionId, plans) => {
+        if (plans.length === 0) return;
+        const { variables } = get().contents[collectionId] ?? (await loadContent(collectionId));
+        for (const plan of plans) {
+          if (plan.kind === 'update-custom') {
+            const custom = get().customVariables.find((candidate) => candidate.id === plan.id);
+            if (custom) await updateCustomVariable(database, { ...custom, value: plan.value });
+          } else if (plan.kind === 'update-variable') {
+            const current = variables.find((candidate) => candidate.id === plan.id);
+            if (current) await updateVariable(database, { ...current, value: plan.value });
+          } else {
+            await createVariable(database, {
+              id: plan.id,
+              collectionId,
+              environmentId: plan.environmentId,
+              key: plan.key,
+              value: plan.value,
+              isSecret: plan.isSecret,
+              isProtected: false,
+              enabled: true,
+            });
+          }
+        }
+        await get().loadCollections();
+        await loadContent(collectionId);
       },
       saveVariable: async (variable) => {
         const { variables } =

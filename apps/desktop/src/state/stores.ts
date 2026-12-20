@@ -2,7 +2,10 @@ import { tauriHttpClient, type HttpClient } from '../data/http/http-client';
 import type { SqlDatabase } from '../data/local/database';
 import { migrate } from '../data/local/migrator';
 import type { SyncEngine } from '../data/sync/engine';
+import type { ScriptRunner } from '../data/scripts/script-runner';
+import { workerScriptRunner } from '../data/scripts/worker-script-runner';
 import { unavailableVaultClient } from '../data/vault/vault-client';
+import { scriptMessages } from '../i18n/script-messages';
 import { createCollectionDataStore, type CollectionDataStoreApi } from './collection-data-store';
 import { createResponseStore, type ResponseStoreApi } from './response-store';
 import { createVaultStore, type VaultStoreApi } from './vault-store';
@@ -24,6 +27,7 @@ export async function createStores(
   http: HttpClient = tauriHttpClient,
   sync: SyncEngine | null = null,
   vault: VaultStoreApi | null = null,
+  scriptRunner: ScriptRunner = workerScriptRunner,
 ): Promise<Stores> {
   await migrate(database);
   const vaultStore =
@@ -34,10 +38,15 @@ export async function createStores(
       remote: null,
       database,
     });
+  const data = createCollectionDataStore(database);
   const stores = {
     workspace: createWorkspaceStore(database),
-    data: createCollectionDataStore(database),
-    response: createResponseStore(http, vaultStore),
+    data,
+    response: createResponseStore(http, vaultStore, {
+      runner: scriptRunner,
+      messages: scriptMessages,
+      applyEnvPlans: (collectionId, plans) => data.getState().applyEnvPlans(collectionId, plans),
+    }),
     vault: vaultStore,
     sync,
   };
