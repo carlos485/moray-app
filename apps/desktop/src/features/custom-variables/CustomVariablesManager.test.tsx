@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { customVariable } from '../../core/variables/test-fixtures';
 import type { CustomTarget } from '../../core/variables/types';
 import { es } from '../../i18n/es';
-import { COLLECTION_NAME, renderAppWithEndpoint } from '../../test/app-fixtures';
+import { COLLECTION_NAME, renderAppWithEndpoint, openUserMenuItem } from '../../test/app-fixtures';
 
 const EVERYWHERE: CustomTarget = { kind: 'all' };
 
 async function openManager() {
-  fireEvent.click(screen.getByRole('button', { name: es.customVariables.open }));
+  openUserMenuItem(es.customVariables.open);
   return screen.findByRole('dialog', { name: es.customVariables.title });
 }
 

@@ -222,7 +222,12 @@ export const es = {
         'No se pudo leer una variable protegida: el valor está dañado o la bóveda es otra. Vuelve a definir su valor.',
     },
   },
+  rail: {
+    label: 'Paneles de la colección',
+    share: 'Compartir',
+  },
   environments: {
+    label: 'Ambiente',
     selectorLabel: 'Ambiente activo',
     none: 'Sin ambiente',
     noEnvironments: 'Sin ambientes',

@@ -5,7 +5,7 @@ import type { AuthEvent, AuthResult, AuthService } from '../../data/auth/auth-se
 import { es } from '../../i18n/es';
 import { AuthContext } from '../../state/auth-context';
 import { createAuthStore } from '../../state/auth-store';
-import { AccountMenu } from './AccountMenu';
+import { UserMenu } from '../layout/UserMenu';
 import { AuthGate } from './AuthGate';
 
 const SESSION = { userId: '8f14e45f-ceea-4672-9b1a-0c6f2e0a1d3b', email: 'ana@example.com' };
@@ -150,37 +150,50 @@ describe('AuthGate', () => {
   });
 });
 
-describe('AccountMenu', () => {
+describe('UserMenu', () => {
   async function renderMenu(decision: StartupDecision) {
     const fixture = createStore(decision);
     await fixture.store.getState().initialize();
     render(
       <AuthContext.Provider value={fixture.store}>
-        <AccountMenu />
+        <UserMenu items={[]} />
       </AuthContext.Provider>,
     );
     return fixture;
   }
 
-  it('should_render_nothing_without_an_account', () => {
-    const { container } = render(<AccountMenu />);
+  it('should_offer_no_sign_out_without_an_account', () => {
+    render(<UserMenu items={[]} />);
 
-    expect(container).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+
+    expect(screen.queryByRole('menuitem', { name: es.auth.account.signOut })).toBeNull();
   });
 
-  it('should_show_the_email_and_the_offline_indicator', async () => {
+  it('should_show_the_initial_with_the_email_and_the_offline_indicator', async () => {
     await renderMenu({ mode: 'offline', session: SESSION });
 
-    expect(screen.getByRole('button', { name: es.auth.account.menu })).toHaveTextContent(
-      SESSION.email,
-    );
+    const avatar = screen.getByRole('button', { name: es.auth.account.menu });
+    expect(avatar).toHaveTextContent(SESSION.email.charAt(0).toUpperCase());
+    expect(avatar).toHaveAttribute('title', SESSION.email);
     expect(screen.getByText(es.auth.account.offline)).toBeInTheDocument();
+  });
+
+  it('should_list_the_given_items_before_signing_out', async () => {
+    await renderMenu({ mode: 'online', session: SESSION });
+
+    fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      es.auth.account.signOut,
+    ]);
   });
 
   it('should_keep_local_data_when_signing_out_by_default', async () => {
     const { service, deleteLocalData } = await renderMenu({ mode: 'online', session: SESSION });
 
     fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+    fireEvent.click(screen.getByRole('menuitem', { name: es.auth.account.signOut }));
     fireEvent.click(screen.getByRole('button', { name: es.auth.account.signOut }));
 
     await waitFor(() => expect(service.signOut).toHaveBeenCalled());
@@ -191,6 +204,7 @@ describe('AccountMenu', () => {
     const { deleteLocalData } = await renderMenu({ mode: 'online', session: SESSION });
 
     fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+    fireEvent.click(screen.getByRole('menuitem', { name: es.auth.account.signOut }));
     fireEvent.click(screen.getByLabelText(es.auth.account.deleteLocalData));
     fireEvent.click(screen.getByRole('button', { name: es.auth.account.signOut }));
 

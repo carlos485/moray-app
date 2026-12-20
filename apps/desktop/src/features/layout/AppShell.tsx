@@ -3,21 +3,20 @@ import { es } from '../../i18n/es';
 import { getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
-import { AccountMenu } from '../auth/AccountMenu';
-import { SyncIndicatorButton } from '../sync/SyncIndicatorButton';
+import type { ContextMenuItem } from '../../ui/ContextMenu';
 import { SyncNotices } from '../sync/SyncNotices';
 import { CollectionPicker } from '../collections/CollectionPicker';
-import { CollectionTabs } from '../collections/CollectionTabs';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
 import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
-import { EnvironmentSelector } from '../environments/EnvironmentSelector';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { ImportDialog } from '../import/ImportDialog';
+import { IconRail } from './IconRail';
+import { StatusBar } from './StatusBar';
+import { TopBar } from './TopBar';
 import { useShortcuts } from './use-shortcuts';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { Sidebar } from '../sidebar/Sidebar';
 import { VaultPrompts } from '../vault/VaultPrompts';
-import { VaultStatusButton } from '../vault/VaultStatusButton';
 import { knownEndpointIds, resolveOpenEndpoints } from '../sidebar/sidebar-model';
 import { VariablesPanel } from '../variables/VariablesPanel';
 
@@ -90,38 +89,6 @@ function EmptyState() {
   );
 }
 
-function StatusBar({
-  collectionId,
-  onImport,
-  onSettings,
-}: {
-  collectionId: string | null;
-  onImport: () => void;
-  onSettings: () => void;
-}) {
-  const draftCount = useCollectionData((state) =>
-    collectionId ? (state.contents[collectionId]?.drafts.length ?? 0) : 0,
-  );
-
-  return (
-    <footer className="flex h-6 items-center justify-between border-t border-border bg-bar px-3 text-xs text-fg-muted">
-      <span>{es.app.name}</span>
-      <div className="flex items-center gap-4">
-        {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
-        <button type="button" className="hover:text-fg" onClick={onImport}>
-          {es.importer.open}
-        </button>
-        <button type="button" className="hover:text-fg" onClick={onSettings}>
-          {es.settings.open}
-        </button>
-        <VaultStatusButton />
-        <SyncIndicatorButton />
-        <AccountMenu />
-      </div>
-    </footer>
-  );
-}
-
 type Panel = 'environments' | 'variables';
 
 function CollectionPanel({
@@ -154,30 +121,19 @@ export function AppShell() {
     environments: () => activeId && setPanel('environments'),
   });
   const contentLoadFailed = useOpenCollectionContent(openIds);
+  const menuItems: ContextMenuItem[] = [
+    { label: es.customVariables.open, onSelect: () => setCustomVariablesOpen(true) },
+    { label: es.importer.open, onSelect: () => setImportOpen(true) },
+    { label: es.settings.open, onSelect: () => setSettingsOpen(true) },
+  ];
 
   return (
     <div className="flex h-screen flex-col bg-bg text-fg">
-      <div className="flex items-stretch bg-bar">
-        <div className="min-w-0 flex-1">
-          <CollectionTabs />
-        </div>
-        {activeId && (
-          <div className="flex items-center gap-2 border-b border-border px-2">
-            <button
-              type="button"
-              className="rounded px-2 py-1 text-sm text-fg-muted hover:bg-sidebar hover:text-fg"
-              onClick={() => setCustomVariablesOpen(true)}
-            >
-              {es.customVariables.open}
-            </button>
-            <EnvironmentSelector
-              key={activeId}
-              collectionId={activeId}
-              onCreateEnvironment={() => setPanel('environments')}
-            />
-          </div>
-        )}
-      </div>
+      <TopBar
+        activeCollectionId={activeId}
+        onCreateEnvironment={() => setPanel('environments')}
+        menuItems={menuItems}
+      />
       {contentLoadFailed && (
         <p role="alert" className="border-b border-border bg-bar px-3 py-2 text-sm">
           {es.main.contentLoadFailed}
@@ -185,22 +141,17 @@ export function AppShell() {
       )}
       {activeId ? (
         <div className="flex min-h-0 flex-1">
-          <Sidebar
-            key={activeId}
-            collectionId={activeId}
-            onOpenEnvironments={() => setPanel('environments')}
-            onOpenVariables={() => setPanel('variables')}
+          <IconRail
+            onEnvironments={() => setPanel('environments')}
+            onVariables={() => setPanel('variables')}
           />
+          <Sidebar key={activeId} collectionId={activeId} />
           <MainView collectionId={activeId} />
         </div>
       ) : (
         <EmptyState />
       )}
-      <StatusBar
-        collectionId={activeId}
-        onImport={() => setImportOpen(true)}
-        onSettings={() => setSettingsOpen(true)}
-      />
+      <StatusBar collectionId={activeId} />
       <SyncNotices />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />

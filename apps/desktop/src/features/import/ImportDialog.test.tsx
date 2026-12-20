@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
-import { renderAppWithEndpoint } from '../../test/app-fixtures';
+import { renderAppWithEndpoint, openUserMenuItem } from '../../test/app-fixtures';
 import postmanCollection from '../../core/importers/__fixtures__/postman-collection.json';
 import postmanEnvironment from '../../core/importers/__fixtures__/postman-environment.json';
 
 async function openImportDialog() {
-  fireEvent.click(screen.getByRole('button', { name: es.importer.open }));
+  openUserMenuItem(es.importer.open);
   return screen.findByRole('dialog', { name: es.importer.title });
 }
 

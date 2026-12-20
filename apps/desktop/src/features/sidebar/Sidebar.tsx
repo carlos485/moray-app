@@ -42,11 +42,9 @@ const EMPTY_CONTENT: CollectionContent = {
 
 interface SidebarProps {
   collectionId: string;
-  onOpenEnvironments: () => void;
-  onOpenVariables: () => void;
 }
 
-export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: SidebarProps) {
+export function Sidebar({ collectionId }: SidebarProps) {
   const { workspace, data } = useStores();
   const content = useCollectionData((state) => state.contents[collectionId]) ?? EMPTY_CONTENT;
   const collectionWorkspace = useWorkspace((state) =>
@@ -214,14 +212,6 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
           )}
         </div>
       </section>
-      <footer className="flex gap-3 border-t border-border px-3 py-2 text-sm text-fg-muted">
-        <button type="button" className="hover:text-fg" onClick={onOpenEnvironments}>
-          {es.sidebar.environments}
-        </button>
-        <button type="button" className="hover:text-fg" onClick={onOpenVariables}>
-          {es.sidebar.variables}
-        </button>
-      </footer>
       {menu && (
         <ContextMenu
           x={menu.x}

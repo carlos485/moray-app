@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { customVariable } from '../../core/variables/test-fixtures';
 import { es } from '../../i18n/es';
-import { renderAppWithEndpoint } from '../../test/app-fixtures';
+import { renderAppWithEndpoint, openUserMenuItem } from '../../test/app-fixtures';
 
 describe('editing a protected variable', () => {
   it('should_keep_a_collection_variable_protected_when_it_is_edited_and_saved', async () => {
@@ -35,7 +35,7 @@ describe('editing a protected variable', () => {
       isSecret: true,
       isProtected: true,
     });
-    fireEvent.click(screen.getByRole('button', { name: es.customVariables.open }));
+    openUserMenuItem(es.customVariables.open);
     const editButton = await screen.findByRole('button', { name: new RegExp(es.variables.edit) });
     await waitFor(() => expect(editButton).toBeEnabled());
     fireEvent.click(editButton);

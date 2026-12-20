@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
 import { es } from '../i18n/es';
 import { createStores, type Stores } from '../state/stores';
@@ -48,4 +48,10 @@ export function typeIntoCodeInput(label: string, text: string) {
   const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: label }));
   if (!view) throw new Error(`No CodeMirror view found for "${label}"`);
   act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+}
+
+/** The user's menu in the top bar holds custom variables, import and settings. */
+export function openUserMenuItem(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
 }

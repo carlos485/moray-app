@@ -1,0 +1,47 @@
+import { es } from '../../i18n/es';
+import { useCollectionData, useWorkspace } from '../../state/stores-context';
+import { getActiveEnvironmentId } from '../../state/workspace-logic';
+import { useSyncState } from '../sync/use-sync';
+import { VaultStatusButton } from '../vault/VaultStatusButton';
+import packageInfo from '../../../package.json';
+
+const ENCODING = 'UTF-8';
+
+function activeEnvironmentSummary(
+  name: string | undefined,
+  baseUrl: string | null | undefined,
+): string {
+  if (!name) return es.environments.none;
+  return baseUrl ? `${name} · ${baseUrl}` : name;
+}
+
+/** The thin bar at the bottom: where requests go, vault state and sync backlog (SPEC §3.1). */
+export function StatusBar({ collectionId }: { collectionId: string | null }) {
+  const content = useCollectionData((state) =>
+    collectionId ? state.contents[collectionId] : undefined,
+  );
+  const activeEnvironmentId = useWorkspace((state) =>
+    collectionId ? getActiveEnvironmentId(state.workspace, collectionId) : null,
+  );
+  const pending = useSyncState()?.pendingCount;
+  const draftCount = content?.drafts.length ?? 0;
+  const environment = content?.environments.find(
+    (candidate) => candidate.id === activeEnvironmentId,
+  );
+
+  return (
+    <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-border bg-bar px-3 text-[11.5px] text-fg-muted">
+      {collectionId && (
+        <span>{activeEnvironmentSummary(environment?.name, environment?.baseUrl)}</span>
+      )}
+      <span className="flex-1" />
+      {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+      <VaultStatusButton />
+      {pending !== undefined && <span>{es.sync.pendingCount(pending)}</span>}
+      <span>{ENCODING}</span>
+      <span>
+        {es.app.name} {packageInfo.version}
+      </span>
+    </footer>
+  );
+}

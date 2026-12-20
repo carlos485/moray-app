@@ -36,20 +36,23 @@ export function EnvironmentSelector({
 
   const isKnown = environments.some((environment) => environment.id === activeId);
   return (
-    <select
-      aria-label={es.environments.selectorLabel}
-      value={isKnown && activeId ? activeId : NO_ENVIRONMENT}
-      className="rounded border border-border bg-bg px-2 py-1 text-sm"
-      onChange={(event) =>
-        void workspace.getState().setActiveEnvironment(collectionId, event.target.value || null)
-      }
-    >
-      <option value={NO_ENVIRONMENT}>{es.environments.none}</option>
-      {environments.map((environment) => (
-        <option key={environment.id} value={environment.id}>
-          {environment.name}
-        </option>
-      ))}
-    </select>
+    <div className="flex items-center gap-1.5 text-fg-muted">
+      <span aria-hidden="true">{es.environments.label}</span>
+      <select
+        aria-label={es.environments.selectorLabel}
+        value={isKnown && activeId ? activeId : NO_ENVIRONMENT}
+        className="rounded border border-border bg-field px-2 py-0.5 text-fg"
+        onChange={(event) =>
+          void workspace.getState().setActiveEnvironment(collectionId, event.target.value || null)
+        }
+      >
+        <option value={NO_ENVIRONMENT}>{es.environments.none}</option>
+        {environments.map((environment) => (
+          <option key={environment.id} value={environment.id}>
+            {environment.name}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }

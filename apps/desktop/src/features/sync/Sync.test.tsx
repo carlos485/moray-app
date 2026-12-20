@@ -13,7 +13,7 @@ import { AuthContext } from '../../state/auth-context';
 import { createAuthStore } from '../../state/auth-store';
 import { createStores } from '../../state/stores';
 import { StoresContext } from '../../state/stores-context';
-import { AccountMenu } from '../auth/AccountMenu';
+import { UserMenu } from '../layout/UserMenu';
 import { createFakeHttpClient } from '../../test/fake-http-client';
 import { createFakeNetwork, type FakeNetwork } from '../../test/fake-network';
 import { FakeSyncServer } from '../../test/fake-sync-server';
@@ -300,11 +300,12 @@ describe('sign out warning', () => {
     render(
       <AuthContext.Provider value={authStore}>
         <StoresContext.Provider value={stores}>
-          <AccountMenu />
+          <UserMenu items={[]} />
         </StoresContext.Provider>
       </AuthContext.Provider>,
     );
     fireEvent.click(screen.getByRole('button', { name: es.auth.account.menu }));
+    fireEvent.click(screen.getByRole('menuitem', { name: es.auth.account.signOut }));
 
     expect(await screen.findByText(es.auth.account.unsyncedWarning(1))).toBeInTheDocument();
   });

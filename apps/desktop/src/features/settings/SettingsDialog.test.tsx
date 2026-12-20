@@ -2,12 +2,16 @@ import { fireEvent, renderHook, screen, waitFor, within } from '@testing-library
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTOSAVE_DELAY_MS } from '../../core/settings/settings';
 import { es } from '../../i18n/es';
-import { renderAppWithEndpoint, typeIntoCodeInput } from '../../test/app-fixtures';
+import {
+  renderAppWithEndpoint,
+  typeIntoCodeInput,
+  openUserMenuItem,
+} from '../../test/app-fixtures';
 import { createFakeHttpClient, httpResponse } from '../../test/fake-http-client';
 import { useAutosave } from '../endpoint-editor/use-autosave';
 
 async function openSettings() {
-  fireEvent.click(screen.getByRole('button', { name: es.settings.open }));
+  openUserMenuItem(es.settings.open);
   return screen.findByRole('dialog', { name: es.settings.title });
 }
 
