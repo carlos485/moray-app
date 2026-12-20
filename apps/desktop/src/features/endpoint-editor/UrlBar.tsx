@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { editUrl } from '../../core/editor/endpoint-edit';
 import { HttpMethod } from '../../core/model';
 import { usesBaseUrl } from '../../core/url/url';
@@ -32,7 +32,8 @@ export function UrlBar({
   onChange,
   variableInfo,
   context,
-}: EndpointTabProps & { context: EditorContext }) {
+  action,
+}: EndpointTabProps & { context: EditorContext; action?: ReactNode }) {
   const [baseUrlStripped, setBaseUrlStripped] = useState(false);
 
   const changeUrl = (input: string) => {
@@ -67,6 +68,7 @@ export function UrlBar({
           variableInfo={variableInfo}
           onChange={changeUrl}
         />
+        {action}
       </div>
       {baseUrlStripped && (
         <p role="status" className="text-xs text-fg-muted">

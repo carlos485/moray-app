@@ -38,13 +38,13 @@ export function Dialog({
 
   const sizeClass = wide ? 'w-[56rem]' : 'w-105';
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-24">
+    <div className="animate-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-24">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         style={widthRem ? { width: `${widthRem}rem` } : undefined}
-        className={`${widthRem ? '' : sizeClass} relative max-w-[90vw] rounded-[10px] border border-border bg-pop text-fg shadow-2xl`}
+        className={`${widthRem ? '' : sizeClass} animate-pop relative max-w-[90vw] rounded-[10px] border border-border bg-pop text-fg shadow-2xl`}
       >
         <div
           className={
