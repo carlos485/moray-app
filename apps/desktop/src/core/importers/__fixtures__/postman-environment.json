@@ -1,0 +1,10 @@
+{
+  "id": "0b5c8c1e-0000-0000-0000-000000000001",
+  "name": "QA",
+  "values": [
+    { "key": "baseUrl", "value": "https://qa.api.pagos.test/v1", "enabled": true },
+    { "key": "token", "value": "qa-token", "enabled": true, "type": "secret" },
+    { "key": "tenant", "value": "acme", "enabled": false }
+  ],
+  "_postman_variable_scope": "environment"
+}

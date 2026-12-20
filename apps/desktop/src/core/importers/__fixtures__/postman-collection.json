@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "Pagos API",
+    "description": "Colección de ejemplo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "host", "value": "https://api.pagos.test" },
+    { "key": "apiKey", "value": "abc123" }
+  ],
+  "item": [
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.environment.set('token', pm.response.json().token);"] }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{host}}/auth/login",
+          "host": ["{{host}}"],
+          "path": ["auth", "login"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"user\":\"ana\",\"password\":\"x\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "auth": { "type": "noauth" }
+      }
+    },
+    {
+      "name": "Clientes",
+      "auth": {
+        "type": "basic",
+        "basic": [
+          { "key": "username", "value": "ana" },
+          { "key": "password", "value": "s3cret" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Debug", "value": "1", "disabled": true }],
+            "url": {
+              "raw": "{{host}}/clientes?page=1&limit=10",
+              "host": ["{{host}}"],
+              "path": ["clientes"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir foto",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/clientes/:id/foto",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "titulo", "value": "Foto", "type": "text" },
+                { "key": "archivo", "type": "file", "src": "/tmp/foto.png" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consulta GraphQL",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/graphql",
+            "body": { "mode": "graphql", "graphql": { "query": "{ me { id } }" } }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Con digest",
+      "request": {
+        "method": "GET",
+        "url": "{{host}}/digest",
+        "auth": { "type": "digest", "digest": [] }
+      }
+    }
+  ]
+}
