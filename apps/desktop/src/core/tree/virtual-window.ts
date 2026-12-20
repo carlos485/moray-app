@@ -26,8 +26,11 @@ export function visibleRows({
   viewportHeight,
 }: WindowInput): RowWindow {
   if (rowCount < VIRTUALIZE_FROM || rowHeight <= 0) return { start: 0, end: rowCount };
-  const first = Math.floor(Math.max(0, scrollTop) / rowHeight);
   const visibleCount = Math.ceil(viewportHeight / rowHeight);
+  // A scroll position left over from a longer list (a search just narrowed it) must not point
+  // past the last row.
+  const lastFirst = Math.max(0, rowCount - visibleCount);
+  const first = Math.min(Math.floor(Math.max(0, scrollTop) / rowHeight), lastFirst);
   return {
     start: Math.max(0, first - OVERSCAN_ROWS),
     end: Math.min(rowCount, first + visibleCount + OVERSCAN_ROWS),
