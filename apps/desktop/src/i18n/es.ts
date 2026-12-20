@@ -569,6 +569,50 @@ export const es = {
       storage: (message: string) => `No se pudo acceder a la bóveda: ${message}`,
     },
   },
+  importer: {
+    open: 'Importar',
+    title: 'Importar',
+    source: 'Qué importar',
+    sources: {
+      curl: 'Comando cURL',
+      postmanCollection: 'Colección de Postman',
+      postmanEnvironment: 'Ambiente de Postman',
+      openapi: 'OpenAPI / Swagger',
+    },
+    pasteLabel: 'Pega el contenido o elige un archivo',
+    chooseFile: 'Elegir archivo',
+    targetCollection: 'Colección de destino',
+    noCollectionForTarget: 'Crea o abre una colección antes de importar aquí.',
+    useBaseUrl: (url: string) => `Usar ${url} como URL base del ambiente`,
+    submit: 'Importar',
+    done: 'Importación terminada',
+    warningsTitle: 'Avisos',
+    failures: {
+      empty: 'No hay nada que importar. Pega el contenido o elige un archivo.',
+      invalidJson: 'El texto no es JSON válido. Revisa que el archivo esté completo.',
+      invalidDocument:
+        'El contenido no tiene el formato esperado para este tipo de importación. Revisa que elegiste el tipo correcto.',
+      unsupportedVersion:
+        'Esta versión del formato no está soportada. Usa Postman v2.0/v2.1, OpenAPI 3 o Swagger 2.',
+      noUrl: 'El comando cURL no incluye ninguna URL.',
+      writeFailed: 'No se pudo guardar lo importado. No se creó nada; inténtalo de nuevo.',
+    },
+    results: {
+      endpoint: (name: string) => `Endpoint «${name}» agregado a la colección.`,
+      collection: (name: string, endpoints: number) =>
+        `Colección «${name}» creada con ${endpoints} ${endpoints === 1 ? 'endpoint' : 'endpoints'}.`,
+      environment: (name: string) => `Ambiente «${name}» agregado a la colección.`,
+    },
+    warnings: {
+      scriptsNotConverted: (endpoint: string) =>
+        `«${endpoint}»: sus scripts de Postman (pm.*) no se convierten; reescríbelos con la API moray.*.`,
+      unsupportedBody: (endpoint: string, mode: string) =>
+        `«${endpoint}»: el tipo de body «${mode}» no está soportado; se importó sin body.`,
+      unsupportedAuth: (where: string, type: string) =>
+        `«${where}»: la autenticación «${type}» no está soportada; configúrala a mano.`,
+      unknownOption: (option: string) => `La opción de cURL ${option} se ignoró.`,
+    },
+  },
   status: {
     drafts: (count: number) => (count === 1 ? '1 borrador' : `${count} borradores`),
   },

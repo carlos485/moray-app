@@ -12,6 +12,7 @@ import { CustomVariablesManager } from '../custom-variables/CustomVariablesManag
 import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
 import { EnvironmentSelector } from '../environments/EnvironmentSelector';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
+import { ImportDialog } from '../import/ImportDialog';
 import { Sidebar } from '../sidebar/Sidebar';
 import { VaultPrompts } from '../vault/VaultPrompts';
 import { VaultStatusButton } from '../vault/VaultStatusButton';
@@ -87,7 +88,13 @@ function EmptyState() {
   );
 }
 
-function StatusBar({ collectionId }: { collectionId: string | null }) {
+function StatusBar({
+  collectionId,
+  onImport,
+}: {
+  collectionId: string | null;
+  onImport: () => void;
+}) {
   const draftCount = useCollectionData((state) =>
     collectionId ? (state.contents[collectionId]?.drafts.length ?? 0) : 0,
   );
@@ -97,6 +104,9 @@ function StatusBar({ collectionId }: { collectionId: string | null }) {
       <span>{es.app.name}</span>
       <div className="flex items-center gap-4">
         {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
+        <button type="button" className="hover:text-fg" onClick={onImport}>
+          {es.importer.open}
+        </button>
         <VaultStatusButton />
         <SyncIndicatorButton />
         <AccountMenu />
@@ -130,6 +140,7 @@ export function AppShell() {
   const activeId = useWorkspace((state) => state.workspace.activeCollectionId);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const contentLoadFailed = useOpenCollectionContent(openIds);
 
   return (
@@ -173,7 +184,7 @@ export function AppShell() {
       ) : (
         <EmptyState />
       )}
-      <StatusBar collectionId={activeId} />
+      <StatusBar collectionId={activeId} onImport={() => setImportOpen(true)} />
       <SyncNotices />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
@@ -181,6 +192,7 @@ export function AppShell() {
       {activeId && panel && (
         <CollectionPanel panel={panel} collectionId={activeId} onClose={() => setPanel(null)} />
       )}
+      {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
       {/* Last, so it stacks above the panels that can open it. */}
       <VaultPrompts />
     </div>
