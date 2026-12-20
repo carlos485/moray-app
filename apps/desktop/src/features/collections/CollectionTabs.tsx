@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { es } from '../../i18n/es';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
+import { BrushStroke } from '../../ui/watercolor/Details';
 import { UnsavedChangesDialog } from '../drafts/UnsavedChangesDialog';
 import { useShortcuts } from '../layout/use-shortcuts';
 import { CollectionPicker } from './CollectionPicker';
@@ -66,7 +67,7 @@ export function CollectionTabs() {
           return (
             <div
               key={id}
-              className={`flex items-center gap-2 rounded-t border border-b-0 px-3 py-1 text-sm ${
+              className={`relative flex items-center gap-2 rounded-t border border-b-0 px-3 py-1 text-sm ${
                 isActive
                   ? 'border-border bg-bg text-fg'
                   : 'border-transparent text-fg-muted hover:text-fg'
@@ -100,6 +101,7 @@ export function CollectionTabs() {
               >
                 ×
               </button>
+              {isActive && <BrushStroke />}
             </div>
           );
         })}

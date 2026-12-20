@@ -4,6 +4,7 @@ import { es } from '../../i18n/es';
 import { useAuth } from '../../state/auth-context';
 import { Button } from '../../ui/Button';
 import { AuthField } from './AuthField';
+import { AuthLayout } from './AuthLayout';
 
 export function NewPasswordScreen() {
   const updatePassword = useAuth((state) => state.updatePassword);
@@ -27,13 +28,13 @@ export function NewPasswordScreen() {
   };
 
   return (
-    <main className="flex h-screen items-center justify-center bg-bg text-fg">
+    <AuthLayout>
       <form
         onSubmit={(event) => void submit(event)}
-        className="flex w-90 max-w-[90vw] flex-col gap-3 text-sm"
+        className="flex w-full max-w-85 flex-col gap-3.5 text-sm"
         noValidate
       >
-        <h1 className="text-xl font-semibold">{es.auth.newPasswordTitle}</h1>
+        <h2 className="text-[22px] font-semibold">{es.auth.newPasswordTitle}</h2>
         <AuthField
           label={es.auth.newPassword}
           type="password"
@@ -50,6 +51,6 @@ export function NewPasswordScreen() {
           {busy ? es.auth.working : es.auth.saveNewPassword}
         </Button>
       </form>
-    </main>
+    </AuthLayout>
   );
 }

@@ -14,6 +14,14 @@
   --method-put: #1f5fcc;
   --method-delete: #c62828;
   --method-patch: #7a3fc2;
+  --ok: #2e7d32;
+  --warn: #a6620a;
+  --field: #ffffff;
+  --sel: #dfe1e5;
+  --selsoft: #dce6fa;
+  --chip: #edeff2;
+  --pop: #ffffff;
+  --wash-opacity: 0.3;
 }
 
 :root[data-theme='dark'] {
@@ -30,6 +38,14 @@
   --method-put: #6aa3f7;
   --method-delete: #f07a72;
   --method-patch: #b490e8;
+  --ok: #5fb865;
+  --warn: #e0a84a;
+  --field: #1a1b1e;
+  --sel: #3a3d44;
+  --selsoft: #2e3a52;
+  --chip: #2f3238;
+  --pop: #2b2d30;
+  --wash-opacity: 0.22;
 }
 
 @theme inline {
@@ -41,6 +57,13 @@
   --color-fg-muted: var(--fg-muted);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-field: var(--field);
+  --color-sel: var(--sel);
+  --color-selsoft: var(--selsoft);
+  --color-chip: var(--chip);
+  --color-pop: var(--pop);
   --color-method-get: var(--method-get);
   --color-method-post: var(--method-post);
   --color-method-put: var(--method-put);

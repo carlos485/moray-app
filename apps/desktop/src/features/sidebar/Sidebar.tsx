@@ -5,6 +5,7 @@ import type { CollectionContent } from '../../state/collection-data-store';
 import { adjacentEndpointId, getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { SidebarWash } from '../../ui/watercolor/Details';
 import { ContextMenu, type ContextMenuItem } from '../../ui/ContextMenu';
 import { TextPromptDialog } from '../../ui/TextPromptDialog';
 import { UnsavedChangesDialog } from '../drafts/UnsavedChangesDialog';
@@ -152,7 +153,7 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
         ];
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-sidebar">
+    <aside className="relative flex w-64 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
       <OpenEndpoints
         rows={openRows}
         selectedId={collectionWorkspace.selectedEndpointId}
@@ -286,6 +287,7 @@ export function Sidebar({ collectionId, onOpenEnvironments, onOpenVariables }: S
           onCancel={() => setPending(null)}
         />
       )}
+      <SidebarWash />
     </aside>
   );
 }

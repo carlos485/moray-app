@@ -4,12 +4,19 @@ import { es } from '../../i18n/es';
 import { useAuth } from '../../state/auth-context';
 import { Button } from '../../ui/Button';
 import { AuthField } from './AuthField';
+import { AuthLayout } from './AuthLayout';
 import { submitAuthForm, type AuthMode, type Feedback } from './auth-actions';
 
 const TITLES: Record<AuthMode, string> = {
   'sign-in': es.auth.signInTitle,
   'sign-up': es.auth.signUpTitle,
   reset: es.auth.resetTitle,
+};
+
+const SUBTITLES: Record<AuthMode, string> = {
+  'sign-in': es.auth.signInSubtitle,
+  'sign-up': es.auth.signUpSubtitle,
+  reset: es.auth.resetSubtitle,
 };
 
 const SUBMIT_LABELS: Record<AuthMode, string> = {
@@ -45,10 +52,18 @@ function OAuthButtons({ onFeedback }: { onFeedback: (feedback: Feedback) => void
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <Button onClick={() => void start('google')}>{es.auth.withGoogle}</Button>
-      <Button onClick={() => void start('github')}>{es.auth.withGithub}</Button>
-      <p className="text-center text-fg-muted">{es.auth.or}</p>
+    <div className="flex flex-col gap-3.5">
+      <Button className="h-9 bg-pop font-medium" onClick={() => void start('google')}>
+        {es.auth.withGoogle}
+      </Button>
+      <Button className="h-9 bg-pop font-medium" onClick={() => void start('github')}>
+        {es.auth.withGithub}
+      </Button>
+      <p className="flex items-center gap-2.5 text-xs text-fg-muted">
+        <span className="h-px flex-1 bg-border" />
+        {es.auth.or}
+        <span className="h-px flex-1 bg-border" />
+      </p>
     </div>
   );
 }
@@ -63,20 +78,23 @@ function ModeLink({ label, onClick }: { label: string; onClick: () => void }) {
 
 function ModeLinks({ mode, onChange }: { mode: AuthMode; onChange: (mode: AuthMode) => void }) {
   return (
-    <div className="flex flex-col items-start gap-1">
+    <p className="mt-1 text-center text-fg-muted">
       {mode === 'sign-in' && (
         <>
-          <ModeLink label={es.auth.forgotPassword} onClick={() => onChange('reset')} />
+          {es.auth.noAccount}{' '}
           <ModeLink label={es.auth.goToSignUp} onClick={() => onChange('sign-up')} />
         </>
       )}
       {mode === 'sign-up' && (
-        <ModeLink label={es.auth.goToSignIn} onClick={() => onChange('sign-in')} />
+        <>
+          {es.auth.haveAccount}{' '}
+          <ModeLink label={es.auth.goToSignIn} onClick={() => onChange('sign-in')} />
+        </>
       )}
       {mode === 'reset' && (
         <ModeLink label={es.auth.backToSignIn} onClick={() => onChange('sign-in')} />
       )}
-    </div>
+    </p>
   );
 }
 
@@ -122,16 +140,16 @@ export function AuthScreen() {
   };
 
   return (
-    <main className="flex h-screen items-center justify-center bg-bg text-fg">
-      <div className="flex w-90 max-w-[90vw] flex-col gap-4 text-sm">
+    <AuthLayout>
+      <div className="flex w-full max-w-85 flex-col gap-3.5 text-sm">
         <header>
-          <h1 className="text-2xl font-semibold">{es.app.name}</h1>
-          <h2 className="mt-1 text-base">{TITLES[mode]}</h2>
+          <h2 className="text-[22px] font-semibold">{TITLES[mode]}</h2>
+          <p className="text-fg-muted">{SUBTITLES[mode]}</p>
         </header>
         {needsReauthentication && <p role="status">{es.auth.reauthenticate}</p>}
         <LinkErrorBanner />
         {mode !== 'reset' && <OAuthButtons onFeedback={setFeedback} />}
-        <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3.5" noValidate>
           <AuthField
             label={es.auth.email}
             type="email"
@@ -142,6 +160,11 @@ export function AuthScreen() {
           {mode !== 'reset' && (
             <AuthField
               label={es.auth.password}
+              labelAddon={
+                mode === 'sign-in' ? (
+                  <ModeLink label={es.auth.forgotPassword} onClick={() => changeMode('reset')} />
+                ) : undefined
+              }
               type="password"
               autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
               value={password}
@@ -149,12 +172,13 @@ export function AuthScreen() {
             />
           )}
           <FeedbackMessage feedback={feedback} />
-          <Button type="submit" variant="primary" disabled={busy}>
+          <Button type="submit" variant="primary" className="h-9 font-semibold" disabled={busy}>
             {busy ? es.auth.working : SUBMIT_LABELS[mode]}
           </Button>
         </form>
         <ModeLinks mode={mode} onChange={changeMode} />
+        <p className="mt-2.5 text-center text-xs text-fg-muted">{es.auth.offlineNote}</p>
       </div>
-    </main>
+    </AuthLayout>
   );
 }
