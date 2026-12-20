@@ -387,11 +387,20 @@ Reglas de `moray.env.set(nombre, valor)`:
 
 Los tests se muestran en el orden en que se declararon (no en el de finalización).
 
+Cómo se ejecutan (fase 6):
+
+- El **pre-script** corre antes de armar la petición, sobre las plantillas del endpoint (`{{variables}}` sin resolver). `moray.request` expone `url`, `method`, `headers` (objeto) y `body` (texto, solo JSON o texto); lo que cambie vale solo para ese envío y el endpoint guardado no se toca. Si el pre-script falla, la petición no se envía.
+- El **post-script** recibe la respuesta ya enmascarada (§5.6) con `headers` en minúsculas. Un fallo suyo se muestra en la consola y no invalida la respuesta.
+- Los scripts son el cuerpo de una función `async`: se puede usar `await` al nivel superior.
+- `moray.env.set` guarda el valor al terminar el script y el resto del envío ya usa el valor nuevo. La regla 3 (lector, override local) queda pendiente hasta la fase 4b.
+- Cada ejecución usa un Worker nuevo que se termina al acabar o a los 5 s.
+
 ### 8.3 Seguridad de los scripts
 
 Como las colecciones se comparten, un script puede venir de otra persona:
 
 - Los scripts se ejecutan en un **Web Worker** aislado, sin acceso a las APIs de Tauri, al sistema de archivos ni a la red (solo reciben `request`/`response`/variables y devuelven cambios, tests y logs).
+- Antes de ejecutar el código del usuario, el Worker elimina `fetch`, `XMLHttpRequest`, `WebSocket`, `WebTransport`, `EventSource`, `importScripts`, `Worker`, `SharedWorker`, `BroadcastChannel`, `indexedDB`, `caches` y `postMessage` (en el objeto global y en toda su cadena de prototipos). Defensa adicional pendiente: un `csp` en `tauri.conf.json` con `connect-src` restringido (hoy es `null`).
 - Timeout de 5 s por script.
 - La primera vez que se va a ejecutar un script de una colección **compartida por otra persona** (o cuando cambió desde la última aprobación), se pide confirmación: "Esta colección contiene scripts de *Ana*. ¿Confiar y ejecutarlos?". La aprobación se guarda por colección y hash del script.
 
