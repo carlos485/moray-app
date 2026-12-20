@@ -1,7 +1,17 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type {
+  ImportedCollection,
+  ImportedEndpoint,
+  ImportedEnvironment,
+} from '../core/importers/types';
 import { HttpMethod, type Auth } from '../core/model';
 import type { CustomVariable } from '../core/variables/types';
 import type { SqlDatabase } from '../data/local/database';
+import {
+  writeImportedCollection,
+  writeImportedEndpoint,
+  writeImportedEnvironment,
+} from '../data/local/import-writer';
 import {
   createCollection,
   listCollections,
@@ -88,6 +98,10 @@ export interface CollectionDataStore {
   moveEnvironment: (environment: EnvironmentRecord, direction: -1 | 1) => Promise<void>;
   deleteEnvironment: (environment: EnvironmentRecord) => Promise<void>;
   /** Creates the variable, or updates it when it already exists. */
+  /** Each import returns the id of what it created (SPEC §13). */
+  importCollection: (imported: ImportedCollection) => Promise<string>;
+  importEnvironment: (collectionId: string, imported: ImportedEnvironment) => Promise<string>;
+  importEndpoint: (collectionId: string, imported: ImportedEndpoint) => Promise<string>;
   saveVariable: (variable: VariableRecord) => Promise<void>;
   deleteVariable: (variable: VariableRecord) => Promise<void>;
   saveCollectionAuth: (collectionId: string, auth: Auth) => Promise<void>;
@@ -275,6 +289,35 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
           }
         }
         await loadContent(environment.collectionId);
+      },
+      importCollection: async (imported) => {
+        const id = await writeImportedCollection(database, imported);
+        await get().loadCollections();
+        await loadContent(id);
+        return id;
+      },
+      importEnvironment: async (collectionId, imported) => {
+        const { environments } = get().contents[collectionId] ?? (await loadContent(collectionId));
+        const id = await writeImportedEnvironment(
+          database,
+          collectionId,
+          imported,
+          environments.length,
+        );
+        await loadContent(collectionId);
+        return id;
+      },
+      importEndpoint: async (collectionId, imported) => {
+        const { endpoints } = get().contents[collectionId] ?? (await loadContent(collectionId));
+        const id = await writeImportedEndpoint(
+          database,
+          collectionId,
+          null,
+          imported,
+          endpoints.length,
+        );
+        await loadContent(collectionId);
+        return id;
       },
       saveVariable: async (variable) => {
         const { variables } =
