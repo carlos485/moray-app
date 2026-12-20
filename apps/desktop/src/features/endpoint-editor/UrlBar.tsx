@@ -19,7 +19,7 @@ function BaseUrlChip({ context, url }: { context: EditorContext; url: string }) 
   return (
     <span
       title={es.editor.baseUrl(context.resolvedBaseUrl)}
-      className={`flex shrink-0 items-center gap-2 rounded bg-bar px-2 font-mono text-xs ${bypassed ? 'opacity-50' : ''}`}
+      className={`flex shrink-0 items-center gap-2 rounded bg-bar px-2 text-xs ${bypassed ? 'opacity-50' : ''}`}
     >
       <span className={bypassed ? 'line-through' : ''}>{context.baseUrl}</span>
       {bypassed && <span className="font-sans not-italic">{es.editor.baseUrlUnused}</span>}
@@ -59,7 +59,7 @@ export function UrlBar({
         </select>
         <BaseUrlChip context={context} url={endpoint.url} />
         <CodeInput
-          className="flex-1"
+          className="flex-1 [--code-font:var(--font-sans)]"
           ariaLabel={es.editor.url}
           placeholder={
             context.baseUrl === null ? es.editor.urlPlaceholder : es.editor.pathPlaceholder

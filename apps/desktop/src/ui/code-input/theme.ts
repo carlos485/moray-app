@@ -9,7 +9,7 @@ const editorTheme = EditorView.theme({
   '&': {
     color: 'var(--fg)',
     backgroundColor: 'transparent',
-    fontFamily: 'var(--font-mono)',
+    fontFamily: 'var(--code-font, var(--font-mono))',
     fontSize: FONT_SIZE,
   },
   '&.cm-focused': { outline: 'none' },
