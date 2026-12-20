@@ -52,7 +52,7 @@ export function UrlBar({
           onChange={(event) => onChange({ ...endpoint, method: event.target.value as HttpMethod })}
         >
           {METHODS.map((method) => (
-            <option key={method} value={method}>
+            <option key={method} value={method} className={methodTextClass(method)}>
               {method}
             </option>
           ))}

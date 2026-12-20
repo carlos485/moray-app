@@ -60,6 +60,9 @@ function buildExtensions(
   ];
 }
 
+/** A single line is centered when its box is taller than the text, e.g. beside a button. */
+const CENTERED_LINE_CLASS = 'flex items-center [&>.cm-editor]:min-w-0 [&>.cm-editor]:flex-1';
+
 export function CodeInput({
   value,
   onChange,
@@ -114,7 +117,7 @@ export function CodeInput({
   return (
     <div
       ref={host}
-      className={`min-w-0 rounded border border-border-strong bg-field focus-within:border-accent ${className}`}
+      className={`min-w-0 rounded border border-border-strong bg-field focus-within:border-accent ${multiline ? '' : CENTERED_LINE_CLASS} ${className}`}
     />
   );
 }
