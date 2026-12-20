@@ -352,7 +352,10 @@ Reglas de **edición**:
 ### 8.1 Envío
 
 - Por un **comando Rust propio** (`http_send`, con `reqwest`), no por `tauri-plugin-http`: así los valores protegidos se sustituyen en Rust y nunca pasan por el webview.
-- Flujo: la interfaz arma la petición con variables normales ya resueltas y deja cada variable protegida como marcador opaco (`⟦protected:<variable_id>⟧`). Rust descifra, sustituye, envía, enmascara la respuesta (§5.6) y devuelve a la interfaz la petición enviada y la respuesta ya enmascaradas.
+- Flujo: la interfaz arma la petición con variables normales ya resueltas y deja cada variable protegida como marcador opaco (`⟦protected:<variable_id>⟧`) y adjunta el valor cifrado (texto cifrado y nonce, que no son secretos) de las variables que usa. Rust descifra, sustituye, envía y devuelve la respuesta con el valor enmascarado (§5.6): cuerpo, headers y mensajes de error, también en las grafías JSON y URL-encoded.
+- Marcadores adicionales: `⟦protected:<id>#url⟧` en partes `x-www-form-urlencoded` (Rust codifica el valor al sustituir) y `⟦base64:<plantilla>⟧` para credenciales Basic que contienen marcadores (Rust sustituye y recién entonces codifica en base64).
+- La petición «Enviada» que muestra la interfaz se enmascara en la propia interfaz a partir de la plantilla con marcadores (`core/vault/markers.ts`), no la devuelve Rust: la interfaz ya tiene la petición y nunca tuvo el valor.
+- El valor sustituido solo existe en Rust y se borra de memoria (`zeroize`) al terminar el envío.
 - Cancelación por id de petición (`http_cancel`), timeout total, seguimiento de redirecciones configurable y opción de ignorar certificados.
 - **No enviar `Origin`** salvo que el usuario lo defina (filtros CORS de servidores como Spring Security responden 403 a `Origin: tauri://localhost`). Con `reqwest` no se añade por defecto.
 - Timeout total configurable, cancelación con botón y aviso específico de cada caso.
