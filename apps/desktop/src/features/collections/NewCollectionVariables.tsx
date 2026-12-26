@@ -1,8 +1,5 @@
-import {
-  VariableKind,
-  createVariableDraft,
-  type VariableDraft,
-} from '../../core/collections/new-collection';
+import { createVariableDraft, type VariableDraft } from '../../core/collections/new-collection';
+import { VariableKind } from '../../core/variables/kind';
 import { newId } from '../../data/local/sql';
 import { es } from '../../i18n/es';
 import { Button } from '../../ui/Button';

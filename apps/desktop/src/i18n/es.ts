@@ -565,6 +565,34 @@ export const es = {
     reveal: 'Mostrar',
     hide: 'Ocultar',
     masked: '••••••••',
+    nameHint: 'Letras, números, _ . -; empieza con letra o _.',
+    definedIn: 'Dónde se define',
+    levelCards: {
+      collection: { title: 'Colección', description: 'Con cualquier ambiente.' },
+      environment: {
+        title: 'Ambiente',
+        description: 'Solo cuando el ambiente elegido está activo.',
+      },
+      personal: {
+        title: 'Personalizada',
+        description: 'Solo tú, en las colecciones o ambientes que elijas.',
+      },
+    },
+    environment: 'Ambiente',
+    activeOption: (name: string) => `${name} (activo)`,
+    type: 'Tipo',
+    kindCards: {
+      normal: { title: 'Normal', description: 'Visible en pantalla y en cURL.' },
+      secret: { title: 'Secreta', description: 'Oculto en pantalla y en cURL.' },
+      protected: {
+        title: 'Protegida',
+        description: 'Cifrada; para verla pide Windows Hello o tu clave maestra.',
+      },
+    },
+    protectedNote:
+      'Se cifrará con tu clave maestra antes de sincronizarse. Los scripts no pueden leerla.',
+    activeLabel: 'Activa',
+    create: 'Crear variable',
     nameInvalid:
       'El nombre debe empezar con una letra o «_» y usar solo letras, números, «.», «-» y «_».',
     nameDuplicate: 'Ya existe una variable con ese nombre en este alcance.',

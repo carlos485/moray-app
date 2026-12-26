@@ -1,5 +1,6 @@
 import type { ImportedCollection, ImportedVariable } from '../importers/types';
 import { isValidVariableName } from '../variables/collisions';
+import { VariableKind } from '../variables/kind';
 import type { SealedValue } from '../vault/types';
 import { DEFAULT_COLLECTION_COLOR, type CollectionColor } from './collection-color';
 
@@ -9,13 +10,6 @@ export interface EnvironmentDraft {
   /** Only the environments that are checked are created. */
   enabled: boolean;
   baseUrl: string;
-}
-
-/** How much protection a starting variable gets (SPEC §5.5 and §5.6). */
-export enum VariableKind {
-  Normal = 'normal',
-  Secret = 'secret',
-  Protected = 'protected',
 }
 
 export interface VariableDraft {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { VariableKind } from '../variables/kind';
 import { CollectionColor } from './collection-color';
 import {
   createEnvironmentDraft,
@@ -6,7 +7,6 @@ import {
   protectedValuesToSeal,
   toImportedCollection,
   validateNewCollection,
-  VariableKind,
   type NewCollectionDraft,
 } from './new-collection';
 

@@ -1,139 +1,159 @@
-import { useState, type FormEvent } from 'react';
-import type { CollectionRecord, VariableRecord } from '../../data/local/records';
-import { newId } from '../../data/local/sql';
+import { useId, type FormEvent } from 'react';
+import { VariableKind } from '../../core/variables/kind';
 import { es } from '../../i18n/es';
-import type { CollectionContent } from '../../state/collection-data-store';
-import { useCollectionData, useStores } from '../../state/stores-context';
+import { useWorkspace } from '../../state/stores-context';
+import { getActiveEnvironmentId } from '../../state/workspace-logic';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { describeVaultError } from '../vault/vault-error-message';
+import { LockIcon } from '../../ui/LockIcon';
+import { RadioCards, type RadioCard } from '../../ui/RadioCards';
+import { TargetPicker } from '../custom-variables/TargetPicker';
 import { ProtectedValueInput } from '../vault/ProtectedValueInput';
-import { SecurityFlags } from '../vault/SecurityFlags';
-import { useVariableValue } from '../vault/use-variable-value';
-import {
-  buildCollectionScope,
-  checkVariable,
-  describeWarning,
-  type NameError,
-} from './variable-validation';
+import { useVariableForm, type VariableFormOptions, type VariableLevel } from './use-variable-form';
 
-const NAME_ERROR_MESSAGES: Record<NameError, string> = {
-  invalid: es.variables.nameInvalid,
-  duplicate: es.variables.nameDuplicate,
-};
+const DIALOG_WIDTH_REM = 45;
+const INPUT_CLASS =
+  'rounded-md border border-border-strong bg-field px-2.5 py-1.75 font-mono text-[12.5px] text-fg focus:border-accent focus:outline-none';
 
-interface VariableDialogProps {
-  collection: CollectionRecord;
-  content: CollectionContent;
-  /** Where a new variable is created: `null` for the collection, otherwise an environment id. */
-  environmentId: string | null;
-  existing?: VariableRecord;
-  onClose: () => void;
+const KIND_CARDS: readonly RadioCard<VariableKind>[] = [
+  { value: VariableKind.Normal, ...es.variables.kindCards.normal },
+  { value: VariableKind.Secret, ...es.variables.kindCards.secret },
+  { value: VariableKind.Protected, ...es.variables.kindCards.protected, icon: <LockIcon /> },
+];
+
+function levelCards(hasEnvironments: boolean): RadioCard<VariableLevel>[] {
+  const levels: VariableLevel[] = hasEnvironments
+    ? ['collection', 'environment', 'personal']
+    : ['collection', 'personal'];
+  return levels.map((value) => ({ value, ...es.variables.levelCards[value] }));
 }
 
-export function VariableDialog({
-  collection,
-  content,
-  environmentId,
-  existing,
-  onClose,
-}: VariableDialogProps) {
-  const { data } = useStores();
-  const customVariables = useCollectionData((state) => state.customVariables);
-  const [id] = useState(() => existing?.id ?? newId());
-  const [key, setKey] = useState(existing?.key ?? '');
-  const environmentName = content.environments.find(
-    (candidate) => candidate.id === environmentId,
-  )?.name;
-  const valueEditor = useVariableValue(id, existing, {
-    name: existing?.key ?? '',
-    location: environmentName ? `${collection.name} / ${environmentName}` : collection.name,
-  });
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [enabled, setEnabled] = useState(existing?.enabled ?? true);
+type VariableDialogProps = VariableFormOptions & { onClose: () => void };
 
-  const trimmedKey = key.trim();
-  const { nameError, warnings } = checkVariable({
-    id,
-    key: trimmedKey,
-    environmentId,
-    scope: buildCollectionScope(collection, content),
-    customVariables,
-  });
-  const canSave = trimmedKey !== '' && nameError === null;
+export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
+  const { collection, content, existing } = options;
+  const form = useVariableForm(options);
+  const activeEnvironmentId = useWorkspace((state) =>
+    getActiveEnvironmentId(state.workspace, collection.id),
+  );
+  const hintId = useId();
+  const copy = es.variables;
 
-  const save = async (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canSave) return;
-    try {
-      const stored = await valueEditor.build();
-      await data.getState().saveVariable({
-        id,
-        collectionId: collection.id,
-        environmentId,
-        key: trimmedKey,
-        ...stored,
-        enabled,
-      });
-      onClose();
-    } catch (error) {
-      setSaveError(describeVaultError(error));
-    }
+    if (await form.save()) onClose();
   };
 
   return (
-    <Dialog title={existing ? es.variables.editTitle : es.variables.newTitle} onClose={onClose}>
-      <form onSubmit={(event) => void save(event)} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          {es.variables.key}
-          <input
-            autoFocus
-            value={key}
-            aria-invalid={nameError !== null}
-            className="rounded border border-border-strong bg-field px-2 py-1 font-mono"
-            onChange={(event) => setKey(event.target.value)}
+    <Dialog
+      flush
+      widthRem={DIALOG_WIDTH_REM}
+      title={existing ? copy.editTitle : copy.newTitle}
+      onClose={onClose}
+    >
+      <form noValidate onSubmit={(event) => void submit(event)}>
+        <div className="flex max-h-[62vh] flex-col gap-3.25 overflow-y-auto p-4">
+          <div className="grid grid-cols-2 items-start gap-3">
+            <div className="flex flex-col gap-1.25 text-fg-muted">
+              <span aria-hidden="true">{copy.key}</span>
+              <input
+                autoFocus
+                value={form.key}
+                aria-label={copy.key}
+                aria-describedby={hintId}
+                aria-invalid={form.problem !== null}
+                spellCheck={false}
+                className={INPUT_CLASS}
+                onChange={(event) => form.setKey(event.target.value)}
+              />
+              <span id={hintId} className="text-[11.5px]">
+                {copy.nameHint}
+              </span>
+            </div>
+            <ProtectedValueInput
+              controller={form.valueEditor.controller}
+              label={copy.value}
+              masked={form.kind !== VariableKind.Normal}
+            />
+          </div>
+          {!existing && (
+            <RadioCards
+              label={copy.definedIn}
+              options={levelCards(content.environments.length > 0)}
+              value={form.level}
+              onChange={form.setLevel}
+            />
+          )}
+          {!existing && form.level === 'environment' && (
+            <label className="flex items-center gap-2.5 text-fg-muted">
+              {copy.environment}
+              <select
+                value={form.chosenEnvironment ?? ''}
+                className="rounded-md border border-border-strong bg-field px-2.25 py-1.25 text-fg"
+                onChange={(event) => form.setChosenEnvironment(event.target.value)}
+              >
+                {content.environments.map((environment) => (
+                  <option key={environment.id} value={environment.id}>
+                    {environment.id === activeEnvironmentId
+                      ? copy.activeOption(environment.name)
+                      : environment.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!existing && form.level === 'personal' && (
+            <TargetPicker
+              targets={form.targets}
+              collections={form.targetCollections}
+              onChange={form.setTargets}
+            />
+          )}
+          <RadioCards
+            label={copy.type}
+            options={KIND_CARDS}
+            value={form.kind}
+            onChange={(kind) => void form.setKind(kind)}
           />
-        </label>
-        {nameError && (
-          <p role="alert" className="text-xs text-method-delete">
-            {NAME_ERROR_MESSAGES[nameError]}
-          </p>
-        )}
-        <ProtectedValueInput
-          controller={valueEditor.controller}
-          label={es.variables.value}
-          masked={valueEditor.isSecret || valueEditor.isProtected}
-        />
-        <div className="flex flex-wrap gap-4">
-          <SecurityFlags editor={valueEditor} />
-          <label className="flex items-center gap-2">
+          {form.problem && (
+            <p role="alert" className="text-xs text-method-delete">
+              {form.problem}
+            </p>
+          )}
+          {form.notes.length > 0 && (
+            <div role="status" className="rounded-md border border-warn bg-warn/10 px-2.5 py-2">
+              {form.notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
+          )}
+          {form.kind === VariableKind.Protected && (
+            <p className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2">
+              <span className="pt-0.5 text-accent">
+                <LockIcon />
+              </span>
+              {copy.protectedNote}
+            </p>
+          )}
+          {form.saveError && (
+            <p role="alert" className="text-xs text-method-delete">
+              {form.saveError}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 border-t border-border px-4 py-3">
+          <label className="mr-auto flex items-center gap-1.5">
             <input
               type="checkbox"
-              checked={enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
+              className="accent-accent"
+              checked={form.enabled}
+              onChange={(event) => form.setEnabled(event.target.checked)}
             />
-            {es.variables.enabled}
+            {copy.activeLabel}
           </label>
-        </div>
-        {saveError && (
-          <p role="alert" className="text-xs text-method-delete">
-            {saveError}
-          </p>
-        )}
-        {warnings.length > 0 && (
-          <div role="status" className="rounded border border-border bg-bg p-2 text-xs">
-            <p className="mb-1 font-semibold">{es.variables.warningsTitle}</p>
-            <ul className="list-disc pl-4">
-              {warnings.map((warning) => (
-                <li key={warning.kind}>{describeWarning(warning, trimmedKey)}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{es.common.cancel}</Button>
-          <Button type="submit" variant="primary" disabled={!canSave}>
-            {warnings.length > 0 ? es.variables.saveAnyway : es.common.save}
+          <Button type="submit" variant="primary" disabled={!form.canSave}>
+            {existing ? es.common.save : copy.create}
           </Button>
         </div>
       </form>

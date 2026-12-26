@@ -23,7 +23,8 @@ export interface VariableValueEditor {
   setIsSecret: (isSecret: boolean) => void;
   isProtected: boolean;
   /** Unprotecting an existing value needs it unlocked first, so this may ask for the key. */
-  changeProtected: (protectedNow: boolean) => Promise<void>;
+  /** Resolves `false` when the user did not unlock, so nothing changed. */
+  changeProtected: (protectedNow: boolean) => Promise<boolean>;
   /** The columns to save: a protected value is encrypted and never kept as text. */
   build: () => Promise<StoredVariableValue>;
 }
@@ -39,10 +40,11 @@ export function useVariableValue(
   const [isProtected, setIsProtected] = useState(existing?.isProtected ?? false);
 
   const changeProtected = async (protectedNow: boolean) => {
-    if (!protectedNow && !(await controller.unlock())) return;
+    if (!protectedNow && !(await controller.unlock())) return false;
     setIsProtected(protectedNow);
     // Every protected variable is also secret.
     if (protectedNow) setIsSecret(true);
+    return true;
   };
 
   const build = async (): Promise<StoredVariableValue> => {

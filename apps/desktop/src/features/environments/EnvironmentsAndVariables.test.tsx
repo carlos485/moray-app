@@ -184,7 +184,7 @@ describe('variables panel', () => {
     });
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(es.variables.nameInvalid);
-    expect(within(dialog).getByRole('button', { name: es.common.save })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: es.variables.create })).toBeDisabled();
   });
 
   it('should_save_the_variable_when_the_form_is_valid', async () => {
@@ -197,7 +197,7 @@ describe('variables panel', () => {
     fireEvent.change(within(dialog).getByLabelText(es.variables.value), {
       target: { value: 'https://qa' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
+    fireEvent.click(within(dialog).getByRole('button', { name: es.variables.create }));
 
     await waitFor(() =>
       expect(
@@ -228,7 +228,7 @@ describe('variables panel', () => {
     expect(within(dialog).getByRole('status')).toHaveTextContent(
       es.variables.warnings.overriddenByEnvironments(['qa']),
     );
-    expect(within(dialog).getByRole('button', { name: es.variables.saveAnyway })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: es.variables.create })).toBeEnabled();
   });
 
   it('should_mask_secret_values_until_they_are_revealed', async () => {

@@ -48,3 +48,28 @@ describe('editing a protected variable', () => {
     expect(stores.data.getState().customVariables[0].isProtected).toBe(true);
   });
 });
+
+describe('new variable form', () => {
+  it('should_create_a_personal_variable_for_the_collection_when_that_level_is_chosen', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
+    fireEvent.click(await screen.findByRole('button', { name: es.variables.add }));
+    const dialog = await screen.findByRole('dialog', { name: es.variables.newTitle });
+
+    fireEvent.change(within(dialog).getByLabelText(es.variables.key), {
+      target: { value: 'tenantId' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: es.variables.levelCards.personal.title }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: es.variables.kindCards.secret.title }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: es.variables.create }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    expect(stores.data.getState().customVariables).toMatchObject([
+      { key: 'tenantId', isSecret: true, targets: [{ kind: 'collection', collectionId }] },
+    ]);
+  });
+});

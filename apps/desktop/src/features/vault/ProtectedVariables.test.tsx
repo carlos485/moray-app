@@ -31,7 +31,7 @@ describe('protected variables', () => {
     typeInto(dialog, es.variables.key, 'api_key');
     typeInto(dialog, es.variables.value, SECRET);
     fireEvent.click(within(dialog).getByLabelText(es.variables.protected));
-    fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
+    fireEvent.click(within(dialog).getByRole('button', { name: es.variables.create }));
 
     const setup = await screen.findByRole('dialog', { name: es.vault.wizard.title });
     expect(within(setup).getByText(es.vault.wizard.step(1))).toBeInTheDocument();
