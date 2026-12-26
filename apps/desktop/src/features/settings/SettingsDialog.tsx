@@ -7,13 +7,13 @@ import { AboutSettings } from './AboutSettings';
 import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { EditorSettings } from './EditorSettings';
-import { SETTINGS_PAGES, type SettingsPage } from './pages';
+import { SETTINGS_PAGES, type SettingsPage, type SettingsPageProps } from './pages';
 import { SyncSettings } from './SyncSettings';
 import { VaultSettings } from './VaultSettings';
 
 const DIALOG_WIDTH_REM = 62;
 
-const PAGES: Record<SettingsPage, ComponentType> = {
+const PAGES: Record<SettingsPage, ComponentType<SettingsPageProps>> = {
   account: AccountSettings,
   appearance: AppearanceSettings,
   editor: EditorSettings,
@@ -22,12 +22,16 @@ const PAGES: Record<SettingsPage, ComponentType> = {
   about: AboutSettings,
 };
 
-interface SettingsDialogProps {
+interface SettingsDialogProps extends SettingsPageProps {
   onClose: () => void;
   initialPage?: SettingsPage;
 }
 
-export function SettingsDialog({ onClose, initialPage = 'appearance' }: SettingsDialogProps) {
+export function SettingsDialog({
+  onClose,
+  onGoToVariable,
+  initialPage = 'appearance',
+}: SettingsDialogProps) {
   const { settings: store } = useStores();
   const [page, setPage] = useState(initialPage);
   const Page = PAGES[page];
@@ -69,7 +73,7 @@ export function SettingsDialog({ onClose, initialPage = 'appearance' }: Settings
           ))}
         </nav>
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
-          <Page />
+          <Page onGoToVariable={onGoToVariable} />
         </div>
       </div>
     </Dialog>

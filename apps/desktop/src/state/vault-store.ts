@@ -19,6 +19,9 @@ import { es } from '../i18n/es';
 const RECORD_KEY = 'vault_record';
 const SESSION_MINUTES_KEY = 'vault_session_minutes';
 const LOCK_WITH_SYSTEM_KEY = 'vault_lock_with_system';
+const VERIFY_ON_COPY_KEY = 'vault_verify_on_copy';
+/** Local only: when each protected value last went out in a request. */
+const LAST_USED_KEY = 'vault_last_used';
 
 /** `device`: the vault key must be on this computer (enough to send). `session`: also unlocked. */
 export type AccessLevel = 'device' | 'session';
@@ -51,6 +54,10 @@ export interface VaultStore {
   statusAt: number;
   sessionMinutes: number;
   lockWithSystem: boolean;
+  /** Ask for Windows Hello or the master key again before copying values out. */
+  verifyOnCopy: boolean;
+  /** ISO date of the last send that used each variable, by id. */
+  lastUsed: Record<string, string>;
   prompt: VaultPrompt | null;
   /** Shown once after creating the vault, then forgotten. */
   recoveryCode: string | null;
@@ -78,6 +85,8 @@ export interface VaultStore {
   setBiometric: (enabled: boolean) => Promise<void>;
   setSessionMinutes: (minutes: number) => Promise<void>;
   setLockWithSystem: (enabled: boolean) => Promise<void>;
+  setVerifyOnCopy: (enabled: boolean) => Promise<void>;
+  recordUse: (variableIds: string[]) => Promise<void>;
   lock: () => Promise<void>;
   /** Erases the protected values and the vault; the variable definitions stay. */
   resetVault: () => Promise<void>;
@@ -138,6 +147,21 @@ function stamped(record: VaultRecord, fields: readonly DateField[]): VaultRecord
 
 function reached(level: AccessLevel, status: VaultStatus): boolean {
   return level === 'device' ? status.deviceOpen : status.unlocked;
+}
+
+/** The settings of this computer, applied to the vault before anything uses it. */
+async function loadPreferences(database: SqlDatabase, client: VaultClient) {
+  const minutes = await getUiState<number>(database, SESSION_MINUTES_KEY);
+  const sessionMinutes = clampMinutes(minutes ?? DEFAULT_SESSION_MINUTES);
+  const lockWithSystem = (await getUiState<boolean>(database, LOCK_WITH_SYSTEM_KEY)) ?? true;
+  await client.setSessionMinutes(sessionMinutes);
+  await client.setLockWithSystem(lockWithSystem);
+  return {
+    sessionMinutes,
+    lockWithSystem,
+    verifyOnCopy: (await getUiState<boolean>(database, VERIFY_ON_COPY_KEY)) ?? false,
+    lastUsed: (await getUiState<Record<string, string>>(database, LAST_USED_KEY)) ?? {},
+  };
 }
 
 export function createVaultStore(dependencies: VaultStoreDependencies): VaultStoreApi {
@@ -219,6 +243,8 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
       statusAt: Date.now(),
       sessionMinutes: DEFAULT_SESSION_MINUTES,
       lockWithSystem: true,
+      verifyOnCopy: false,
+      lastUsed: {},
       prompt: null,
       recoveryCode: null,
       recoveryCodeIsNew: false,
@@ -229,13 +255,7 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
       },
       initialize: () =>
         (initialization ??= (async () => {
-          const minutes = await getUiState<number>(database, SESSION_MINUTES_KEY);
-          const sessionMinutes = clampMinutes(minutes ?? DEFAULT_SESSION_MINUTES);
-          await client.setSessionMinutes(sessionMinutes);
-          const lockWithSystem =
-            (await getUiState<boolean>(database, LOCK_WITH_SYSTEM_KEY)) ?? true;
-          await client.setLockWithSystem(lockWithSystem);
-          set({ sessionMinutes, lockWithSystem });
+          set(await loadPreferences(database, client));
           await refresh();
         })()),
       refresh,
@@ -323,6 +343,17 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         await setUiState(database, LOCK_WITH_SYSTEM_KEY, enabled);
         set({ lockWithSystem: enabled });
       },
+      setVerifyOnCopy: async (enabled) => {
+        await setUiState(database, VERIFY_ON_COPY_KEY, enabled);
+        set({ verifyOnCopy: enabled });
+      },
+      recordUse: async (variableIds) => {
+        const now = new Date().toISOString();
+        const used = Object.fromEntries(variableIds.map((id) => [id, now]));
+        const lastUsed = { ...get().lastUsed, ...used };
+        set({ lastUsed });
+        await setUiState(database, LAST_USED_KEY, lastUsed);
+      },
       lock: async () => {
         await client.lock();
         await refresh();
@@ -332,10 +363,13 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         await client.forgetDevice(userId);
         await clearProtectedValues(database);
         await database.transaction([
-          { query: 'DELETE FROM ui_state WHERE key = ?', values: [RECORD_KEY] },
+          {
+            query: 'DELETE FROM ui_state WHERE key IN (?, ?)',
+            values: [RECORD_KEY, LAST_USED_KEY],
+          },
         ]);
         record = null;
-        set({ details: null });
+        set({ details: null, lastUsed: {} });
         await refresh();
       },
       encrypt: (variableId, plaintext) => client.encrypt(userId, variableId, plaintext),

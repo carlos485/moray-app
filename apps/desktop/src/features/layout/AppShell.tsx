@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { es } from '../../i18n/es';
 import type { EndpointRecord } from '../../data/local/records';
+import type { ProtectedVariable } from '../../data/local/repositories/protected-variables';
 import type { CollectionContent } from '../../state/collection-data-store';
 import {
   getActiveEnvironmentId,
@@ -150,7 +151,9 @@ function CollectionPanel({
   collectionId,
   onClose,
   onOpenPersonal,
+  environmentId,
 }: {
+  environmentId?: string;
   panel: Panel;
   collectionId: string;
   onClose: () => void;
@@ -159,7 +162,12 @@ function CollectionPanel({
   const content = useCollectionData((state) => state.contents[collectionId]);
   if (!content) return null;
   return panel === 'environments' ? (
-    <EnvironmentsPanel collectionId={collectionId} content={content} onClose={onClose} />
+    <EnvironmentsPanel
+      collectionId={collectionId}
+      content={content}
+      onClose={onClose}
+      initialEnvironmentId={environmentId}
+    />
   ) : (
     <VariablesPanel
       collectionId={collectionId}
@@ -181,6 +189,19 @@ export function AppShell() {
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   const openSettings = () => setSettingsPage('appearance');
   const newTab = useNewTab();
+  const [focusedEnvironmentId, setFocusedEnvironmentId] = useState<string>();
+  const closePanel = () => {
+    setPanel(null);
+    setFocusedEnvironmentId(undefined);
+  };
+  const goToVariable = async ({ collectionId, environmentId }: ProtectedVariable) => {
+    setSettingsPage(null);
+    if (!collectionId) return setCustomVariablesOpen(true);
+    newTab.leave();
+    await workspace.getState().openCollection(collectionId);
+    setFocusedEnvironmentId(environmentId ?? undefined);
+    setPanel(environmentId ? 'environments' : 'variables');
+  };
   useShortcuts({
     settings: openSettings,
     environments: () => activeId && !newTab.isActive && setPanel('environments'),
@@ -238,9 +259,10 @@ export function AppShell() {
         <CollectionPanel
           panel={panel}
           collectionId={activeId}
-          onClose={() => setPanel(null)}
+          environmentId={focusedEnvironmentId}
+          onClose={closePanel}
           onOpenPersonal={() => {
-            setPanel(null);
+            closePanel();
             setCustomVariablesOpen(true);
           }}
         />
@@ -255,7 +277,11 @@ export function AppShell() {
         <ImportDialog initialSource={importSource} onClose={() => setImportSource(null)} />
       )}
       {settingsPage && (
-        <SettingsDialog initialPage={settingsPage} onClose={() => setSettingsPage(null)} />
+        <SettingsDialog
+          initialPage={settingsPage}
+          onClose={() => setSettingsPage(null)}
+          onGoToVariable={(variable) => void goToVariable(variable)}
+        />
       )}
       {/* Last, so it stacks above the panels that can open it. */}
       <VaultPrompts onOpenSettings={() => setSettingsPage('vault')} />

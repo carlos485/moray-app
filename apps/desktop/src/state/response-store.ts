@@ -152,6 +152,10 @@ export function createResponseStore(
         userId: vault.getState().userId,
         values: collectSealedValues(ids, variables),
       };
+      vault
+        .getState()
+        .recordUse(ids)
+        .catch((error: unknown) => console.error('Could not record the variable use', error));
       return http.send(requestId, request, sendOptions(), payload);
     };
 

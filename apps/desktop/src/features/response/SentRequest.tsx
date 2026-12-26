@@ -58,6 +58,8 @@ export function SentRequest({ request, template = null, sealedValues = [] }: Sen
     if (!vault || !template) return;
     setFailure(null);
     try {
+      // Locking first makes the unlock dialog ask again, even within a session.
+      if (vault.getState().verifyOnCopy) await vault.getState().lock();
       if (!(await vault.getState().requestAccess('session'))) return setCopyStatus('locked');
       const values = new Map<string, string>();
       for (const entry of sealedValues) {

@@ -141,8 +141,8 @@ El sidebar pertenece a la pestaña activa. Tiene tres secciones:
 - **Inicio de sesión / registro / recuperar contraseña** (§9.2).
 - **Variables personalizadas**: gestor global desde el menú de usuario (§5.4).
 - **Compartir colección**: desde el menú de la pestaña o de la pestaña nueva (§10).
-- **Ajustes**: tema claro/oscuro, color de acento, tamaño de letra, disposición, timeout, ignorar SSL, autoguardado (desactivado por defecto), atajos.
-- **Bóveda:** asistente para crear la clave maestra y mostrar el código de recuperación; diálogo de desbloqueo (biometría o clave maestra); cambio de clave y restablecimiento en Ajustes → Seguridad.
+- **Ajustes** (ventana con menú lateral: Cuenta, Apariencia, Editor y atajos, Bóveda, Sincronización, Acerca de): tema claro/oscuro, color de acento, tamaño de letra, disposición, timeout, ignorar SSL, autoguardado (desactivado por defecto), atajos.
+- **Bóveda:** asistente para crear la clave maestra y mostrar el código de recuperación; diálogo de desbloqueo (biometría o clave maestra); en un equipo nuevo, diálogo para abrir la bóveda. En Ajustes → Bóveda: estado y bloqueo, opciones de desbloqueo (incluido pedir verificación para copiar con valores), cambio de clave maestra, nuevo código de recuperación, recuperación, lista de variables protegidas con su último uso (solo de este equipo, no se sincroniza) e «Ir a la variable», y restablecimiento (se confirma escribiendo `RESTABLECER`).
 - **Estado de sincronización** (ícono ⟳): sincronizado / sincronizando / sin conexión / N cambios pendientes / conflicto. Clic abre el detalle.
 
 ### 3.8 Atajos de teclado

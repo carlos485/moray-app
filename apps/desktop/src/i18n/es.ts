@@ -965,14 +965,71 @@ export const es = {
       unlocked: (time: string) => `Desbloqueadas · ${time} · Bloquear ahora`,
       notOpen: 'Bloqueadas en este equipo · Ingresar clave maestra',
     },
-    menu: {
+    page: {
       title: 'Bóveda de variables protegidas',
+      encrypted: 'Cifrada de extremo a extremo: Moray nunca ve tus valores ni tu clave maestra.',
+      activeSince: (date: string) => `Activa desde el ${date}`,
+      loading: 'Leyendo la bóveda…',
+      none: 'Aún no has activado las variables protegidas.',
+      activate: 'Activar variables protegidas',
+      notOpen: 'Esta bóveda todavía no se abrió en este equipo.',
+      enterKey: 'Ingresar clave maestra',
+      unlocked: 'Desbloqueada',
+      locksIn: (time: string) => `se bloquea en ${time}`,
+      locked: 'Bloqueada',
       lockNow: 'Bloquear ahora',
       unlock: 'Desbloquear',
-      sessionMinutes: 'Duración de la sesión de desbloqueo (minutos)',
-      biometric: 'Desbloquear con la verificación del equipo',
-      changeKey: 'Cambiar clave maestra',
-      reset: 'Restablecer bóveda',
+      unlocking: 'Desbloqueo',
+      hello: 'Windows Hello en este equipo',
+      helloHint: 'Huella, rostro o PIN. La clave maestra siempre queda como respaldo.',
+      session: 'Mantener desbloqueada durante',
+      sessionHint: 'Después se vuelven a ocultar los valores.',
+      lockWithSystem: 'Bloquear al suspender o bloquear Windows',
+      lockWithSystemHint: 'También al cerrar sesión en el sistema.',
+      verifyOnCopy: 'Pedir verificación para copiar con valores',
+      verifyOnCopyHint: 'Aunque la bóveda esté desbloqueada.',
+      keys: 'Clave maestra y recuperación',
+      masterKey: 'Clave maestra',
+      masterKeyHint: (date: string | null) =>
+        date ? `Cambiada por última vez el ${date}.` : 'Cifra tus valores protegidos.',
+      change: 'Cambiar…',
+      code: 'Código de recuperación',
+      codeHint: (date: string | null) =>
+        `${date ? `Generado el ${date}. ` : ''}Si lo pierdes, genera uno nuevo: el anterior deja de servir.`,
+      renew: 'Generar nuevo…',
+      forgot: '¿Olvidaste la clave maestra?',
+      forgotHint: 'Usa tu código de recuperación para crear una nueva sin perder valores.',
+      recover: 'Recuperar…',
+      variables: 'Variables protegidas',
+      columns: {
+        name: 'Variable',
+        place: 'Dónde',
+        lastUsed: 'Última vez usada',
+        actions: 'Acciones',
+      },
+      noVariables: 'Todavía no hay variables protegidas.',
+      goTo: 'Ir a la variable',
+      personal: 'Personalizada',
+      inEnvironment: (collection: string, environment: string) =>
+        `${collection} › ambiente ${environment}`,
+      inCollection: (collection: string) => `${collection} › colección`,
+      summary: (variables: number, collections: number) =>
+        `${variables === 1 ? '1 variable protegida' : `${variables} variables protegidas`} en ${
+          collections === 1 ? '1 colección' : `${collections} colecciones`
+        }. Para quitar la protección, ábrela y cambia su tipo.`,
+      used: {
+        never: '—',
+        now: 'ahora',
+        minutes: (count: number) => `hace ${count} min`,
+        hours: (count: number) => `hace ${count} h`,
+        yesterday: 'ayer',
+        days: (count: number) => `hace ${count} días`,
+        date: (date: string) => `el ${date}`,
+      },
+      resetTitle: 'Restablecer la bóveda',
+      resetHint:
+        'Borra los valores de todas tus variables protegidas en todos tus equipos. Las variables se conservan, vacías. No se puede deshacer.',
+      reset: 'Restablecer…',
     },
     changeKey: {
       title: 'Cambiar clave maestra',
@@ -1056,7 +1113,6 @@ export const es = {
       appearance: 'Apariencia',
       requests: 'Envío',
       editing: 'Edición',
-      security: 'Seguridad',
       shortcuts: 'Atajos de teclado',
     },
     theme: {
@@ -1093,8 +1149,6 @@ export const es = {
     ignoreSslWarning:
       'Úsalo solo con servidores de prueba: la conexión deja de verificar la identidad del servidor.',
     autosave: 'Autoguardar borradores tras 2 s sin escribir',
-    vaultSession: 'Duración de la sesión de desbloqueo de la bóveda (minutos)',
-    openVault: 'Abrir la bóveda…',
   },
   scripts: {
     protectedRead:

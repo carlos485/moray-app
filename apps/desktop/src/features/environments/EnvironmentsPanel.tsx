@@ -25,9 +25,16 @@ interface EnvironmentsPanelProps {
   collectionId: string;
   content: CollectionContent;
   onClose: () => void;
+  /** Shown instead of the active environment when something points at one. */
+  initialEnvironmentId?: string;
 }
 
-export function EnvironmentsPanel({ collectionId, content, onClose }: EnvironmentsPanelProps) {
+export function EnvironmentsPanel({
+  collectionId,
+  content,
+  onClose,
+  initialEnvironmentId,
+}: EnvironmentsPanelProps) {
   const { data, workspace } = useStores();
   const collection = useCollectionData(
     (state) => state.collections.find((candidate) => candidate.id === collectionId) ?? null,
@@ -36,7 +43,7 @@ export function EnvironmentsPanel({ collectionId, content, onClose }: Environmen
   const { variableInfo } = useEditorContext(collectionId, content);
   const drafts = useEnvironmentDrafts(collection, content.environments);
   const [selection, setSelection] = useState<EnvironmentSelection>(
-    activeId ?? content.environments[0]?.id ?? null,
+    initialEnvironmentId ?? activeId ?? content.environments[0]?.id ?? null,
   );
   const [pending, setPending] = useState<Pending | null>(null);
   const copy = es.environments;
