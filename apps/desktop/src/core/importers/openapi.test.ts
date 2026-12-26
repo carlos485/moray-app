@@ -52,6 +52,25 @@ describe('importOpenApi (OpenAPI 3)', () => {
     expect(endpointNamed(openApi3(), 'Actualizar producto').url).toBe('/productos/:id');
   });
 
+  it('should_import_declared_values_of_path_parameters', () => {
+    const document = {
+      openapi: '3.0.0',
+      info: { title: 'Api' },
+      paths: {
+        '/users/{id}': {
+          get: {
+            summary: 'Get',
+            parameters: [{ name: 'id', in: 'path', example: '42', description: 'User' }],
+          },
+        },
+      },
+    };
+
+    const [endpoint] = importedFrom(JSON.stringify(document)).collection.endpoints;
+
+    expect(endpoint.pathParams).toEqual([{ name: 'id', value: '42', description: 'User' }]);
+  });
+
   it('should_enable_required_query_params_and_list_optional_ones_off', () => {
     const list = endpointNamed(openApi3(), 'listarProductos');
 

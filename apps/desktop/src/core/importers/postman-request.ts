@@ -1,4 +1,11 @@
-import { HttpMethod, type Auth, type Body, type FormField, type KeyValue } from '../model';
+import {
+  HttpMethod,
+  type Auth,
+  type Body,
+  type FormField,
+  type KeyValue,
+  type PathParam,
+} from '../model';
 import { applyParamsToUrl, parseQuery } from '../url/url';
 import { asArray, asRecord, asString, type JsonRecord } from './json-guards';
 import type { ImportWarning, ImportedEndpoint } from './types';
@@ -22,6 +29,18 @@ function toKeyValues(entries: unknown): KeyValue[] {
   return asArray(entries)
     .map(toKeyValue)
     .filter((entry): entry is KeyValue => entry !== null);
+}
+
+/** Postman lists the value of each `:name` segment next to the URL. */
+function readPathParams(url: unknown): PathParam[] {
+  return asArray(asRecord(url)?.variable).flatMap((entry) => {
+    const record = asRecord(entry);
+    const name = asString(record?.key);
+    const value = asString(record?.value);
+    const description = asString(record?.description);
+    if (name === '' || (value === '' && description === '')) return [];
+    return [{ name, value, ...(description !== '' && { description }) }];
+  });
 }
 
 function joinParts(part: unknown, separator: string): string {
@@ -196,6 +215,7 @@ export function readEndpoint(item: JsonRecord, inheritedAuth: Auth | null): Read
   const name = asString(item.name) || DEFAULT_ENDPOINT_NAME;
   const request = typeof item.request === 'string' ? { url: item.request } : asRecord(item.request);
   const { url, params } = readUrl(request?.url);
+  const pathParams = readPathParams(request?.url);
   const { body, unsupportedMode } = readBody(request?.body);
   const own = readAuth(request?.auth);
   const warnings: ImportWarning[] = [];
@@ -212,6 +232,7 @@ export function readEndpoint(item: JsonRecord, inheritedAuth: Auth | null): Read
       method: readMethod(request?.method),
       url,
       params,
+      ...(pathParams.length > 0 && { pathParams }),
       headers: toKeyValues(request?.header),
       body,
       auth: own.auth ?? inheritedAuth ?? { type: 'inherit' },

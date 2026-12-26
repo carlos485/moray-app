@@ -1,4 +1,4 @@
-import type { Body, FormField, KeyValue } from '../model';
+import type { Body, FormField, KeyValue, PathParam } from '../model';
 import { HttpMethod } from '../model';
 import { applyParamsToUrl } from '../url/url';
 import { asArray, asRecord, asString, type JsonRecord } from './json-guards';
@@ -167,12 +167,23 @@ export interface OperationInput {
   isSwagger2: boolean;
 }
 
+function readPathParams(document: JsonRecord, parameters: Parameter[]): PathParam[] {
+  return ofLocation(parameters, 'path').flatMap((parameter) => {
+    const name = asString(parameter.name);
+    const value = declaredValue(document, parameter);
+    const description = asString(parameter.description);
+    if (value === '' && description === '') return [];
+    return [{ name, value, ...(description !== '' && { description }) }];
+  });
+}
+
 export function readOperation(input: OperationInput): ImportedEndpoint {
   const { document, path, method, pathItem, operation, isSwagger2 } = input;
   const parameters = resolvedParameters(document, pathItem.parameters, operation.parameters);
   const params = ofLocation(parameters, 'query').map((parameter) =>
     toKeyValue(document, parameter),
   );
+  const pathParams = readPathParams(document, parameters);
   const headers = ofLocation(parameters, 'header')
     .filter((parameter) => !IMPLICIT_HEADERS.has(asString(parameter.name).toLowerCase()))
     .map((parameter) => toKeyValue(document, parameter));
@@ -182,6 +193,7 @@ export function readOperation(input: OperationInput): ImportedEndpoint {
     method,
     url: applyParamsToUrl(toPath(path), params),
     params,
+    ...(pathParams.length > 0 && { pathParams }),
     headers,
     body: isSwagger2
       ? swagger2Body(document, operation, parameters)

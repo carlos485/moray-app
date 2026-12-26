@@ -73,6 +73,23 @@ describe('importPostmanCollection', () => {
     expect(list.headers).toEqual([{ key: 'X-Debug', value: '1', enabled: false }]);
   });
 
+  it('should_import_the_values_and_descriptions_of_path_variables', () => {
+    const item = {
+      name: 'Orders',
+      request: {
+        url: {
+          raw: 'https://api.test/customers/:id/:blank',
+          variable: [{ key: 'id', value: 'cus_1', description: 'Customer' }, { key: 'blank' }],
+        },
+      },
+    };
+    const document = { info: { ...collectionFixture.info }, item: [item] };
+
+    const [endpoint] = collectionOf(JSON.stringify(document)).collection.endpoints;
+
+    expect(endpoint.pathParams).toEqual([{ name: 'id', value: 'cus_1', description: 'Customer' }]);
+  });
+
   it('should_pass_a_folder_auth_down_to_its_requests', () => {
     const list = collectionOf().collection.folders[0].endpoints[0];
 
