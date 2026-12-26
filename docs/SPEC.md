@@ -330,7 +330,13 @@ Reglas de **edición**:
 
 ### 6.3 Path params
 
-`/users/:id` y `/users/{{id}}` son válidos. Los `:param` se listan en la pestaña Params en una sección "Ruta" con su valor.
+`/users/:id` y `/users/{{id}}` son válidos. Cada `:nombre` de la URL es una *path variable* del endpoint:
+
+- Se resalta en la URL con un color distinto al de las `{{variables}}`.
+- Al escribir `:` al inicio de un segmento se ofrecen las usadas en otros endpoints de la colección (Tab) o crear la escrita (Enter).
+- La pestaña Params muestra una fila por cada una, en el orden de la URL, con valor y descripción. El valor es fijo o usa `{{variables}}` y es propio de cada endpoint; si la variable sale de la URL, su fila desaparece y el valor se olvida al guardar.
+- Al enviar y al copiar cURL se sustituyen, codificando espacios, `/`, `?` y `#`. Con algún valor vacío no se puede enviar.
+- Se sincronizan con el endpoint (`path_params`). Los importadores de Postman y OpenAPI traen sus valores y descripciones.
 
 ---
 
