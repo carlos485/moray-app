@@ -19,7 +19,7 @@ function BaseUrlChip({ context, url }: { context: EditorContext; url: string }) 
   return (
     <span
       title={es.editor.baseUrl(context.resolvedBaseUrl)}
-      className={`flex shrink-0 items-center gap-2 rounded bg-bar px-2 text-xs ${bypassed ? 'opacity-50' : ''}`}
+      className={`my-1 ml-1.5 flex shrink-0 items-center gap-2 rounded-[3px] bg-chip px-2 font-mono text-[12.5px] text-fg-muted ${bypassed ? 'opacity-50' : ''}`}
     >
       <span className={bypassed ? 'line-through' : ''}>{context.baseUrl}</span>
       {bypassed && <span className="font-sans not-italic">{es.editor.baseUrlUnused}</span>}
@@ -45,29 +45,34 @@ export function UrlBar({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-stretch gap-2">
-        <select
-          aria-label={es.editor.method}
-          value={endpoint.method}
-          className={`rounded border border-border-strong bg-field px-2 font-mono text-[12.5px] font-medium ${methodTextClass(endpoint.method)}`}
-          onChange={(event) => onChange({ ...endpoint, method: event.target.value as HttpMethod })}
-        >
-          {METHODS.map((method) => (
-            <option key={method} value={method} className={methodTextClass(method)}>
-              {method}
-            </option>
-          ))}
-        </select>
-        <BaseUrlChip context={context} url={endpoint.url} />
-        <CodeInput
-          className="flex-1 [--code-font:var(--font-sans)]"
-          ariaLabel={es.editor.url}
-          placeholder={
-            context.baseUrl === null ? es.editor.urlPlaceholder : es.editor.pathPlaceholder
-          }
-          value={endpoint.url}
-          variableInfo={variableInfo}
-          onChange={changeUrl}
-        />
+        <div className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded border border-border-strong bg-field focus-within:border-accent">
+          <select
+            aria-label={es.editor.method}
+            value={endpoint.method}
+            className={`border-r border-border-strong bg-transparent px-2.5 font-mono text-[12.5px] font-medium ${methodTextClass(endpoint.method)}`}
+            onChange={(event) =>
+              onChange({ ...endpoint, method: event.target.value as HttpMethod })
+            }
+          >
+            {METHODS.map((method) => (
+              <option key={method} value={method} className={methodTextClass(method)}>
+                {method}
+              </option>
+            ))}
+          </select>
+          <BaseUrlChip context={context} url={endpoint.url} />
+          <CodeInput
+            bare
+            className="flex-1 px-1 [--code-font:var(--font-sans)]"
+            ariaLabel={es.editor.url}
+            placeholder={
+              context.baseUrl === null ? es.editor.urlPlaceholder : es.editor.pathPlaceholder
+            }
+            value={endpoint.url}
+            variableInfo={variableInfo}
+            onChange={changeUrl}
+          />
+        </div>
         {action}
       </div>
       {baseUrlStripped && (
