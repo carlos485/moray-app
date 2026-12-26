@@ -29,6 +29,11 @@ export interface VaultClient {
     newMasterKey: string,
     record: VaultRecord,
   ): Promise<VaultRecord>;
+  renewRecoveryCode(
+    userId: string,
+    current: VaultCredential,
+    record: VaultRecord,
+  ): Promise<CreatedVault>;
   forgetDevice(userId: string): Promise<void>;
   encrypt(userId: string, variableId: string, plaintext: string): Promise<SealedValue>;
   reveal(userId: string, variableId: string, sealed: SealedValue): Promise<string>;
@@ -69,6 +74,8 @@ export const tauriVaultClient: VaultClient = {
   setSessionMinutes: (minutes) => call('vault_set_session_minutes', { minutes }),
   changeMasterKey: (userId, current, newMasterKey, record) =>
     call('vault_change_master_key', { userId, current, newMasterKey, record }),
+  renewRecoveryCode: (userId, current, record) =>
+    call('vault_renew_recovery_code', { userId, current, record }),
   forgetDevice: (userId) => call('vault_forget_device', { userId }),
   encrypt: (userId, variableId, plaintext) =>
     call('vault_encrypt', { userId, variableId, plaintext }),
@@ -94,6 +101,7 @@ export const unavailableVaultClient: VaultClient = {
   lock: () => Promise.resolve(),
   setSessionMinutes: () => Promise.resolve(),
   changeMasterKey: () => Promise.reject(UNAVAILABLE),
+  renewRecoveryCode: () => Promise.reject(UNAVAILABLE),
   forgetDevice: () => Promise.resolve(),
   encrypt: () => Promise.reject(UNAVAILABLE),
   reveal: () => Promise.reject(UNAVAILABLE),

@@ -44,8 +44,16 @@ pub struct CreatedVaultOutput {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Credential {
-    MasterKey { value: String },
-    RecoveryCode { value: String },
+    MasterKey {
+        value: String,
+    },
+    RecoveryCode {
+        value: String,
+    },
+    /// Windows Hello, for the key this computer already has.
+    Biometric {
+        reason: String,
+    },
 }
 
 struct OpenVault {
@@ -119,7 +127,7 @@ impl VaultService {
         record: &VaultRecord,
         now: Instant,
     ) -> Result<(), VaultError> {
-        let key = open_key(user_id, credential, record)?;
+        let key = self.key_for(user_id, credential, record)?;
         self.remember_and_unlock(user_id, key, now)
     }
 
@@ -129,13 +137,7 @@ impl VaultService {
         reason: &str,
         now: Instant,
     ) -> Result<(), VaultError> {
-        if !self.ensure_loaded(user_id)? {
-            return Err(VaultError::NotOpen);
-        }
-        if self.storage.load(&biometric_name(user_id))?.is_none() {
-            return Err(VaultError::BiometricUnavailable);
-        }
-        self.biometric.verify(reason)?;
+        self.verify_biometric(user_id, reason)?;
         self.lock_state().session.start(now);
         Ok(())
     }
@@ -163,8 +165,8 @@ impl VaultService {
         self.lock_state().session.set_minutes(minutes);
     }
 
-    /// Re-wraps the vault key under a new master key. Accepts the current master key or
-    /// the recovery code, so it also serves the "forgot my key" flow.
+    /// Re-wraps the vault key under a new master key. Accepts the current master key, the
+    /// recovery code (the "forgot my key" flow) or Windows Hello.
     pub fn change_master_key(
         &self,
         user_id: &str,
@@ -174,11 +176,28 @@ impl VaultService {
         now: Instant,
     ) -> Result<VaultRecord, VaultError> {
         crypto::validate_master_key(new_master_key)?;
-        let key = open_key(user_id, current, record)?;
+        let key = self.key_for(user_id, current, record)?;
         let rewrapped =
             crypto::rewrap_for_new_master_key(user_id, &key, new_master_key, record, self.cost)?;
         self.remember_and_unlock(user_id, key, now)?;
         Ok(rewrapped)
+    }
+
+    /// Gives the vault a new recovery code. Always asks who the user is, even while unlocked.
+    pub fn renew_recovery_code(
+        &self,
+        user_id: &str,
+        current: &Credential,
+        record: &VaultRecord,
+        now: Instant,
+    ) -> Result<CreatedVaultOutput, VaultError> {
+        let key = self.key_for(user_id, current, record)?;
+        let (renewed, recovery_code) = crypto::renew_recovery_code(user_id, &key, record)?;
+        self.remember_and_unlock(user_id, key, now)?;
+        Ok(CreatedVaultOutput {
+            record: renewed,
+            recovery_code: recovery_code.to_string(),
+        })
     }
 
     /// Removes the vault key and the biometric flag from this computer. Used on sign out
@@ -232,6 +251,37 @@ impl VaultService {
         self.with_key(user_id, |key| {
             crypto::decrypt_value(key, user_id, variable_id, sealed)
         })
+    }
+
+    fn key_for(
+        &self,
+        user_id: &str,
+        credential: &Credential,
+        record: &VaultRecord,
+    ) -> Result<VaultKey, VaultError> {
+        match credential {
+            Credential::MasterKey { value } => crypto::open_with_master_key(user_id, value, record),
+            Credential::RecoveryCode { value } => {
+                crypto::open_with_recovery_code(user_id, value, record)
+            }
+            Credential::Biometric { reason } => {
+                self.verify_biometric(user_id, reason)?;
+                self.with_key(user_id, |key| {
+                    crypto::check_key(user_id, key, record)?;
+                    VaultKey::from_bytes(key.as_bytes())
+                })
+            }
+        }
+    }
+
+    fn verify_biometric(&self, user_id: &str, reason: &str) -> Result<(), VaultError> {
+        if !self.ensure_loaded(user_id)? {
+            return Err(VaultError::NotOpen);
+        }
+        if self.storage.load(&biometric_name(user_id))?.is_none() {
+            return Err(VaultError::BiometricUnavailable);
+        }
+        self.biometric.verify(reason)
     }
 
     fn with_key<T>(
@@ -299,19 +349,6 @@ impl VaultService {
 
     fn lock_state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-fn open_key(
-    user_id: &str,
-    credential: &Credential,
-    record: &VaultRecord,
-) -> Result<VaultKey, VaultError> {
-    match credential {
-        Credential::MasterKey { value } => crypto::open_with_master_key(user_id, value, record),
-        Credential::RecoveryCode { value } => {
-            crypto::open_with_recovery_code(user_id, value, record)
-        }
     }
 }
 
@@ -656,5 +693,82 @@ mod tests {
         let result = service.decrypt_for_sending("user-2", "var-1", &sealed);
 
         assert_eq!(result.err(), Some(VaultError::NotOpen));
+    }
+
+    const NEW_KEY: &str = "a brand new passphrase";
+
+    fn hello() -> Credential {
+        Credential::Biometric {
+            reason: "verify".to_owned(),
+        }
+    }
+
+    fn with_hello(now: Instant) -> (VaultService, MemoryStorage, CreatedVaultOutput) {
+        let (service, storage) = new_service();
+        let created = service.create(USER, MASTER_KEY, now).expect("creates");
+        service
+            .enable_biometric(USER, "enable", now)
+            .expect("enables");
+        (service, storage, created)
+    }
+
+    #[test]
+    fn should_change_the_master_key_after_verifying_with_biometric() {
+        let now = Instant::now();
+        let (service, _, created) = with_hello(now);
+
+        let record = service
+            .change_master_key(USER, &hello(), NEW_KEY, &created.record, now)
+            .expect("changes");
+
+        let (other, _) = new_service();
+        let credential = Credential::MasterKey {
+            value: NEW_KEY.to_owned(),
+        };
+        assert!(other.open(USER, &credential, &record, now).is_ok());
+    }
+
+    #[test]
+    fn should_not_change_the_master_key_when_biometric_is_denied() {
+        let now = Instant::now();
+        let (_, storage, created) = with_hello(now);
+        let denying = service_with(&storage, false);
+
+        let result = denying.change_master_key(USER, &hello(), NEW_KEY, &created.record, now);
+
+        assert_eq!(result.err(), Some(VaultError::BiometricDenied));
+    }
+
+    #[test]
+    fn should_not_overwrite_a_vault_reset_on_another_computer() {
+        let now = Instant::now();
+        let (stale, _, _) = with_hello(now);
+        let (other, _) = new_service();
+        let recreated = other.create(USER, MASTER_KEY, now).expect("creates");
+
+        let result = stale.change_master_key(USER, &hello(), NEW_KEY, &recreated.record, now);
+
+        assert_eq!(result.err(), Some(VaultError::WrongKey));
+    }
+
+    #[test]
+    fn should_replace_the_recovery_code_and_keep_the_master_key() {
+        let now = Instant::now();
+        let (service, _) = new_service();
+        let created = service.create(USER, MASTER_KEY, now).expect("creates");
+
+        let renewed = service
+            .renew_recovery_code(USER, &master(), &created.record, now)
+            .expect("renews");
+
+        let (other, _) = new_service();
+        let code = |value: &str| Credential::RecoveryCode {
+            value: value.to_owned(),
+        };
+        let old = other.open(USER, &code(&created.recovery_code), &renewed.record, now);
+        assert_eq!(old.err(), Some(VaultError::WrongKey));
+        let new = other.open(USER, &code(&renewed.recovery_code), &renewed.record, now);
+        assert!(new.is_ok());
+        assert!(other.open(USER, &master(), &renewed.record, now).is_ok());
     }
 }

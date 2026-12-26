@@ -35,6 +35,14 @@ export interface VaultPrompt {
   level: AccessLevel;
 }
 
+export interface VaultDetails {
+  createdAt: string | null;
+  masterKeyChangedAt: string | null;
+  recoveryCodeAt: string | null;
+  /** The record can check this computer's key, so Windows Hello can stand in for the key. */
+  canVerifyKey: boolean;
+}
+
 export interface VaultStore {
   userId: string;
   status: VaultStatus;
@@ -44,6 +52,11 @@ export interface VaultStore {
   prompt: VaultPrompt | null;
   /** Shown once after creating the vault, then forgotten. */
   recoveryCode: string | null;
+  /** Whether `recoveryCode` comes from creating the vault or replaces an older one. */
+  recoveryCodeIsNew: boolean;
+  /** What is known about the vault without opening it; `null` when there is none. */
+  details: VaultDetails | null;
+  loadDetails: () => Promise<void>;
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
   /** Resolves `true` once the vault reached `level`, `false` if the user gave up. */
@@ -54,7 +67,12 @@ export interface VaultStore {
   unlockWithMasterKey: (masterKey: string) => Promise<void>;
   unlockWithRecoveryCode: (code: string, newMasterKey: string) => Promise<void>;
   unlockWithBiometric: () => Promise<void>;
-  changeMasterKey: (current: VaultCredential, newMasterKey: string) => Promise<void>;
+  changeMasterKey: (
+    current: VaultCredential,
+    newMasterKey: string,
+    renewCode?: boolean,
+  ) => Promise<void>;
+  renewRecoveryCode: (current: VaultCredential) => Promise<void>;
   setBiometric: (enabled: boolean) => Promise<void>;
   setSessionMinutes: (minutes: number) => Promise<void>;
   lock: () => Promise<void>;
@@ -96,6 +114,25 @@ async function viaRemote<Result>(action: () => Promise<Result>): Promise<Result>
   }
 }
 
+function detailsOf({ kdf }: VaultRecord): VaultDetails {
+  return {
+    createdAt: kdf.createdAt ?? null,
+    masterKeyChangedAt: kdf.masterKeyChangedAt ?? null,
+    recoveryCodeAt: kdf.recoveryCodeAt ?? null,
+    canVerifyKey: kdf.keyCheck !== undefined,
+  };
+}
+
+type DateField = 'createdAt' | 'masterKeyChangedAt' | 'recoveryCodeAt';
+
+function stamped(record: VaultRecord, fields: readonly DateField[]): VaultRecord {
+  const now = new Date().toISOString();
+  return {
+    ...record,
+    kdf: { ...record.kdf, ...Object.fromEntries(fields.map((field) => [field, now])) },
+  };
+}
+
 function reached(level: AccessLevel, status: VaultStatus): boolean {
   return level === 'device' ? status.deviceOpen : status.unlocked;
 }
@@ -134,6 +171,16 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
     const keepRecord = async (updated: VaultRecord) => {
       record = updated;
       await setUiState(database, RECORD_KEY, updated);
+      set({ details: detailsOf(updated) });
+    };
+
+    /** Before rewrapping: the cached record may be older than another computer's change. */
+    const latestRecord = async (): Promise<VaultRecord> => {
+      if (!remote) return requireRecord();
+      const fetched = await viaRemote(() => remote.fetch());
+      if (!fetched) throw new VaultError({ kind: 'noVaultRecord' });
+      await keepRecord(fetched);
+      return fetched;
     };
 
     const refresh = async () => {
@@ -151,6 +198,18 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
       await keepRecord(created);
     };
 
+    const rewrap = async (current: VaultCredential, newMasterKey: string, latest: VaultRecord) =>
+      stamped(await client.changeMasterKey(userId, current, newMasterKey, latest), [
+        'masterKeyChangedAt',
+      ]);
+
+    /** Publishes `base` with a new recovery code and keeps that code to show it once. */
+    const publishWithNewCode = async (current: VaultCredential, base: VaultRecord) => {
+      const renewed = await client.renewRecoveryCode(userId, current, base);
+      await publishRecord(stamped(renewed.record, ['recoveryCodeAt']));
+      set({ recoveryCode: renewed.recoveryCode, recoveryCodeIsNew: false });
+    };
+
     return {
       userId,
       status: CLOSED_STATUS,
@@ -158,6 +217,12 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
       sessionMinutes: DEFAULT_SESSION_MINUTES,
       prompt: null,
       recoveryCode: null,
+      recoveryCodeIsNew: false,
+      details: null,
+      loadDetails: async () => {
+        const loaded = await loadRecord();
+        set({ details: loaded && detailsOf(loaded) });
+      },
       initialize: () =>
         (initialization ??= (async () => {
           const minutes = await getUiState<number>(database, SESSION_MINUTES_KEY);
@@ -189,12 +254,14 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         }
         const created = await client.create(userId, masterKey);
         try {
-          await publishRecord(created.record);
+          await publishRecord(
+            stamped(created.record, ['createdAt', 'masterKeyChangedAt', 'recoveryCodeAt']),
+          );
         } catch (error) {
           await client.forgetDevice(userId);
           throw error;
         }
-        set({ recoveryCode: created.recoveryCode });
+        set({ recoveryCode: created.recoveryCode, recoveryCodeIsNew: true });
         await refresh();
       },
       unlockWithMasterKey: async (masterKey) => {
@@ -202,27 +269,27 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         await refresh();
       },
       unlockWithRecoveryCode: async (code, newMasterKey) => {
-        const rewrapped = await client.changeMasterKey(
-          userId,
-          { type: 'recoveryCode', value: code },
-          newMasterKey,
-          await requireRecord(),
-        );
-        await publishRecord(rewrapped);
+        const credential: VaultCredential = { type: 'recoveryCode', value: code };
+        const rewrapped = await rewrap(credential, newMasterKey, await latestRecord());
+        // The code that was just used stops working: a new one replaces it.
+        await publishWithNewCode({ type: 'masterKey', value: newMasterKey }, rewrapped);
         await refresh();
       },
       unlockWithBiometric: async () => {
         await client.unlockWithBiometric(userId, es.vault.biometricUnlockReason);
         await refresh();
       },
-      changeMasterKey: async (current, newMasterKey) => {
-        const rewrapped = await client.changeMasterKey(
-          userId,
-          current,
-          newMasterKey,
-          await requireRecord(),
-        );
-        await publishRecord(rewrapped);
+      changeMasterKey: async (current, newMasterKey, renewCode = false) => {
+        const rewrapped = await rewrap(current, newMasterKey, await latestRecord());
+        if (renewCode) {
+          await publishWithNewCode({ type: 'masterKey', value: newMasterKey }, rewrapped);
+        } else {
+          await publishRecord(rewrapped);
+        }
+        await refresh();
+      },
+      renewRecoveryCode: async (current) => {
+        await publishWithNewCode(current, await latestRecord());
         await refresh();
       },
       setBiometric: async (enabled) => {
@@ -248,6 +315,7 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
           { query: 'DELETE FROM ui_state WHERE key = ?', values: [RECORD_KEY] },
         ]);
         record = null;
+        set({ details: null });
         await refresh();
       },
       encrypt: (variableId, plaintext) => client.encrypt(userId, variableId, plaintext),

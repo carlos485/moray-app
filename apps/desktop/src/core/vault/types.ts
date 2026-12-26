@@ -17,13 +17,21 @@ export interface VaultRecord {
     parallelism: number;
     salt: string;
     recoverySalt: string;
+    /** Lets this computer tell whether its stored key still belongs to the record. */
+    keyCheck?: SealedValue;
+    createdAt?: string;
+    masterKeyChangedAt?: string;
+    recoveryCodeAt?: string;
   };
   wrappedKey: string;
   recoveryWrappedKey: string;
 }
 
 export type VaultCredential =
-  { type: 'masterKey'; value: string } | { type: 'recoveryCode'; value: string };
+  | { type: 'masterKey'; value: string }
+  | { type: 'recoveryCode'; value: string }
+  /** Windows Hello; `reason` is what the system prompt says. */
+  | { type: 'biometric'; reason: string };
 
 export interface VaultStatus {
   /** The vault key is stored on this computer, so requests can use protected values. */

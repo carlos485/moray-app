@@ -17,6 +17,8 @@ const SALT_LENGTH: usize = 16;
 const ARGON2ID: &str = "argon2id";
 const WRAP_CONTEXT: &[u8] = b"moray-vault-key:";
 const RECOVERY_WRAP_CONTEXT: &[u8] = b"moray-vault-recovery:";
+const KEY_CHECK_ID: &str = "vault-key-check";
+const KEY_CHECK_TEXT: &str = "moray";
 
 // Bounds for parameters read from the server, so a tampered record cannot make this
 // computer allocate gigabytes or loop for minutes.
@@ -88,6 +90,17 @@ pub struct KdfParams {
     pub parallelism: u32,
     pub salt: String,
     pub recovery_salt: String,
+    /// A known text sealed with the vault key: tells whether a stored key still belongs to
+    /// this record, e.g. after the vault was reset on another computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_check: Option<SealedValue>,
+    /// Dates the UI shows; Rust only carries them across rewraps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master_key_changed_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery_code_at: Option<String>,
 }
 
 /// What the server keeps: the vault key wrapped twice, never in the clear.
@@ -119,11 +132,7 @@ pub fn create_vault(
 ) -> Result<CreatedVault, VaultError> {
     validate_master_key(master_key)?;
     let key = VaultKey::random()?;
-    let mut random_code = Zeroizing::new([0u8; RECOVERY_CODE_LENGTH]);
-    fill_random(&mut *random_code)?;
-    let recovery_code = Zeroizing::new(recovery_code::format_from_random(&random_code));
-    let normalized_code =
-        recovery_code::normalize(&recovery_code).ok_or(VaultError::CorruptData)?;
+    let recovery = NewRecoveryCode::random()?;
 
     let kdf = KdfParams {
         algorithm: ARGON2ID.to_owned(),
@@ -132,6 +141,10 @@ pub fn create_vault(
         parallelism: cost.parallelism,
         salt: random_salt()?,
         recovery_salt: random_salt()?,
+        key_check: Some(seal_key_check(&key, user_id)?),
+        created_at: None,
+        master_key_changed_at: None,
+        recovery_code_at: None,
     };
     let wrapped_key = wrap(
         &key,
@@ -139,12 +152,7 @@ pub fn create_vault(
         WRAP_CONTEXT,
         user_id,
     )?;
-    let recovery_wrapped_key = wrap(
-        &key,
-        &*derive_kek(&normalized_code, &kdf.recovery_salt, &kdf)?,
-        RECOVERY_WRAP_CONTEXT,
-        user_id,
-    )?;
+    let recovery_wrapped_key = recovery.wrap(&key, user_id, &kdf)?;
 
     Ok(CreatedVault {
         record: VaultRecord {
@@ -153,8 +161,63 @@ pub fn create_vault(
             recovery_wrapped_key,
         },
         key,
-        recovery_code,
+        recovery_code: recovery.code,
     })
+}
+
+/// Replaces the recovery code of `record`; the old one stops opening the vault.
+pub fn renew_recovery_code(
+    user_id: &str,
+    key: &VaultKey,
+    record: &VaultRecord,
+) -> Result<(VaultRecord, Zeroizing<String>), VaultError> {
+    check_params(&record.kdf)?;
+    let recovery = NewRecoveryCode::random()?;
+    let kdf = KdfParams {
+        recovery_salt: random_salt()?,
+        key_check: Some(seal_key_check(key, user_id)?),
+        ..record.kdf.clone()
+    };
+    let recovery_wrapped_key = recovery.wrap(key, user_id, &kdf)?;
+    let renewed = VaultRecord {
+        kdf,
+        wrapped_key: record.wrapped_key.clone(),
+        recovery_wrapped_key,
+    };
+    Ok((renewed, recovery.code))
+}
+
+/// Fails with `WrongKey` unless `key` is known to be the one `record` wraps.
+pub fn check_key(user_id: &str, key: &VaultKey, record: &VaultRecord) -> Result<(), VaultError> {
+    let sealed = record.kdf.key_check.as_ref().ok_or(VaultError::WrongKey)?;
+    decrypt_value(key, user_id, KEY_CHECK_ID, sealed)
+        .map(|_| ())
+        .map_err(|_| VaultError::WrongKey)
+}
+
+fn seal_key_check(key: &VaultKey, user_id: &str) -> Result<SealedValue, VaultError> {
+    encrypt_value(key, user_id, KEY_CHECK_ID, KEY_CHECK_TEXT)
+}
+
+struct NewRecoveryCode {
+    code: Zeroizing<String>,
+}
+
+impl NewRecoveryCode {
+    fn random() -> Result<Self, VaultError> {
+        let mut bytes = Zeroizing::new([0u8; RECOVERY_CODE_LENGTH]);
+        fill_random(&mut *bytes)?;
+        Ok(Self {
+            code: Zeroizing::new(recovery_code::format_from_random(&bytes)),
+        })
+    }
+
+    fn wrap(&self, key: &VaultKey, user_id: &str, kdf: &KdfParams) -> Result<String, VaultError> {
+        let normalized =
+            Zeroizing::new(recovery_code::normalize(&self.code).ok_or(VaultError::CorruptData)?);
+        let kek = derive_kek(&normalized, &kdf.recovery_salt, kdf)?;
+        wrap(key, &kek, RECOVERY_WRAP_CONTEXT, user_id)
+    }
 }
 
 pub fn open_with_master_key(
@@ -198,6 +261,7 @@ pub fn rewrap_for_new_master_key(
         iterations: cost.iterations,
         parallelism: cost.parallelism,
         salt: random_salt()?,
+        key_check: Some(seal_key_check(key, user_id)?),
         ..record.kdf.clone()
     };
     let kek = derive_kek(new_master_key, &kdf.salt, &kdf)?;

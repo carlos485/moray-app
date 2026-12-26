@@ -5,6 +5,7 @@ import {
   FAKE_VAULT_RECORD,
   MASTER_KEY,
   RECOVERY_CODE,
+  RENEWED_RECOVERY_CODE,
   createFakeVault,
   createFakeVaultClient,
   createFakeVaultRemote,
@@ -82,7 +83,7 @@ describe('vault store', () => {
     await store.getState().createVault('a long enough master key');
 
     expect(store.getState().recoveryCode).toBe(RECOVERY_CODE);
-    expect(remote.record).toEqual(FAKE_VAULT_RECORD);
+    expect(remote.record).toMatchObject(FAKE_VAULT_RECORD);
     store.getState().dismissRecoveryCode();
     expect(await access).toBe(true);
     expect(store.getState().recoveryCode).toBeNull();
@@ -101,7 +102,7 @@ describe('vault store', () => {
 
     await store.getState().unlockWithRecoveryCode(RECOVERY_CODE, 'a brand new passphrase');
 
-    expect(remote.record).toEqual(FAKE_VAULT_RECORD);
+    expect(remote.record).toMatchObject(FAKE_VAULT_RECORD);
     expect(client.state.unlocked).toBe(true);
   });
 
@@ -143,5 +144,38 @@ describe('vault store', () => {
 
     await store.getState().setSessionMinutes(0);
     expect(store.getState().sessionMinutes).toBe(1);
+  });
+});
+
+describe('vault store recovery code', () => {
+  it('should_replace_the_code_and_show_it_after_recovering_with_the_old_one', async () => {
+    const { store, remote } = await withExistingVault();
+
+    await store.getState().unlockWithRecoveryCode(RECOVERY_CODE, 'a brand new passphrase');
+
+    expect(store.getState().recoveryCode).toBe(RENEWED_RECOVERY_CODE);
+    expect(store.getState().recoveryCodeIsNew).toBe(false);
+    expect(remote.record?.kdf.recoveryCodeAt).toBeDefined();
+  });
+
+  it('should_keep_the_code_when_only_the_master_key_changes', async () => {
+    const { store, remote } = await withExistingVault();
+
+    await store
+      .getState()
+      .changeMasterKey({ type: 'masterKey', value: MASTER_KEY }, 'a brand new passphrase');
+
+    expect(store.getState().recoveryCode).toBeNull();
+    expect(remote.record?.kdf.masterKeyChangedAt).toBeDefined();
+  });
+
+  it('should_refuse_to_change_a_vault_that_was_reset_elsewhere', async () => {
+    const { store, remote } = await withExistingVault();
+    await store.getState().loadDetails();
+    remote.record = null;
+
+    await expect(
+      store.getState().renewRecoveryCode({ type: 'masterKey', value: MASTER_KEY }),
+    ).rejects.toMatchObject({ failure: { kind: 'noVaultRecord' } });
   });
 });

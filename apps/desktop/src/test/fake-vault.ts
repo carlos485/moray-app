@@ -19,6 +19,7 @@ const RECORD: VaultRecord = {
 };
 
 export const RECOVERY_CODE = 'ABCD-EFGH-JKMN-PQRS-TVWX-YZ01';
+export const RENEWED_RECOVERY_CODE = '0000-1111-2222-3333-4444-5555';
 export const MASTER_KEY = 'correct horse battery';
 
 /** Plain-text stand-in for the encryption: enough to test flows, never used for real data. */
@@ -50,7 +51,11 @@ export function createFakeVaultClient(initial: Partial<VaultStatus> = {}): FakeV
       return { record: RECORD, recoveryCode: RECOVERY_CODE };
     },
     open: async (_userId: string, credential: VaultCredential) => {
-      if (credential.value !== MASTER_KEY && credential.value !== RECOVERY_CODE) {
+      if (
+        credential.type !== 'biometric' &&
+        credential.value !== MASTER_KEY &&
+        credential.value !== RECOVERY_CODE
+      ) {
         throw new VaultError({ kind: 'wrongKey' });
       }
       fake.state = { ...fake.state, deviceOpen: true, unlocked: true, secondsLeft: 300 };
@@ -73,6 +78,10 @@ export function createFakeVaultClient(initial: Partial<VaultStatus> = {}): FakeV
       fake.state = { ...fake.state, deviceOpen: true, unlocked: true, secondsLeft: 300 };
       return RECORD;
     },
+    renewRecoveryCode: async (_userId, _current, record) => ({
+      record,
+      recoveryCode: RENEWED_RECOVERY_CODE,
+    }),
     forgetDevice: async (userId) => {
       fake.forgotten.push(userId);
       fake.state = { ...fake.state, deviceOpen: false, unlocked: false, biometricEnabled: false };

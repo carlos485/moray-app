@@ -123,6 +123,16 @@ pub async fn vault_change_master_key(
 }
 
 #[tauri::command]
+pub async fn vault_renew_recovery_code(
+    vault: State<'_, VaultService>,
+    user_id: String,
+    current: Credential,
+    record: VaultRecord,
+) -> Result<CreatedVaultOutput, VaultError> {
+    vault.renew_recovery_code(&user_id, &current, &record, Instant::now())
+}
+
+#[tauri::command]
 pub fn vault_forget_device(
     vault: State<'_, VaultService>,
     user_id: String,

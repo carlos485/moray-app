@@ -54,6 +54,7 @@ pub fn run() {
             vault::vault_lock,
             vault::vault_set_session_minutes,
             vault::vault_change_master_key,
+            vault::vault_renew_recovery_code,
             vault::vault_forget_device,
             vault::vault_encrypt,
             vault::vault_reveal
