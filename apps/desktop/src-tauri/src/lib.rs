@@ -26,6 +26,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(http::HttpRequests::default())
+        .manage(http::download::BinaryBodies::default())
         .manage(vault::system_vault())
         .setup(|app| {
             // The installer registers moray:// for release builds; `tauri dev` has no
@@ -46,6 +47,7 @@ pub fn run() {
             db::db_transaction,
             http::http_send,
             http::http_cancel,
+            http::download::save_response_body,
             keychain::keychain_get,
             keychain::keychain_set,
             keychain::keychain_delete,

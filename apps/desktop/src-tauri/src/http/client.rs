@@ -180,12 +180,14 @@ async fn execute(
         .map_err(|error| map_error(error, recorder))?;
     let total = started.elapsed();
 
+    let body_text = decode_body(&bytes, content_type.as_deref());
     Ok(SendResponse {
         status: status.as_u16(),
         status_text: status.canonical_reason().unwrap_or_default().to_owned(),
         headers,
         size: bytes.len() as u64,
-        body_text: decode_body(&bytes, content_type.as_deref()),
+        binary_body: body_text.is_none().then(|| bytes.to_vec()),
+        body_text,
         time_ms: millis(total),
         phases: recorder.timings(headers_after, total),
         http_version,

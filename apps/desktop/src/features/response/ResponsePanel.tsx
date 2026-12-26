@@ -1,61 +1,24 @@
 import { useState } from 'react';
-import {
-  formatDuration,
-  formatSize,
-  statusClass,
-  type StatusClass,
-} from '../../core/response/format';
 import type { HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
 import type { Exchange } from '../../state/response-store';
 import { failureMessage } from './failure-message';
+import { RedirectBar } from './RedirectBar';
 import { ResponseBody } from './ResponseBody';
-import type { ScriptReport } from '../../state/script-flow';
+import { ResponseSummary } from './ResponseSummary';
 import { ConsoleView, TestsView } from './ScriptReportView';
 import { SentRequest } from './SentRequest';
+import { TimingsView } from './TimingsView';
 
-type Tab = 'body' | 'headers' | 'tests' | 'console' | 'sent';
+type Tab = 'body' | 'headers' | 'tests' | 'console' | 'sent' | 'timings';
 
-const TABS: Tab[] = ['body', 'headers', 'tests', 'console', 'sent'];
-
-const STATUS_COLOR: Record<StatusClass, string> = {
-  informational: 'text-fg-muted',
-  success: 'text-method-get',
-  redirect: 'text-method-put',
-  'client-error': 'text-method-post',
-  'server-error': 'text-method-delete',
-};
-
-function TestsBadge({ script }: { script: ScriptReport }) {
-  const total = script.tests.length;
-  if (total === 0) return null;
-  const passed = script.tests.filter((test) => test.passed).length;
-  return (
-    <span className={passed === total ? 'text-ok' : 'text-method-delete'}>
-      {es.scripts.report.badge(passed, total)}
-    </span>
-  );
-}
+const TABS: Tab[] = ['body', 'headers', 'tests', 'console', 'sent', 'timings'];
 
 function tabCount(id: Tab, exchange: Extract<Exchange, { status: 'done' }>): string | null {
   if (id === 'headers') return String(exchange.response.headers.length);
   const total = exchange.script.tests.length;
   if (id !== 'tests' || total === 0) return null;
   return `${exchange.script.tests.filter((test) => test.passed).length}/${total}`;
-}
-
-function Summary({ exchange }: { exchange: Extract<Exchange, { status: 'done' }> }) {
-  const { response } = exchange;
-  return (
-    <p className="flex gap-3 text-sm" aria-label={es.response.panel}>
-      <strong className={STATUS_COLOR[statusClass(response.status)]}>
-        {es.response.status(response.status, response.statusText)}
-      </strong>
-      <span className="text-fg-muted">{formatDuration(response.timeMs)}</span>
-      <span className="text-fg-muted">{formatSize(response.size)}</span>
-      <TestsBadge script={exchange.script} />
-    </p>
-  );
 }
 
 function HeadersList({ response }: { response: HttpResponse }) {
@@ -83,7 +46,16 @@ function TabContent({
 }) {
   switch (tab) {
     case 'body':
-      return <ResponseBody response={exchange.response} />;
+      return (
+        <div className="flex h-full min-h-0 flex-col gap-2">
+          <RedirectBar redirects={exchange.response.redirects} />
+          <div className="min-h-0 flex-1">
+            <ResponseBody requestId={exchange.requestId} response={exchange.response} />
+          </div>
+        </div>
+      );
+    case 'timings':
+      return <TimingsView response={exchange.response} />;
     case 'headers':
       return <HeadersList response={exchange.response} />;
     case 'tests':
@@ -105,7 +77,7 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
   const [tab, setTab] = useState<Tab>('body');
   return (
     <>
-      <Summary exchange={exchange} />
+      <ResponseSummary response={exchange.response} script={exchange.script} />
       <div
         role="tablist"
         aria-label={es.response.tabsLabel}

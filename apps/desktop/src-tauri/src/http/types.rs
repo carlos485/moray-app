@@ -56,6 +56,9 @@ pub struct SendResponse {
     pub headers: Vec<Header>,
     /// `None` when the body is binary; the UI then shows only type and size.
     pub body_text: Option<String>,
+    /// The bytes of a binary body; they stay in Rust.
+    #[serde(skip)]
+    pub binary_body: Option<Vec<u8>>,
     pub size: u64,
     pub time_ms: u64,
     pub phases: Vec<PhaseTiming>,

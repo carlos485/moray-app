@@ -7,11 +7,14 @@ import {
   formatSize,
   prettyJson,
   splitByQuery,
+  statusClass,
 } from '../../core/response/format';
+import { bodyLanguage, previewDocument, shownPart } from '../../core/response/view';
 import type { HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
-
-type Mode = 'formatted' | 'raw';
+import { BinaryBody } from './BinaryBody';
+import { BodyToolbar, type BodyMode } from './BodyToolbar';
+import { SaveBodyButton } from './SaveBodyButton';
 
 const TOKEN_CLASS: Record<JsonTokenKind, string> = {
   key: 'text-syn-key',
@@ -21,78 +24,116 @@ const TOKEN_CLASS: Record<JsonTokenKind, string> = {
   plain: '',
 };
 
-function displayedText(response: HttpResponse, mode: Mode): string {
-  const bodyText = response.bodyText ?? '';
-  return mode === 'formatted' ? (prettyJson(bodyText) ?? bodyText) : bodyText;
+const BANNER_ACTION = 'min-h-6 underline';
+
+function EmptyBody({ status }: { status: number }) {
+  const copy = es.response.body;
+  return (
+    <div className="flex flex-col items-center gap-1 p-6 text-center">
+      <p className="font-semibold">{copy.empty}</p>
+      <p className="max-w-md text-sm text-fg-muted">
+        {statusClass(status) === 'success' ? copy.emptySuccess : copy.emptyOther}
+      </p>
+    </div>
+  );
 }
 
-function tokensOf(text: string, isJson: boolean) {
-  return isJson ? tokenizeJson(text) : [{ text, kind: 'plain' as const }];
+function HighlightedBody({
+  text,
+  isJson,
+  query,
+}: {
+  text: string;
+  isJson: boolean;
+  query: string;
+}) {
+  const tokens = isJson ? tokenizeJson(text) : [{ text, kind: 'plain' as const }];
+  return (
+    <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all font-mono text-sm">
+      {tokens.map((token, tokenIndex) => (
+        <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
+          {splitByQuery(token.text, query).map((segment, index) =>
+            segment.isMatch ? (
+              <mark key={index} className="bg-accent/30 text-fg">
+                {segment.text}
+              </mark>
+            ) : (
+              <span key={index}>{segment.text}</span>
+            ),
+          )}
+        </span>
+      ))}
+    </pre>
+  );
 }
 
-export function ResponseBody({ response }: { response: HttpResponse }) {
-  const kind = detectBodyKind(response.headers, response.bodyText);
-  const [mode, setMode] = useState<Mode>('formatted');
+function TextBody({ requestId, response }: { requestId: string; response: HttpResponse }) {
+  const [mode, setMode] = useState<BodyMode>('formatted');
   const [query, setQuery] = useState('');
-
-  if (kind === 'empty') return <p className="text-fg-muted">{es.response.body.empty}</p>;
-  if (kind === 'binary') {
-    const type = contentTypeOf(response.headers) ?? es.response.body.unknownType;
-    return (
-      <p className="text-fg-muted">{es.response.body.binary(type, formatSize(response.size))}</p>
-    );
-  }
-
-  const text = displayedText(response, kind === 'json' ? mode : 'raw');
-  const matches = countMatches(text, query);
+  const [showAll, setShowAll] = useState(false);
+  const bodyText = response.bodyText ?? '';
+  const contentType = contentTypeOf(response.headers);
+  const isJson = detectBodyKind(response.headers, bodyText) === 'json';
+  const formatted = mode === 'formatted' && isJson ? (prettyJson(bodyText) ?? bodyText) : bodyText;
+  const part = shownPart(formatted);
+  const text = showAll ? formatted : part.text;
+  const copy = es.response.body;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-3 text-sm">
-        {kind === 'json' && (
-          <div role="group" aria-label={es.response.tabs.body} className="flex gap-1">
-            {(['formatted', 'raw'] as const).map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                aria-pressed={mode === candidate}
-                className={`rounded px-2 py-0.5 ${mode === candidate ? 'bg-bar text-fg' : 'text-fg-muted hover:text-fg'}`}
-                onClick={() => setMode(candidate)}
-              >
-                {es.response.body[candidate]}
-              </button>
-            ))}
-          </div>
-        )}
-        <input
-          type="search"
-          value={query}
-          placeholder={es.response.body.search}
-          aria-label={es.response.body.search}
-          className="rounded border border-border-strong bg-field px-2 py-0.5"
-          onChange={(event) => setQuery(event.target.value)}
+      {part.truncated && !showAll && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-warn bg-warn/10 px-3 py-1.5 text-sm">
+          <span className="flex-1">{copy.truncated(formatSize(response.size))}</span>
+          <button type="button" className={BANNER_ACTION} onClick={() => setShowAll(true)}>
+            {copy.showAll}
+          </button>
+          <SaveBodyButton
+            input={{ requestId, contentType: contentType ?? '', text: bodyText, open: false }}
+            label={copy.save}
+            className={BANNER_ACTION}
+          />
+        </div>
+      )}
+      <BodyToolbar
+        mode={mode}
+        onModeChange={setMode}
+        language={bodyLanguage(contentType)}
+        text={formatted}
+        query={query}
+        onQueryChange={setQuery}
+        matches={countMatches(text, query)}
+      />
+      {mode === 'preview' ? (
+        <iframe
+          title={copy.preview}
+          sandbox=""
+          srcDoc={previewDocument(bodyText)}
+          className="min-h-0 flex-1 rounded border border-border bg-white"
         />
-        {query !== '' && (
-          <span role="status" className="text-xs text-fg-muted">
-            {es.response.body.matches(matches)}
-          </span>
-        )}
-      </div>
-      <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all font-mono text-sm">
-        {tokensOf(text, kind === 'json').map((token, tokenIndex) => (
-          <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
-            {splitByQuery(token.text, query).map((segment, index) =>
-              segment.isMatch ? (
-                <mark key={index} className="bg-accent/30 text-fg">
-                  {segment.text}
-                </mark>
-              ) : (
-                <span key={index}>{segment.text}</span>
-              ),
-            )}
-          </span>
-        ))}
-      </pre>
+      ) : (
+        <HighlightedBody text={text} isJson={isJson && mode === 'formatted'} query={query} />
+      )}
     </div>
   );
+}
+
+export function ResponseBody({
+  requestId,
+  response,
+}: {
+  requestId: string;
+  response: HttpResponse;
+}) {
+  const kind = detectBodyKind(response.headers, response.bodyText);
+  if (kind === 'empty') return <EmptyBody status={response.status} />;
+  if (kind === 'binary') {
+    return (
+      <BinaryBody
+        requestId={requestId}
+        contentType={contentTypeOf(response.headers)}
+        size={response.size}
+      />
+    );
+  }
+  return <TextBody requestId={requestId} response={response} />;
 }

@@ -67,6 +67,8 @@ export type Exchange =
     }
   | {
       status: 'done';
+      /** Identifies the bytes Rust keeps of a binary body. */
+      requestId: string;
       /** Safe to show: protected values are hidden. */
       sent: HttpRequestSpec;
       /** The request with opaque markers, to copy it with values while unlocked. */
@@ -242,6 +244,7 @@ export function createResponseStore(
         if (!isCurrent(input.endpointId, requestId)) return;
         record(input.endpointId, {
           status: 'done',
+          requestId,
           sent: maskRequest(built.request),
           template: built.request,
           sealedValues: sealedValuesOf(built.request, input),

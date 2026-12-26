@@ -1,5 +1,6 @@
 mod cause;
 mod client;
+pub mod download;
 mod probe;
 mod protected;
 mod types;
@@ -44,6 +45,7 @@ impl HttpRequests {
 #[tauri::command]
 pub async fn http_send(
     requests: State<'_, HttpRequests>,
+    bodies: State<'_, download::BinaryBodies>,
     vault: State<'_, VaultService>,
     request_id: String,
     request: SendRequest,
@@ -56,6 +58,7 @@ pub async fn http_send(
     let (request, secrets) = protected::prepare(request, protected.as_ref(), &vault)?;
     let (canceller, cancelled) = oneshot::channel();
     requests.register(request_id.clone(), canceller);
+    let body_id = request_id.clone();
     let progress: probe::Progress = Arc::new(move |timing| {
         // The window may be gone; the request still has to finish.
         let _ = progress.send(timing);
@@ -63,7 +66,12 @@ pub async fn http_send(
     let result = client::send(request, &options, cancelled, progress).await;
     requests.finish(&request_id);
     result
-        .map(|response| secrets.mask_response(response))
+        .map(|mut response| {
+            if let Some(bytes) = response.binary_body.take() {
+                bodies.keep(body_id, bytes);
+            }
+            secrets.mask_response(response)
+        })
         .map_err(|error| secrets.mask_error(error))
 }
 

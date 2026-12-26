@@ -165,6 +165,7 @@ describe('response tabs', () => {
     await renderAndSend(httpResponse({ headers: [], bodyText: 'ana y ana' }));
     await screen.findByText('ana y ana');
 
+    fireEvent.click(screen.getByRole('button', { name: es.response.body.find }));
     fireEvent.change(screen.getByLabelText(es.response.body.search), { target: { value: 'ana' } });
 
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(es.response.body.matches(2));
@@ -179,9 +180,29 @@ describe('response tabs', () => {
       }),
     );
 
-    expect(
-      await screen.findByText(es.response.body.binary('image/png', '2.0 KB')),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('image/png · 2.0 KB')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: es.response.body.save })).toBeInTheDocument();
+  });
+
+  it('should_show_only_the_start_of_a_large_body_until_asked_for_all', async () => {
+    const bodyText = Array.from({ length: 2500 }, (_, line) => `line ${line}`).join('\n');
+    await renderAndSend(httpResponse({ headers: [], bodyText }));
+
+    fireEvent.click(await screen.findByRole('button', { name: es.response.body.showAll }));
+
+    expect(document.querySelector('pre')?.textContent).toContain('line 2499');
+  });
+
+  it('should_show_how_long_each_phase_took', async () => {
+    await renderAndSend(
+      httpResponse({ phases: [{ phase: 'dns', ms: 12 }], serverAddress: '10.0.0.1:443' }),
+    );
+    await screen.findByRole('tab', { name: es.response.tabs.timings });
+
+    openTab(es.response.tabs.timings);
+
+    expect(responsePanel().getByText(es.response.timings.phases.dns)).toBeInTheDocument();
+    expect(responsePanel().getByText(es.response.timings.server('10.0.0.1:443'))).toBeVisible();
   });
 });
 

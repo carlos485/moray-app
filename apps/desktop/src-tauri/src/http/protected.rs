@@ -484,6 +484,7 @@ mod tests {
                 value: "TOPSECRET".to_owned(),
             }],
             body_text: Some("{\"echo\":\"TOPSECRET\"}".to_owned()),
+            binary_body: None,
             size: 20,
             time_ms: 1,
             phases: vec![],
