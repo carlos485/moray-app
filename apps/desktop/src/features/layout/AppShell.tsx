@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { es } from '../../i18n/es';
 import { getCollectionWorkspace } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
-import { Button } from '../../ui/Button';
 import type { ContextMenuItem } from '../../ui/ContextMenu';
 import { SyncNotices } from '../sync/SyncNotices';
-import { CollectionPicker } from '../collections/CollectionPicker';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
 import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
+import { HomeScreen } from '../home/HomeScreen';
 import { ImportDialog } from '../import/ImportDialog';
 import { IconRail } from './IconRail';
 import { StatusBar } from './StatusBar';
@@ -75,20 +74,6 @@ function MainView({ collectionId }: { collectionId: string }) {
   );
 }
 
-function EmptyState() {
-  const [pickerOpen, setPickerOpen] = useState(false);
-
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3">
-      <p className="text-fg-muted">{es.main.noCollections}</p>
-      <Button variant="primary" onClick={() => setPickerOpen(true)}>
-        {es.main.createFirst}
-      </Button>
-      {pickerOpen && <CollectionPicker onClose={() => setPickerOpen(false)} />}
-    </div>
-  );
-}
-
 type Panel = 'environments' | 'variables';
 
 function CollectionPanel({
@@ -110,6 +95,7 @@ function CollectionPanel({
 }
 
 export function AppShell() {
+  const { workspace } = useStores();
   const openIds = useWorkspace((state) => state.workspace.openCollectionIds);
   const activeId = useWorkspace((state) => state.workspace.activeCollectionId);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -132,6 +118,7 @@ export function AppShell() {
       <TopBar
         activeCollectionId={activeId}
         onCreateEnvironment={() => setPanel('environments')}
+        onHome={() => void workspace.getState().showHome()}
         menuItems={menuItems}
       />
       {contentLoadFailed && (
@@ -149,7 +136,10 @@ export function AppShell() {
           <MainView collectionId={activeId} />
         </div>
       ) : (
-        <EmptyState />
+        <HomeScreen
+          onCustomVariables={() => setCustomVariablesOpen(true)}
+          onSettings={() => setSettingsOpen(true)}
+        />
       )}
       <StatusBar collectionId={activeId} />
       <SyncNotices />

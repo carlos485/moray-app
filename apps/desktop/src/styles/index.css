@@ -38,6 +38,7 @@
   --selsoft: #dce6fa;
   --chip: #edeff2;
   --pop: #ffffff;
+  --card: #ffffff;
   --wash-opacity: 0.3;
   --border-strong: #c4c7ce;
   --syn-key: #871094;
@@ -69,6 +70,7 @@
   --selsoft: #2e3a52;
   --chip: #2f3238;
   --pop: #2b2d30;
+  --card: #26282b;
   --wash-opacity: 0.22;
   --border-strong: #43454a;
   --syn-key: #c77dbb;
@@ -100,6 +102,7 @@
   --color-selsoft: var(--selsoft);
   --color-chip: var(--chip);
   --color-pop: var(--pop);
+  --color-card: var(--card);
   --color-method-get: var(--method-get);
   --color-method-post: var(--method-post);
   --color-method-put: var(--method-put);
@@ -155,6 +158,10 @@ li {
     border-color 120ms ease,
     color 120ms ease,
     opacity 120ms ease;
+}
+
+.card-hover:hover {
+  background-color: var(--chip);
 }
 
 @keyframes pop-in {

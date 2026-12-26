@@ -13,6 +13,7 @@ import {
   pruneEndpoints,
   pruneWorkspace,
   selectEndpoint,
+  showHome,
   type WorkspaceState,
 } from './workspace-logic';
 
@@ -25,6 +26,7 @@ export interface WorkspaceStore {
   openCollection: (collectionId: string) => Promise<void>;
   activateCollection: (collectionId: string) => Promise<void>;
   closeCollection: (collectionId: string) => Promise<void>;
+  showHome: () => Promise<void>;
   openEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   selectEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   closeEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
@@ -62,6 +64,7 @@ export function createWorkspaceStore(database: SqlDatabase): WorkspaceStoreApi {
       activateCollection: (collectionId) =>
         apply((state) => activateCollection(state, collectionId)),
       closeCollection: (collectionId) => apply((state) => closeCollection(state, collectionId)),
+      showHome: () => apply(showHome),
       openEndpoint: (collectionId, endpointId) =>
         apply((state) => openEndpoint(state, collectionId, endpointId)),
       selectEndpoint: (collectionId, endpointId) =>

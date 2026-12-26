@@ -62,6 +62,7 @@ const serverCollection = (overrides: Row = {}): Row => ({
   owner_id: 'owner',
   name: 'Pagos',
   description: '',
+  color: 'siena',
   auth: { type: 'none' },
   updated_at: SERVER_NOW,
   updated_by: 'owner',

@@ -14,19 +14,22 @@ async function renderApp(): Promise<Stores> {
 }
 
 async function createCollectionFromEmptyState() {
-  fireEvent.click(await screen.findByRole('button', { name: es.main.createFirst }));
-  fireEvent.click(screen.getByRole('button', { name: es.picker.newCollection }));
-  fireEvent.change(screen.getByLabelText(es.picker.newCollectionName), {
+  fireEvent.click(
+    await screen.findByRole('button', { name: new RegExp(es.home.empty.create.title) }),
+  );
+  const dialog = await screen.findByRole('dialog', { name: es.newCollection.title });
+  fireEvent.change(within(dialog).getByLabelText(es.newCollection.name), {
     target: { value: COLLECTION_NAME },
   });
-  fireEvent.click(screen.getByRole('button', { name: es.common.create }));
+  fireEvent.click(within(dialog).getByLabelText(es.newCollection.firstEndpoint));
+  fireEvent.click(within(dialog).getByRole('button', { name: es.newCollection.submit }));
 }
 
 describe('App', () => {
   it('should_show_empty_state_when_there_are_no_collections', async () => {
     await renderApp();
 
-    expect(await screen.findByText(es.main.noCollections)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: es.home.empty.title })).toBeInTheDocument();
   });
 
   it('should_open_tab_and_sidebar_when_collection_is_created', async () => {

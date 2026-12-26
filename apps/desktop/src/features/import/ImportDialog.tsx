@@ -5,9 +5,11 @@ import { getActiveEnvironmentId } from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { ImportFileCard, type ChosenFile } from './ImportFileCard';
+import { ImportPreview } from './ImportPreview';
+import { ImportSourceTabs } from './ImportSourceTabs';
 import { failureMessage, warningMessage } from './import-messages';
 import {
-  IMPORT_SOURCES,
   countEndpoints,
   needsTargetCollection,
   parseImport,
@@ -15,12 +17,26 @@ import {
   type ParsedImport,
 } from './parse-source';
 
+type ReadyImport = Exclude<ParsedImport, { kind: 'failed' }>;
+
+const INPUT_CLASS =
+  'rounded-md border border-border-strong bg-field px-2.5 py-1.5 text-fg focus:border-accent focus:outline-none';
+
+function submitLabel(parsed: ReadyImport | null): string {
+  if (parsed?.kind === 'collection') {
+    return es.importer.submitCollection(countEndpoints(parsed.collection));
+  }
+  if (parsed?.kind === 'curl') return es.importer.submitEndpoint;
+  if (parsed?.kind === 'environment') return es.importer.submitEnvironment;
+  return es.importer.submit;
+}
+
 interface Outcome {
   message: string;
   warnings: string[];
 }
 
-function resultOf(parsed: Exclude<ParsedImport, { kind: 'failed' }>, message: string): Outcome {
+function resultOf(parsed: ReadyImport, message: string): Outcome {
   return { message, warnings: parsed.warnings.map(warningMessage) };
 }
 
@@ -31,6 +47,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const workspaceState = useWorkspace((state) => state.workspace);
   const [source, setSource] = useState<ImportSource>('postmanCollection');
   const [text, setText] = useState('');
+  const [file, setFile] = useState<ChosenFile | null>(null);
+  const [collectionName, setCollectionName] = useState<string | null>(null);
   const [targetId, setTargetId] = useState(
     workspaceState.activeCollectionId ?? collections[0]?.id ?? '',
   );
@@ -51,13 +69,14 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const canSubmit =
     parsed !== null && parsed.kind !== 'failed' && (!needsTarget || targetId !== '');
 
-  const apply = async (ready: Exclude<ParsedImport, { kind: 'failed' }>): Promise<Outcome> => {
+  const apply = async (ready: ReadyImport): Promise<Outcome> => {
     switch (ready.kind) {
       case 'collection': {
-        const id = await data.getState().importCollection(ready.collection);
+        const name = collectionName?.trim() || ready.collection.name;
+        const collection = { ...ready.collection, name };
+        const id = await data.getState().importCollection(collection);
         await workspace.getState().openCollection(id);
-        const count = countEndpoints(ready.collection);
-        return resultOf(ready, es.importer.results.collection(ready.collection.name, count));
+        return resultOf(ready, es.importer.results.collection(name, countEndpoints(collection)));
       }
       case 'curl': {
         const id = await data.getState().importEndpoint(targetId, ready.endpoint);
@@ -85,8 +104,17 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const readFile = async (file: File | undefined) => {
-    if (file) setText(await file.text());
+  const readFile = async (chosen: File) => {
+    setText(await chosen.text());
+    setFile({ name: chosen.name, size: chosen.size });
+    setCollectionName(null);
+  };
+
+  const changeSource = (next: ImportSource) => {
+    setSource(next);
+    setText('');
+    setFile(null);
+    setCollectionName(null);
   };
 
   if (outcome) {
@@ -116,37 +144,38 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       title={es.importer.title}
+      widthRem={42.5}
       onClose={onClose}
       footer={
         <>
           <Button onClick={onClose}>{es.common.cancel}</Button>
           <Button variant="primary" disabled={!canSubmit} onClick={() => void submit()}>
-            {es.importer.submit}
+            {submitLabel(canSubmit ? parsed : null)}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          {es.importer.source}
-          <select
-            value={source}
-            className="rounded border border-border-strong bg-field px-2 py-1"
-            onChange={(event) => setSource(event.target.value as ImportSource)}
-          >
-            {IMPORT_SOURCES.map((candidate) => (
-              <option key={candidate} value={candidate}>
-                {es.importer.sources[candidate]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-col gap-3.5">
+        <ImportSourceTabs value={source} onChange={changeSource} />
+        <ImportFileCard file={file} onChoose={(chosen) => void readFile(chosen)} />
+        {file === null && (
+          <label className="flex flex-col gap-1.25 text-fg-muted">
+            {es.importer.pasteLabel}
+            <textarea
+              value={text}
+              rows={source === 'curl' ? 6 : 5}
+              spellCheck={false}
+              className={`${INPUT_CLASS} font-mono text-xs`}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+        )}
         {needsTarget && (
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.25 text-fg-muted">
             {es.importer.targetCollection}
             <select
               value={targetId}
-              className="rounded border border-border-strong bg-field px-2 py-1"
+              className={INPUT_CLASS}
               onChange={(event) => setTargetId(event.target.value)}
             >
               {collections.map((collection) => (
@@ -162,33 +191,40 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             {es.importer.noCollectionForTarget}
           </p>
         )}
-        <label className="flex flex-col gap-1">
-          {es.importer.pasteLabel}
-          <textarea
-            value={text}
-            rows={8}
-            spellCheck={false}
-            className="rounded border border-border-strong bg-field px-2 py-1 font-mono text-xs"
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-        <label className="flex items-center gap-2 text-xs text-fg-muted">
-          {es.importer.chooseFile}
-          <input
-            type="file"
-            accept=".json,.yaml,.yml,.txt,.sh,.bat"
-            onChange={(event) => void readFile(event.target.files?.[0])}
-          />
-        </label>
+        {parsed?.kind === 'collection' && (
+          <label className="flex flex-col gap-1.25 text-fg-muted">
+            {es.importer.collectionName}
+            <input
+              value={collectionName ?? parsed.collection.name}
+              className={INPUT_CLASS}
+              onChange={(event) => setCollectionName(event.target.value)}
+            />
+          </label>
+        )}
+        {parsed && parsed.kind !== 'failed' && <ImportPreview parsed={parsed} />}
         {parsed?.kind === 'environment' && parsed.baseUrlCandidate && (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
               checked={useBaseUrl}
+              className="accent-accent"
               onChange={(event) => setUseBaseUrl(event.target.checked)}
             />
             {es.importer.useBaseUrl(parsed.baseUrlCandidate)}
           </label>
+        )}
+        {parsed && parsed.kind !== 'failed' && parsed.warnings.length > 0 && (
+          <div
+            role="status"
+            className="rounded-md border border-warn/50 bg-warn/10 px-2.5 py-2 leading-[18px]"
+          >
+            <ul className="list-disc pl-4">
+              {parsed.warnings.map((warning) => {
+                const message = warningMessage(warning);
+                return <li key={message}>{message}</li>;
+              })}
+            </ul>
+          </div>
         )}
         {(parseError ?? error) && (
           <p role="alert" className="text-xs text-method-delete">

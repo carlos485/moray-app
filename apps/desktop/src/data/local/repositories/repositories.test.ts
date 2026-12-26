@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { CollectionColor } from '../../../core/collections/collection-color';
 import { HttpMethod } from '../../../core/model';
 import type { CustomTarget } from '../../../core/variables/types';
 import { createMigratedDatabase } from '../../../test/memory-database';
@@ -112,6 +113,24 @@ describe('collections', () => {
       auth: { type: 'bearer', token: 't' },
     });
     expect(await listCollections(database)).toHaveLength(1);
+  });
+
+  it('should_default_the_color_and_keep_the_one_that_is_set', async () => {
+    expect(await getCollection(database, COLLECTION_ID)).toMatchObject({ color: 'siena' });
+
+    await updateCollection(database, COLLECTION_ID, { color: CollectionColor.Salvia });
+
+    expect(await getCollection(database, COLLECTION_ID)).toMatchObject({ color: 'salvia' });
+  });
+
+  it('should_queue_the_color_for_sync_when_it_changes', async () => {
+    await updateCollection(database, COLLECTION_ID, { color: CollectionColor.Ultramar });
+
+    const queued = await database.select<{ payload: string }>(
+      "SELECT payload FROM outbox WHERE table_name = 'collections' AND row_id = ?",
+      [COLLECTION_ID],
+    );
+    expect(JSON.parse(queued[0].payload)).toMatchObject({ color: 'ultramar' });
   });
 
   it('should_hide_the_collection_and_its_content_after_deleting_it', async () => {

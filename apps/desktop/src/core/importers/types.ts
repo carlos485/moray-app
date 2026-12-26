@@ -1,3 +1,4 @@
+import type { CollectionColor } from '../collections/collection-color';
 import type { Auth, Endpoint } from '../model';
 
 export interface ImportedEndpoint extends Endpoint {
@@ -28,6 +29,8 @@ export interface ImportedEnvironment {
 export interface ImportedCollection {
   name: string;
   description: string;
+  /** Imports from other tools carry no color: the collection gets the default one. */
+  color?: CollectionColor;
   auth: Auth;
   /** Endpoints that live directly in the collection. */
   endpoints: ImportedEndpoint[];

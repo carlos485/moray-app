@@ -7,6 +7,7 @@ import type {
   ImportedCollection,
   ImportedEndpoint,
   ImportedEnvironment,
+  ImportedFolder,
 } from '../../core/importers/types';
 
 export type ImportSource = 'curl' | 'postmanCollection' | 'postmanEnvironment' | 'openapi';
@@ -68,8 +69,8 @@ export function parseImport(
   return parseCollection(source, text);
 }
 
-export function countEndpoints(collection: ImportedCollection): number {
-  const inFolders = (folders: ImportedCollection['folders']): number =>
+export function countEndpoints(collection: Pick<ImportedFolder, 'endpoints' | 'folders'>): number {
+  const inFolders = (folders: ImportedFolder[]): number =>
     folders.reduce(
       (total, folder) => total + folder.endpoints.length + inFolders(folder.folders),
       0,

@@ -1,3 +1,4 @@
+import type { CollectionColor } from '../../core/collections/collection-color';
 import type { Auth, Endpoint } from '../../core/model';
 import type { Variable } from '../../core/variables/types';
 
@@ -5,6 +6,7 @@ export interface CollectionRecord {
   id: string;
   name: string;
   description: string;
+  color: CollectionColor;
   auth: Auth;
   rev: number;
 }

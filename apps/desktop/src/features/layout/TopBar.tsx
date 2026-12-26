@@ -9,16 +9,28 @@ import { UserMenu } from './UserMenu';
 interface TopBarProps {
   activeCollectionId: string | null;
   onCreateEnvironment: () => void;
+  onHome: () => void;
   menuItems: ContextMenuItem[];
 }
 
 /** Logo, collection tabs, active environment, sync state and the user's menu (SPEC §3.1). */
-export function TopBar({ activeCollectionId, onCreateEnvironment, menuItems }: TopBarProps) {
+export function TopBar({
+  activeCollectionId,
+  onCreateEnvironment,
+  onHome,
+  menuItems,
+}: TopBarProps) {
   return (
     <header className="flex h-10 shrink-0 items-stretch border-b border-border bg-bar">
-      <div className="flex w-10 shrink-0 items-center justify-center">
+      <button
+        type="button"
+        aria-label={es.home.goHome}
+        title={es.home.goHome}
+        className="flex w-10 shrink-0 items-center justify-center hover:bg-chip"
+        onClick={onHome}
+      >
         <Logo size={22} label={es.app.name} />
-      </div>
+      </button>
       <div className="min-w-0 flex-1">
         <CollectionTabs />
       </div>

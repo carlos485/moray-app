@@ -105,6 +105,7 @@ export async function writeImportedCollection(
     id: collectionId,
     name: imported.name,
     description: imported.description,
+    color: imported.color,
     auth: imported.auth,
   });
   try {

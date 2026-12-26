@@ -44,6 +44,11 @@ export function activateCollection(state: WorkspaceState, collectionId: string):
     : state;
 }
 
+/** Shows the home screen without closing anything: the open tabs stay where they are. */
+export function showHome(state: WorkspaceState): WorkspaceState {
+  return state.activeCollectionId === null ? state : { ...state, activeCollectionId: null };
+}
+
 /** Closing the active tab activates its right neighbour, or the left one when it was the last. */
 export function closeCollection(state: WorkspaceState, collectionId: string): WorkspaceState {
   const index = state.openCollectionIds.indexOf(collectionId);

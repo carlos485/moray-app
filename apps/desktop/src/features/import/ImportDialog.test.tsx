@@ -10,10 +10,8 @@ async function openImportDialog() {
   return screen.findByRole('dialog', { name: es.importer.title });
 }
 
-function choose(dialog: HTMLElement, label: string) {
-  fireEvent.change(within(dialog).getByLabelText(es.importer.source), {
-    target: { value: label },
-  });
+function choose(dialog: HTMLElement, source: keyof typeof es.importer.tabs) {
+  fireEvent.click(within(dialog).getByRole('tab', { name: es.importer.tabs[source] }));
 }
 
 function paste(dialog: HTMLElement, text: string) {
@@ -32,7 +30,7 @@ describe('import dialog', () => {
       dialog,
       `curl -X POST https://api.test/users -H 'Content-Type: application/json' -d '{"a":1}'`,
     );
-    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submit }));
+    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submitEndpoint }));
 
     await screen.findByText(es.importer.results.endpoint('POST /users'));
     const saved = stores.data.getState().contents[collectionId].endpoints;
@@ -44,7 +42,7 @@ describe('import dialog', () => {
     const dialog = await openImportDialog();
 
     paste(dialog, JSON.stringify(postmanCollection));
-    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submit }));
+    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submitCollection(5) }));
 
     await screen.findByText(es.importer.results.collection('Pagos API', 5));
     expect(screen.getByText(es.importer.warnings.scriptsNotConverted('Login'))).toBeInTheDocument();
@@ -61,7 +59,7 @@ describe('import dialog', () => {
     expect(
       within(dialog).getByLabelText(es.importer.useBaseUrl('https://qa.api.pagos.test/v1')),
     ).toBeChecked();
-    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submit }));
+    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submitEnvironment }));
 
     await waitFor(() => {
       const environments = stores.data.getState().contents[collectionId].environments;
@@ -71,6 +69,34 @@ describe('import dialog', () => {
       name: 'QA',
       baseUrl: 'https://qa.api.pagos.test/v1',
     });
+  });
+
+  it('should_preview_the_folders_and_warn_before_importing_a_collection', async () => {
+    await renderAppWithEndpoint();
+    const dialog = await openImportDialog();
+
+    paste(dialog, JSON.stringify(postmanCollection));
+
+    expect(within(dialog).getByText(es.importer.willCreate)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(es.importer.collectionName)).toHaveValue('Pagos API');
+    expect(
+      within(dialog).getByText(es.importer.warnings.scriptsNotConverted('Login')),
+    ).toBeInTheDocument();
+  });
+
+  it('should_name_the_new_collection_as_typed_in_the_preview', async () => {
+    const { stores } = await renderAppWithEndpoint();
+    const dialog = await openImportDialog();
+
+    paste(dialog, JSON.stringify(postmanCollection));
+    fireEvent.change(within(dialog).getByLabelText(es.importer.collectionName), {
+      target: { value: 'Cobros' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: es.importer.submitCollection(5) }));
+
+    await screen.findByText(es.importer.results.collection('Cobros', 5));
+    const names = stores.data.getState().collections.map((collection) => collection.name);
+    expect(names).toContain('Cobros');
   });
 
   it('should_explain_what_is_wrong_and_not_allow_importing_when_the_text_is_invalid', async () => {

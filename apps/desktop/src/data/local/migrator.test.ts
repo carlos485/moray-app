@@ -13,7 +13,7 @@ describe('migrate', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([1, 2, 3, 4]);
+    expect(applied).toEqual([1, 2, 3, 4, 5]);
     expect(await tables(database)).toEqual(
       expect.arrayContaining([
         'collections',

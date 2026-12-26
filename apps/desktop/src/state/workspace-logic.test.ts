@@ -10,6 +10,7 @@ import {
   pruneEndpoints,
   pruneWorkspace,
   selectEndpoint,
+  showHome,
 } from './workspace-logic';
 
 const COLLECTION_A = 'collection-a';
@@ -32,6 +33,19 @@ describe('collection tabs', () => {
 
   it('should_ignore_activation_when_collection_is_not_open', () => {
     expect(activateCollection(EMPTY_WORKSPACE, COLLECTION_A)).toBe(EMPTY_WORKSPACE);
+  });
+
+  it('should_show_the_home_screen_without_closing_any_tab', () => {
+    const state = showHome(openThree());
+
+    expect(state.activeCollectionId).toBeNull();
+    expect(state.openCollectionIds).toEqual([COLLECTION_A, COLLECTION_B, COLLECTION_C]);
+  });
+
+  it('should_reactivate_a_tab_after_showing_the_home_screen', () => {
+    const state = activateCollection(showHome(openThree()), COLLECTION_B);
+
+    expect(state.activeCollectionId).toBe(COLLECTION_B);
   });
 
   it('should_activate_right_neighbour_when_active_tab_is_closed', () => {

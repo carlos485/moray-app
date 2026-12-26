@@ -261,7 +261,7 @@ describe('migration 2 on a database that already has data', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([2, 3, 4]);
+    expect(applied).toEqual([2, 3, 4, 5]);
     const entries = await listOutbox(database);
     expect(entries.map((entry) => entry.rowId)).toEqual(['c1', 'parent', 'child', 'e1']);
     expect(entries.every((entry) => entry.operation === 'upsert' && entry.baseRev === 0)).toBe(
