@@ -1489,6 +1489,9 @@ export const es = {
     onlyYou: 'Solo tú',
     pathVariable: 'path variable',
     variable: 'variable',
+    ready: 'Listo',
+    sending: 'Enviando…',
+    cancelled: 'Cancelada',
     drafts: (count: number) => (count === 1 ? '1 borrador' : `${count} borradores`),
   },
 } as const;

@@ -1,7 +1,8 @@
 import type { EnvironmentRecord } from '../../data/local/records';
 import { es } from '../../i18n/es';
-import { useCollectionData, useWorkspace } from '../../state/stores-context';
-import { getActiveEnvironmentId } from '../../state/workspace-logic';
+import type { Exchange } from '../../state/response-store';
+import { useCollectionData, useResponses, useWorkspace } from '../../state/stores-context';
+import { getActiveEnvironmentId, getCollectionWorkspace } from '../../state/workspace-logic';
 import { useSyncState } from '../sync/use-sync';
 import { VaultStatusButton } from '../vault/VaultStatusButton';
 import packageInfo from '../../../package.json';
@@ -15,6 +16,21 @@ function activeEnvironmentSummary(
   if (environments.length === 0) return es.status.noEnvironments;
   if (!active) return es.status.noActiveEnvironment;
   return active.baseUrl ? `${active.name} · ${active.baseUrl}` : active.name;
+}
+
+function sendStateLabel(exchange: Exchange | undefined): string {
+  if (exchange?.status === 'sending') return es.status.sending;
+  const wasCancelled = exchange?.status === 'failed' && exchange.failure.kind === 'cancelled';
+  return wasCancelled ? es.status.cancelled : es.status.ready;
+}
+
+/** Where the selected request stands. */
+function SendState({ collectionId }: { collectionId: string }) {
+  const endpointId = useWorkspace(
+    (state) => getCollectionWorkspace(state.workspace, collectionId).selectedEndpointId,
+  );
+  const exchange = useResponses((state) => (endpointId ? state.exchanges[endpointId] : undefined));
+  return endpointId ? <span>{sendStateLabel(exchange)}</span> : null;
 }
 
 /** What the two highlight colours of the editor mean. */
@@ -66,6 +82,7 @@ export function StatusBar({
       )}
       <span className="flex-1" />
       {newTab && <span>{es.newTab.statusHint}</span>}
+      {!newTab && collectionId && <SendState collectionId={collectionId} />}
       {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
       <VaultStatusButton />
       {pending !== undefined && <span>{es.sync.pendingCount(pending)}</span>}
