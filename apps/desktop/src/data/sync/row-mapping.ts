@@ -7,6 +7,7 @@ import { SECRET_VALUES_TABLE } from '../local/migrations/003-secret-values';
 import { PROTECTED_VALUE_COLUMNS } from '../local/migrations/004-protected-values';
 import { COLLECTION_COLOR_COLUMN } from '../local/migrations/005-collection-color';
 import { ENVIRONMENT_COLOR_COLUMN } from '../local/migrations/006-environment-color';
+import { PATH_PARAMS_COLUMN } from '../local/migrations/007-path-params';
 import { byteaHexToBase64 } from '../../core/vault/bytea';
 
 const AUDIT_COLUMNS = ['rev', 'updated_at', 'updated_by'];
@@ -15,6 +16,10 @@ const LOCAL_ONLY_COLUMNS: Partial<Record<SyncTable, string[]>> = { collections: 
 const LATER_COLUMNS: Partial<Record<SyncTable, string[]>> = {
   collections: [COLLECTION_COLOR_COLUMN],
   environments: [ENVIRONMENT_COLOR_COLUMN],
+  endpoints: [PATH_PARAMS_COLUMN],
+};
+const LATER_JSON_COLUMNS: Partial<Record<SyncTable, string[]>> = {
+  endpoints: [PATH_PARAMS_COLUMN],
 };
 const SHARED_SECRET_VALUE_COLUMN = 'value';
 /** Tables whose rows carry a protected value next to the regular columns. */
@@ -37,7 +42,7 @@ function specOf(table: SyncTable): TableSpec {
       ...(LOCAL_ONLY_COLUMNS[table] ?? []),
       ...AUDIT_COLUMNS,
     ],
-    json: synced.jsonColumns ?? [],
+    json: [...(synced.jsonColumns ?? []), ...(LATER_JSON_COLUMNS[table] ?? [])],
     booleans: booleanColumns(table),
   };
 }
@@ -47,6 +52,8 @@ function isProtectedValueColumn(column: string): boolean {
 }
 
 function toLocalValue(spec: TableSpec, column: string, value: unknown): SqlValue {
+  // A server still without the column sends nothing: the endpoint has no path params.
+  if (column === PATH_PARAMS_COLUMN) return JSON.stringify(value ?? []);
   if (value === null || value === undefined) return null;
   if (isProtectedValueColumn(column) && typeof value === 'string') return byteaHexToBase64(value);
   if (spec.json.includes(column)) return JSON.stringify(value);

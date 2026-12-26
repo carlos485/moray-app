@@ -36,10 +36,19 @@ export enum HttpMethod {
   Options = 'OPTIONS',
 }
 
+/** The value of a `:name` segment of the URL; it belongs to its endpoint only (SPEC §6.3). */
+export interface PathParam {
+  name: string;
+  value: string;
+  description?: string;
+}
+
 export interface Endpoint {
   method: HttpMethod;
   url: string;
   params: KeyValue[];
+  /** Only the ones with a value or a description; the URL decides which exist. */
+  pathParams?: PathParam[];
   headers: KeyValue[];
   body: Body;
   auth: Auth;

@@ -1,4 +1,5 @@
-import type { Auth, Body, HttpMethod, KeyValue } from '../../../core/model';
+import type { Auth, Body, HttpMethod, KeyValue, PathParam } from '../../../core/model';
+import { prunePathParams } from '../../../core/url/path-params';
 import type { SqlDatabase, SqlStatement } from '../database';
 import type { EndpointRecord } from '../records';
 import { NOT_DELETED, nowIso, parseJson, softDelete } from '../sql';
@@ -11,6 +12,7 @@ interface EndpointRow {
   method: string;
   url: string;
   params: string;
+  path_params: string;
   headers: string;
   body: string;
   auth: string;
@@ -21,10 +23,12 @@ interface EndpointRow {
 }
 
 const SELECT_COLUMNS = `id, collection_id, folder_id, name, method, url, params, headers, body, auth,
-  pre_script, post_script, sort_order, rev`;
+  pre_script, post_script, sort_order, rev, path_params`;
 
 function toRecord(row: EndpointRow): EndpointRecord {
+  const pathParams = parseJson<PathParam[]>(row.path_params);
   return {
+    ...(pathParams.length > 0 && { pathParams }),
     id: row.id,
     collectionId: row.collection_id,
     folderId: row.folder_id,
@@ -72,8 +76,8 @@ export async function createEndpoint(
   await database.transaction([
     {
       query: `INSERT INTO endpoints (id, collection_id, folder_id, name, method, url, params, headers, body,
-                auth, pre_script, post_script, sort_order, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                auth, pre_script, post_script, sort_order, updated_at, path_params)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       values: [
         endpoint.id,
         endpoint.collectionId,
@@ -89,6 +93,7 @@ export async function createEndpoint(
         endpoint.postScript,
         endpoint.sortOrder,
         nowIso(),
+        JSON.stringify(endpoint.pathParams ?? []),
       ],
     },
   ]);
@@ -97,7 +102,8 @@ export async function createEndpoint(
 function updateStatement(endpoint: EndpointRecord): SqlStatement {
   return {
     query: `UPDATE endpoints SET folder_id = ?, name = ?, method = ?, url = ?, params = ?, headers = ?,
-              body = ?, auth = ?, pre_script = ?, post_script = ?, sort_order = ?, updated_at = ?
+              body = ?, auth = ?, pre_script = ?, post_script = ?, sort_order = ?, updated_at = ?,
+              path_params = ?
             WHERE id = ?`,
     values: [
       endpoint.folderId,
@@ -112,6 +118,8 @@ function updateStatement(endpoint: EndpointRecord): SqlStatement {
       endpoint.postScript,
       endpoint.sortOrder,
       nowIso(),
+      // Values of segments no longer in the URL stay in the draft until here.
+      JSON.stringify(prunePathParams(endpoint.url, endpoint.pathParams)),
       endpoint.id,
     ],
   };
