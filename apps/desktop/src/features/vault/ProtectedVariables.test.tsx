@@ -140,7 +140,7 @@ describe('protected variables', () => {
     fireEvent.click(within(editor).getByRole('button', { name: es.vault.unlockValue }));
     const unlock = await screen.findByRole('dialog', { name: es.vault.unlock.openTitle });
     typeInto(unlock, es.vault.unlock.masterKey, MASTER_KEY);
-    fireEvent.click(within(unlock).getByRole('button', { name: es.vault.unlock.submit }));
+    fireEvent.click(within(unlock).getByRole('button', { name: es.vault.newDevice.submit }));
 
     expect(await within(editor).findByDisplayValue(SECRET)).toBeInTheDocument();
   });

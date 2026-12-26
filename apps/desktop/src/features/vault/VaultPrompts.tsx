@@ -1,3 +1,4 @@
+import { NewDeviceDialog } from './NewDeviceDialog';
 import { RecoveryCodeDialog } from './RecoveryCodeDialog';
 import { SetupDialog } from './SetupDialog';
 import { UnlockDialog } from './UnlockDialog';
@@ -7,10 +8,13 @@ import { useAutoLockWhenHidden, useVault } from './use-vault';
 export function VaultPrompts({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const prompt = useVault((state) => state.prompt);
   const recoveryCode = useVault((state) => state.recoveryCode);
+  const deviceOpen = useVault((state) => state.status.deviceOpen);
   useAutoLockWhenHidden();
 
   if (recoveryCode !== null) return <RecoveryCodeDialog code={recoveryCode} />;
   if (prompt?.kind === 'setup') return <SetupDialog />;
-  if (prompt?.kind === 'master') return <UnlockDialog onOpenSettings={onOpenSettings} />;
+  if (prompt?.kind === 'master') {
+    return deviceOpen ? <UnlockDialog onOpenSettings={onOpenSettings} /> : <NewDeviceDialog />;
+  }
   return null;
 }

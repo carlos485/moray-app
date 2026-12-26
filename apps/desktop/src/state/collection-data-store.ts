@@ -66,6 +66,10 @@ import { newId } from '../data/local/sql';
 import { overlayUnsavedDrafts, upsertDraft } from './draft-records';
 import { createDraftWriter } from './draft-writer';
 import { endpointIdsInFolder } from './folder-tree';
+import {
+  listProtectedVariables,
+  type ProtectedVariable,
+} from '../data/local/repositories/protected-variables';
 
 export interface CollectionContent {
   folders: FolderRecord[];
@@ -122,6 +126,8 @@ export interface CollectionDataStore {
   loadAllContents: () => Promise<void>;
   /** Counts and last change of every collection, for the picker. */
   loadSummaries: () => Promise<CollectionSummary[]>;
+  /** For the vault page: protected variables across collections and personal ones. */
+  loadProtectedVariables: () => Promise<ProtectedVariable[]>;
 }
 
 export type CollectionDataStoreApi = StoreApi<CollectionDataStore>;
@@ -386,6 +392,7 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         await get().loadCollections();
       },
       loadSummaries: () => listCollectionSummaries(database),
+      loadProtectedVariables: () => listProtectedVariables(database),
       loadAllContents: async () => {
         await Promise.all(get().collections.map((collection) => loadContent(collection.id)));
       },

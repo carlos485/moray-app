@@ -903,14 +903,13 @@ export const es = {
       useBiometric: 'Usar Windows Hello en este equipo',
       biometricHint: 'Desbloquea con huella, rostro o PIN en lugar de escribir la clave maestra.',
       activate: 'Activar',
+      renewedTitle: 'Nuevo código de recuperación',
       keepUnlocked: 'Mantener desbloqueado durante',
       minutes: (count: number) => (count === 1 ? '1 minuto' : `${count} minutos`),
     },
     unlock: {
       unlockTitle: 'Desbloquear variables protegidas',
-      openTitle: 'Abrir la bóveda en este equipo',
-      openBody:
-        'Ingresa tu clave maestra una vez para usar tus variables protegidas en este equipo.',
+      openTitle: 'Abrir tu bóveda en este equipo',
       forView: 'Para ver',
       masterKey: 'Clave maestra',
       or: 'o con tu clave maestra',
@@ -922,12 +921,43 @@ export const es = {
         `Quedarán visibles ${minutes === 1 ? '1 minuto' : `${minutes} minutos`}`,
       changeInSettings: 'Cambiar en Ajustes',
     },
+    newDevice: {
+      heading: 'Este equipo todavía no tiene acceso',
+      body: (count: number) =>
+        `Tus colecciones ya se sincronizaron, pero ${
+          count === 1
+            ? 'tu variable protegida llega cifrada'
+            : `tus ${count} variables protegidas llegan cifradas`
+        }. Escribe tu clave maestra una vez para poder usarlas aquí.`,
+      connectedAs: (email: string) => `Conectado como ${email}`,
+      biometricHint: 'Después solo tendrás que verificarte en este equipo.',
+      meanwhile: 'Mientras tanto puedes enviar peticiones que no usen variables protegidas.',
+      useCode: 'Usar código de recuperación',
+      later: 'Ahora no',
+      submit: 'Abrir bóveda',
+    },
+    identity: {
+      hello: 'Se verificará tu identidad con Windows Hello.',
+      useKey: 'Usar la clave maestra actual',
+      useHello: 'Usar Windows Hello',
+    },
+    renewCode: {
+      title: 'Generar nuevo código',
+      body: 'El código de recuperación anterior dejará de servir.',
+      submit: 'Generar',
+    },
     recover: {
-      title: 'Recuperar con el código',
+      title: 'Recuperar acceso a la bóveda',
+      intro:
+        'Escribe el código de recuperación que guardaste al activar la bóveda. Después crearás una clave maestra nueva y no perderás ningún valor.',
       code: 'Código de recuperación',
-      newKey: 'Nueva clave maestra',
-      submit: 'Definir clave nueva',
-      back: 'Volver',
+      group: (position: number) => `Grupo ${position}`,
+      validFormat: 'Formato válido',
+      note: 'El código que usaste deja de servir. Al terminar verás uno nuevo: guárdalo.',
+      noCode: '¿Tampoco tienes el código? La única salida es',
+      resetLink: 'restablecer la bóveda',
+      noCodeEnd: ', y los valores protegidos se pierden.',
+      submit: 'Recuperar acceso',
     },
     status: {
       label: 'Bóveda',
@@ -947,14 +977,30 @@ export const es = {
     changeKey: {
       title: 'Cambiar clave maestra',
       current: 'Clave maestra actual',
-      next: 'Clave maestra nueva',
+      next: 'Nueva clave maestra',
+      confirm: 'Confirmar nueva clave',
+      differs: 'Distinta de la clave anterior',
+      renewCode: 'Generar también un nuevo código de recuperación',
+      note: 'Tus valores no se vuelven a cifrar uno por uno: cambia la llave que los protege, así que es inmediato. La nueva clave se pedirá en los equipos que aún no tengan la bóveda abierta.',
       submit: 'Cambiar clave',
-      done: 'Clave maestra cambiada.',
     },
     reset: {
       title: 'Restablecer la bóveda',
-      body: 'Se borrarán los valores de todas tus variables protegidas, en todos tus equipos. Las variables y sus nombres se conservan. Esta acción no se puede deshacer.',
-      confirm: 'Borrar valores y restablecer',
+      irreversible: 'Esto no se puede deshacer.',
+      body: (count: number) =>
+        count === 1
+          ? 'Se borra el valor de tu variable protegida en todos tus equipos. Ni Moray ni nadie puede recuperarlo.'
+          : `Se borran los valores de tus ${count} variables protegidas en todos tus equipos. Ni Moray ni nadie puede recuperarlos.`,
+      whatHappens: 'Qué pasará',
+      consequences: [
+        'Las variables se conservan con su nombre y lugar, pero **vacías**; los endpoints que las usan no se podrán enviar hasta que les des un valor.',
+        'Se borran tu clave maestra y tu código de recuperación.',
+        'Podrás crear una clave maestra nueva enseguida.',
+        'No afecta a tus otras variables ni a tus colecciones.',
+      ],
+      word: 'RESTABLECER',
+      typeToConfirm: 'Escribe **RESTABLECER** para confirmar',
+      confirm: 'Restablecer la bóveda',
     },
     errors: {
       wrongKey: 'La clave no es correcta. Revísala e inténtalo de nuevo.',

@@ -30,6 +30,8 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
   const { vault } = useStores();
   const biometricAvailable = useVault((state) => state.status.biometricAvailable);
   const sessionMinutes = useVault((state) => state.sessionMinutes);
+  /** A replaced code has nothing else to set up. */
+  const isNew = useVault((state) => state.recoveryCodeIsNew);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [enableBiometric, setEnableBiometric] = useState(biometricAvailable);
@@ -46,6 +48,7 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
   };
 
   const finish = async () => {
+    if (!isNew) return vault.getState().dismissRecoveryCode();
     await vault.getState().setSessionMinutes(minutes);
     // A refused biometric prompt must not trap the user on this screen: the code is saved.
     if (enableBiometric) await run(() => vault.getState().setBiometric(true));
@@ -54,8 +57,8 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
 
   return (
     <Dialog
-      title={es.vault.wizard.title}
-      aside={es.vault.wizard.step(2)}
+      title={isNew ? es.vault.wizard.title : es.vault.recoveryCode.renewedTitle}
+      aside={isNew ? es.vault.wizard.step(2) : undefined}
       widthRem={40}
       onClose={() => undefined}
       footer={
@@ -98,8 +101,8 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
             />
             {es.vault.recoveryCode.confirm}
           </label>
-          <hr className="border-border" />
-          {biometricAvailable && (
+          {isNew && <hr className="border-border" />}
+          {isNew && biometricAvailable && (
             <div className="flex items-center gap-3">
               <div className="flex-1">
                 <div className="font-medium">{es.vault.recoveryCode.useBiometric}</div>
@@ -115,20 +118,22 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
               </label>
             </div>
           )}
-          <label className="flex items-center gap-2 text-fg-muted">
-            {es.vault.recoveryCode.keepUnlocked}
-            <select
-              value={minutes}
-              className="rounded border border-border bg-field px-2 py-1 text-fg"
-              onChange={(event) => setMinutes(Number(event.target.value))}
-            >
-              {sessionOptions(sessionMinutes).map((option) => (
-                <option key={option} value={option}>
-                  {es.vault.recoveryCode.minutes(option)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isNew && (
+            <label className="flex items-center gap-2 text-fg-muted">
+              {es.vault.recoveryCode.keepUnlocked}
+              <select
+                value={minutes}
+                className="rounded border border-border bg-field px-2 py-1 text-fg"
+                onChange={(event) => setMinutes(Number(event.target.value))}
+              >
+                {sessionOptions(sessionMinutes).map((option) => (
+                  <option key={option} value={option}>
+                    {es.vault.recoveryCode.minutes(option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {error && (
             <p role="alert" className="text-xs text-method-delete">
               {error}

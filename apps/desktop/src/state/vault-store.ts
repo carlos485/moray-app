@@ -272,7 +272,15 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         await refresh();
       },
       unlockWithMasterKey: async (masterKey) => {
-        await client.open(userId, { type: 'masterKey', value: masterKey }, await requireRecord());
+        const credential: VaultCredential = { type: 'masterKey', value: masterKey };
+        try {
+          await client.open(userId, credential, await requireRecord());
+        } catch (error) {
+          const isWrongKey = error instanceof VaultError && error.failure.kind === 'wrongKey';
+          if (!isWrongKey || !remote) throw error;
+          // The key may have been changed on another computer since the record was cached.
+          await client.open(userId, credential, await latestRecord());
+        }
         await refresh();
       },
       unlockWithRecoveryCode: async (code, newMasterKey) => {

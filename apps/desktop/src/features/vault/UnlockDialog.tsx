@@ -1,62 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { MIN_MASTER_KEY_LENGTH } from '../../core/vault/types';
 import { es } from '../../i18n/es';
 import { useStores } from '../../state/stores-context';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { LockIllustration } from '../../ui/watercolor/Details';
-import { AuthField } from '../auth/AuthField';
+import { RecoverDialog } from './RecoverDialog';
 import { useVault, useVaultAction } from './use-vault';
 
 const LINK_CLASS = 'text-accent hover:underline';
-
-function RecoverForm({ onBack }: { onBack: () => void }) {
-  const { vault } = useStores();
-  const [code, setCode] = useState('');
-  const [newKey, setNewKey] = useState('');
-  const { busy, error, run } = useVaultAction();
-  const canSubmit = code.trim() !== '' && newKey.length >= MIN_MASTER_KEY_LENGTH && !busy;
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (canSubmit) void run(() => vault.getState().unlockWithRecoveryCode(code, newKey));
-  };
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
-      <AuthField
-        autoFocus
-        autoComplete="off"
-        label={es.vault.recover.code}
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-      />
-      <AuthField
-        type="password"
-        autoComplete="new-password"
-        label={es.vault.recover.newKey}
-        value={newKey}
-        onChange={(event) => setNewKey(event.target.value)}
-      />
-      {newKey !== '' && newKey.length < MIN_MASTER_KEY_LENGTH && (
-        <p role="alert" className="text-xs text-method-delete">
-          {es.vault.setup.minLength(MIN_MASTER_KEY_LENGTH)}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-method-delete">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button onClick={onBack}>{es.vault.recover.back}</Button>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
-          {es.vault.recover.submit}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings?: () => void }) {
   const { vault } = useStores();
@@ -66,7 +17,7 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
   const [masterKey, setMasterKey] = useState('');
   const { busy, error, run } = useVaultAction();
   const [waitingBiometric, setWaitingBiometric] = useState(false);
-  const canUseBiometric = status.deviceOpen && status.biometricEnabled;
+  const canUseBiometric = status.biometricEnabled;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -97,16 +48,14 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
       <LockIllustration size={64} />
       <div>
         <div aria-hidden="true" className="mb-1 text-[17px] font-semibold">
-          {status.deviceOpen ? es.vault.unlock.unlockTitle : es.vault.unlock.openTitle}
+          {es.vault.unlock.unlockTitle}
         </div>
         {subject?.name ? (
           <p className="text-fg-muted">
             {es.vault.unlock.forView} <span className="font-mono text-fg">{subject.name}</span> ·{' '}
             {subject.location}
           </p>
-        ) : (
-          !status.deviceOpen && <p className="text-fg-muted">{es.vault.unlock.openBody}</p>
-        )}
+        ) : null}
       </div>
       {canUseBiometric && !waitingBiometric && (
         <Button
@@ -172,28 +121,18 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
   );
 }
 
-/**
- * Asks for the master key, on a new computer (to open the vault there) or when the unlock
- * session ended. Offers Windows Hello when it is enabled.
- */
+/** Asks for the key or Windows Hello when the unlock session ended. */
 export function UnlockDialog({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const { vault } = useStores();
-  const deviceOpen = useVault((state) => state.status.deviceOpen);
   const [recovering, setRecovering] = useState(false);
-  const title = deviceOpen ? es.vault.unlock.unlockTitle : es.vault.unlock.openTitle;
+  const cancel = () => vault.getState().cancelPrompt();
 
+  if (recovering) {
+    return <RecoverDialog onClose={() => setRecovering(false)} onReset={cancel} />;
+  }
   return (
-    <Dialog
-      title={recovering ? es.vault.recover.title : title}
-      bare={!recovering}
-      widthRem={30}
-      onClose={() => vault.getState().cancelPrompt()}
-    >
-      {recovering ? (
-        <RecoverForm onBack={() => setRecovering(false)} />
-      ) : (
-        <UnlockForm onForgot={() => setRecovering(true)} onSettings={onOpenSettings} />
-      )}
+    <Dialog title={es.vault.unlock.unlockTitle} bare widthRem={30} onClose={cancel}>
+      <UnlockForm onForgot={() => setRecovering(true)} onSettings={onOpenSettings} />
     </Dialog>
   );
 }
