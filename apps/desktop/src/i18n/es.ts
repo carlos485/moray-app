@@ -283,6 +283,13 @@ export const es = {
       empty: 'Sin filas todavía.',
       description: 'Descripción',
     },
+    pathMenu: {
+      title: 'Path variable',
+      create: '+ Crear',
+      usedIn: (endpoint: string) => `usada en ${endpoint}`,
+      usedInMany: (count: number) => `usada en ${count} endpoints de esta colección`,
+      hint: 'Escribe : al inicio de un segmento. Al crearla, aparece abajo la tabla de path variables.',
+    },
     params: {
       query: 'Query params',
       path: 'Path variables',

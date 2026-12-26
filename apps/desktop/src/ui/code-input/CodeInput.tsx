@@ -9,6 +9,7 @@ import {
 } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { pathParamHighlight } from './path-param-highlight';
+import { pathParamMenu, type PathParamSource } from './path-param-menu';
 import { codeInputTheme } from './theme';
 import {
   refreshVariables,
@@ -18,6 +19,8 @@ import {
 
 /** Marks edits that mirror a prop change, so they are not reported back through `onChange`. */
 const externalChange = Annotation.define<boolean>();
+
+const NO_PATH_PARAMS: PathParamSource = () => [];
 
 const NO_VARIABLE_INFO: VariableInfoProvider = () => ({ found: true, text: '' });
 
@@ -31,6 +34,8 @@ interface CodeInputProps {
   language?: 'json';
   /** The text is a URL: its `:name` segments are highlighted. */
   isUrl?: boolean;
+  /** Offered when a `:` starts a segment of a URL. */
+  pathParamSource?: PathParamSource;
   placeholder?: string;
   variableInfo?: VariableInfoProvider;
   /** Drops the box (border and fill) for inputs that sit inside a box of their own. */
@@ -55,9 +60,15 @@ function buildExtensions(
     CodeInputProps,
     'ariaLabel' | 'multiline' | 'gutter' | 'language' | 'placeholder' | 'isUrl'
   >,
-  handlers: { onDocChange: (value: string) => void; provider: () => VariableInfoProvider },
+  handlers: {
+    onDocChange: (value: string) => void;
+    provider: () => VariableInfoProvider;
+    pathParams: () => PathParamSource;
+  },
 ): Extension[] {
   return [
+    // Before the default keymap, so its keys win while the menu is open.
+    ...(props.isUrl ? [pathParamMenu(handlers.pathParams), pathParamHighlight] : []),
     history(),
     keymap.of([...defaultKeymap, ...historyKeymap]),
     codeInputTheme,
@@ -72,7 +83,6 @@ function buildExtensions(
     ...(props.multiline ? [EditorView.lineWrapping] : [singleLine]),
     ...(props.gutter ? [lineNumbers()] : []),
     ...(props.language === 'json' ? [json()] : []),
-    ...(props.isUrl ? [pathParamHighlight] : []),
     ...(props.placeholder ? [placeholderExtension(props.placeholder)] : []),
   ];
 }
@@ -91,18 +101,19 @@ export function CodeInput({
   language,
   placeholder,
   isUrl = false,
+  pathParamSource = NO_PATH_PARAMS,
   variableInfo = NO_VARIABLE_INFO,
   bare = false,
   className = '',
 }: CodeInputProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const latest = useRef({ value, onChange, variableInfo });
+  const latest = useRef({ value, onChange, variableInfo, pathParamSource });
 
   useEffect(() => {
-    latest.current = { value, onChange, variableInfo };
+    latest.current = { value, onChange, variableInfo, pathParamSource };
     view.current?.dispatch({ effects: refreshVariables.of(null) });
-  }, [value, onChange, variableInfo]);
+  }, [value, onChange, variableInfo, pathParamSource]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -115,6 +126,7 @@ export function CodeInput({
           {
             onDocChange: (next) => latest.current.onChange(next),
             provider: () => latest.current.variableInfo,
+            pathParams: () => latest.current.pathParamSource,
           },
         ),
       }),

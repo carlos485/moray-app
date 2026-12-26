@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { editUrl } from '../../core/editor/endpoint-edit';
 import { HttpMethod } from '../../core/model';
+import { suggestPathParams } from '../../core/url/path-param-suggestions';
 import { usesBaseUrl } from '../../core/url/url';
+import type { EndpointRecord } from '../../data/local/records';
 import { startsWithUndefined } from '../../core/variables/missing';
 import { interpolate } from '../../core/variables/resolve';
 import { es } from '../../i18n/es';
@@ -35,7 +37,13 @@ export function UrlBar({
   variableInfo,
   context,
   action,
-}: EndpointTabProps & { context: EditorContext; action?: ReactNode }) {
+  siblings,
+}: EndpointTabProps & {
+  context: EditorContext;
+  action?: ReactNode;
+  /** The endpoints of the collection, whose path params are offered. */
+  siblings: EndpointRecord[];
+}) {
   const [baseUrlStripped, setBaseUrlStripped] = useState(false);
 
   const changeUrl = (input: string) => {
@@ -66,6 +74,9 @@ export function UrlBar({
           <CodeInput
             bare
             isUrl
+            pathParamSource={(url, trigger) =>
+              suggestPathParams(siblings, endpoint.id, url, trigger)
+            }
             className="flex-1 px-1 [--code-font:var(--font-sans)]"
             ariaLabel={es.editor.url}
             placeholder={

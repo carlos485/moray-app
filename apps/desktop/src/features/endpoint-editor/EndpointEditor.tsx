@@ -125,6 +125,7 @@ export function EndpointEditor({
       <UrlBar
         {...tabProps}
         context={context}
+        siblings={content.endpoints}
         action={
           isSending ? (
             <Button variant="danger" className="px-4.5" onClick={cancel}>
