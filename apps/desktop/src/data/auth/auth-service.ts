@@ -45,7 +45,7 @@ export interface AuthApi {
   signUp(credentials: {
     email: string;
     password: string;
-    options: { emailRedirectTo: string };
+    options: { emailRedirectTo: string; data: { full_name: string } };
   }): Promise<
     AuthResponse<{ session: AuthSession | null; user: { identities?: unknown[] } | null }>
   >;
@@ -91,7 +91,7 @@ export interface AuthServiceDependencies {
 
 export interface AuthService {
   restore(): Promise<StartupDecision>;
-  signUp(email: string, password: string): Promise<AuthResult<SignUpStatus>>;
+  signUp(email: string, password: string, name: string): Promise<AuthResult<SignUpStatus>>;
   signIn(email: string, password: string): Promise<AuthResult>;
   signInWithOAuth(provider: OAuthProvider): Promise<AuthResult>;
   requestPasswordReset(email: string): Promise<AuthResult>;
@@ -150,11 +150,12 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
       return decideStartup(stored, stored ? await refreshOutcome() : null);
     },
 
-    async signUp(email, password) {
+    async signUp(email, password, name) {
       const { data, error } = await auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: AUTH_CALLBACK_URL },
+        // `profiles.display_name` is filled from `full_name` by the signup trigger.
+        options: { emailRedirectTo: AUTH_CALLBACK_URL, data: { full_name: name } },
       });
       if (error) return failure(error);
       // Supabase hides existing accounts by returning a user with no identities.

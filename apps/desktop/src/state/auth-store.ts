@@ -23,7 +23,7 @@ export interface AuthStore {
   /** Last problem reported by a deep link (expired confirmation, denied OAuth, …). */
   linkError: string | null;
   initialize: () => Promise<void>;
-  signUp: (email: string, password: string) => Promise<AuthResult<SignUpStatus>>;
+  signUp: (email: string, password: string, name: string) => Promise<AuthResult<SignUpStatus>>;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signInWithOAuth: (provider: OAuthProvider) => Promise<AuthResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
@@ -86,7 +86,7 @@ export function createAuthStore(dependencies: AuthStoreDependencies): AuthStoreA
       recovering: false,
       linkError: null,
       initialize: () => (initialization ??= start()),
-      signUp: (email, password) => service.signUp(email, password),
+      signUp: (email, password, name) => service.signUp(email, password, name),
       signIn: (email, password) => service.signIn(email, password),
       signInWithOAuth: (provider) => service.signInWithOAuth(provider),
       requestPasswordReset: (email) => service.requestPasswordReset(email),

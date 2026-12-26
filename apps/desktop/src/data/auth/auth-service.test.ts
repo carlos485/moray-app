@@ -115,13 +115,13 @@ describe('signUp', () => {
     const auth = createFakeAuth();
     const { service } = createService(auth);
 
-    const result = await service.signUp('ana@example.com', 'secret-pass');
+    const result = await service.signUp('ana@example.com', 'secret-pass', 'Ana');
 
     expect(result).toEqual({ ok: true, value: 'confirmation-sent' });
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'ana@example.com',
       password: 'secret-pass',
-      options: { emailRedirectTo: AUTH_CALLBACK_URL },
+      options: { emailRedirectTo: AUTH_CALLBACK_URL, data: { full_name: 'Ana' } },
     });
   });
 
@@ -133,7 +133,7 @@ describe('signUp', () => {
     });
     const { service } = createService(auth);
 
-    expect(await service.signUp('ana@example.com', 'secret-pass')).toMatchObject({
+    expect(await service.signUp('ana@example.com', 'secret-pass', 'Ana')).toMatchObject({
       ok: false,
       code: 'already-registered',
     });

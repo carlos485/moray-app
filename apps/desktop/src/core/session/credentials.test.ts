@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_PASSWORD_LENGTH, validateEmail, validateNewPassword } from './credentials';
+import {
+  MAX_PASSWORD_STRENGTH,
+  MIN_PASSWORD_LENGTH,
+  measurePasswordStrength,
+  validateEmail,
+  validateNewPassword,
+} from './credentials';
 
 describe('validateEmail', () => {
   it.each(['ana@example.com', '  ana@example.com  ', 'a.b+c@sub.example.org'])(
@@ -24,5 +30,17 @@ describe('validateNewPassword', () => {
 
   it('should_reject_a_shorter_password', () => {
     expect(validateNewPassword('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toBe('password-too-short');
+  });
+});
+
+describe('measurePasswordStrength', () => {
+  it.each([
+    ['short1', 0],
+    ['onlyletters', 1],
+    ['letters1', 2],
+    ['letters1!', 3],
+    ['a-much-longer-passphrase-1', MAX_PASSWORD_STRENGTH],
+  ])('should_rate_%j_as_%i', (password, level) => {
+    expect(measurePasswordStrength(password)).toBe(level);
   });
 });

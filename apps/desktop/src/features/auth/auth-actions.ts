@@ -14,18 +14,32 @@ export interface Feedback {
   text: string;
 }
 
+export interface AuthFormValues {
+  name: string;
+  email: string;
+  password: string;
+  acceptedTerms: boolean;
+}
+
 type AuthActions = Pick<AuthStore, 'signIn' | 'signUp' | 'requestPasswordReset'>;
 
 function describeFailure(result: Extract<AuthResult, { ok: false }>): Feedback {
   return { kind: 'error', text: es.auth.errors[result.code] };
 }
 
-function validate(mode: AuthMode, email: string, password: string): Feedback | null {
-  if (validateEmail(email)) return { kind: 'error', text: es.auth.problems.emailInvalid };
-  if (mode === 'sign-up' && validateNewPassword(password)) {
+function validateSignUp(name: string, password: string, acceptedTerms: boolean): Feedback | null {
+  if (!name) return { kind: 'error', text: es.auth.problems.nameRequired };
+  if (validateNewPassword(password)) {
     return { kind: 'error', text: es.auth.problems.passwordTooShort(MIN_PASSWORD_LENGTH) };
   }
+  if (!acceptedTerms) return { kind: 'error', text: es.auth.problems.termsRequired };
   return null;
+}
+
+function validate(mode: AuthMode, values: AuthFormValues): Feedback | null {
+  if (validateEmail(values.email)) return { kind: 'error', text: es.auth.problems.emailInvalid };
+  if (mode !== 'sign-up') return null;
+  return validateSignUp(values.name, values.password, values.acceptedTerms);
 }
 
 /** Runs the form's action and turns its outcome into the message to show. Returns `null` when
@@ -33,11 +47,12 @@ function validate(mode: AuthMode, email: string, password: string): Feedback | n
 export async function submitAuthForm(
   actions: AuthActions,
   mode: AuthMode,
-  rawEmail: string,
-  password: string,
+  values: AuthFormValues,
 ): Promise<Feedback | null> {
-  const email = rawEmail.trim();
-  const invalid = validate(mode, email, password);
+  const email = values.email.trim();
+  const name = values.name.trim();
+  const { password } = values;
+  const invalid = validate(mode, { ...values, email, name });
   if (invalid) return invalid;
 
   if (mode === 'reset') {
@@ -45,7 +60,7 @@ export async function submitAuthForm(
     return result.ok ? { kind: 'info', text: es.auth.resetSent(email) } : describeFailure(result);
   }
   if (mode === 'sign-up') {
-    const result = await actions.signUp(email, password);
+    const result = await actions.signUp(email, password, name);
     if (!result.ok) return describeFailure(result);
     return result.value === 'confirmation-sent'
       ? { kind: 'info', text: es.auth.confirmationSent(email) }

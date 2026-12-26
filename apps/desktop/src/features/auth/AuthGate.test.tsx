@@ -46,6 +46,12 @@ function fillCredentials(email: string, password: string) {
   fireEvent.change(screen.getByLabelText(es.auth.password), { target: { value: password } });
 }
 
+function fillSignUp(name: string, email: string, password: string, acceptTerms = true) {
+  fireEvent.change(screen.getByLabelText(es.auth.name), { target: { value: name } });
+  fillCredentials(email, password);
+  if (acceptTerms) fireEvent.click(screen.getByLabelText(es.auth.acceptTerms));
+}
+
 describe('AuthGate', () => {
   it('should_show_the_sign_in_form_when_there_is_no_session', async () => {
     const { store } = createStore();
@@ -106,13 +112,13 @@ describe('AuthGate', () => {
     render(<AuthGate store={store} />);
     fireEvent.click(await screen.findByRole('button', { name: es.auth.goToSignUp }));
 
-    fillCredentials('ana@example.com', 'long-enough-1');
+    fillSignUp('Ana', 'ana@example.com', 'long-enough-1');
     fireEvent.click(screen.getByRole('button', { name: es.auth.signUp }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       es.auth.confirmationSent('ana@example.com'),
     );
-    expect(service.signUp).toHaveBeenCalledWith('ana@example.com', 'long-enough-1');
+    expect(service.signUp).toHaveBeenCalledWith('ana@example.com', 'long-enough-1', 'Ana');
   });
 
   it('should_require_the_minimum_length_when_signing_up', async () => {
@@ -120,11 +126,48 @@ describe('AuthGate', () => {
     render(<AuthGate store={store} />);
     fireEvent.click(await screen.findByRole('button', { name: es.auth.goToSignUp }));
 
-    fillCredentials('ana@example.com', 'short');
+    fillSignUp('Ana', 'ana@example.com', 'short');
     fireEvent.click(screen.getByRole('button', { name: es.auth.signUp }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('al menos 8 caracteres');
     expect(service.signUp).not.toHaveBeenCalled();
+  });
+
+  it('should_require_the_name_when_signing_up', async () => {
+    const { store, service } = createStore();
+    render(<AuthGate store={store} />);
+    fireEvent.click(await screen.findByRole('button', { name: es.auth.goToSignUp }));
+
+    fillSignUp('  ', 'ana@example.com', 'long-enough-1');
+    fireEvent.click(screen.getByRole('button', { name: es.auth.signUp }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(es.auth.problems.nameRequired);
+    expect(service.signUp).not.toHaveBeenCalled();
+  });
+
+  it('should_require_accepting_the_terms_when_signing_up', async () => {
+    const { store, service } = createStore();
+    render(<AuthGate store={store} />);
+    fireEvent.click(await screen.findByRole('button', { name: es.auth.goToSignUp }));
+
+    fillSignUp('Ana', 'ana@example.com', 'long-enough-1', false);
+    fireEvent.click(screen.getByRole('button', { name: es.auth.signUp }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(es.auth.problems.termsRequired);
+    expect(service.signUp).not.toHaveBeenCalled();
+  });
+
+  it('should_show_the_strength_meter_only_when_signing_up', async () => {
+    const { store } = createStore();
+    render(<AuthGate store={store} />);
+    expect(screen.queryByRole('img', { name: /Fortaleza/ })).not.toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: es.auth.goToSignUp }));
+    fireEvent.change(screen.getByLabelText(es.auth.password), {
+      target: { value: 'letters1!' },
+    });
+
+    expect(screen.getByRole('img', { name: es.auth.strength[3] })).toBeInTheDocument();
   });
 
   it('should_start_the_oauth_flow_with_the_chosen_provider', async () => {
