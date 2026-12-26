@@ -1,7 +1,7 @@
 import { parseCollectionColor } from '../../../core/collections/collection-color';
 import type { Auth } from '../../../core/model';
 import { normalizeBaseUrl } from '../../../core/url/url';
-import type { SqlDatabase } from '../database';
+import type { SqlDatabase, SqlStatement } from '../database';
 import type { EnvironmentRecord } from '../records';
 import { NOT_DELETED, nowIso, parseJson, softDelete } from '../sql';
 
@@ -49,26 +49,28 @@ export async function listEnvironments(
   return rows.map(toRecord);
 }
 
+export function createEnvironmentStatement(environment: EnvironmentRecord): SqlStatement {
+  return {
+    query: `INSERT INTO environments (id, collection_id, name, base_url, color, auth, sort_order, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    values: [
+      environment.id,
+      environment.collectionId,
+      environment.name,
+      storedBaseUrl(environment.baseUrl),
+      environment.color,
+      storedAuth(environment.auth),
+      environment.sortOrder,
+      nowIso(),
+    ],
+  };
+}
+
 export async function createEnvironment(
   database: SqlDatabase,
   environment: EnvironmentRecord,
 ): Promise<void> {
-  await database.transaction([
-    {
-      query: `INSERT INTO environments (id, collection_id, name, base_url, color, auth, sort_order, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      values: [
-        environment.id,
-        environment.collectionId,
-        environment.name,
-        storedBaseUrl(environment.baseUrl),
-        environment.color,
-        storedAuth(environment.auth),
-        environment.sortOrder,
-        nowIso(),
-      ],
-    },
-  ]);
+  await database.transaction([createEnvironmentStatement(environment)]);
 }
 
 export async function updateEnvironment(

@@ -18,6 +18,11 @@ export function isAbsoluteUrl(url: string): boolean {
   return ABSOLUTE_URL_PATTERN.test(url.trim());
 }
 
+/** `https://host:port` of an absolute URL, or `null` for anything else. */
+export function originOf(url: string): string | null {
+  return ORIGIN_PATTERN.exec(url.trim())?.[0] ?? null;
+}
+
 export function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(TRAILING_SLASHES_PATTERN, '');
 }

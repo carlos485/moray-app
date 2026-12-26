@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import type { EndpointRecord } from '../../data/local/records';
 import { es } from '../../i18n/es';
 import type { CollectionContent } from '../../state/collection-data-store';
-import { useStores } from '../../state/stores-context';
+import { useStores, useWorkspace } from '../../state/stores-context';
+import { isEnvironmentHintDismissed } from '../../state/workspace-logic';
+import { EnvironmentHint } from '../environments/EnvironmentHint';
 import { Button } from '../../ui/Button';
 import { KeyValueTable } from '../../ui/KeyValueTable';
 import { ResizableSplit } from '../../ui/ResizableSplit';
@@ -35,13 +37,20 @@ interface EndpointEditorProps {
   endpoint: EndpointRecord;
   content: CollectionContent;
   hasDraft: boolean;
+  onCreateEnvironment: () => void;
 }
 
 function focusUrlBar() {
   document.querySelector<HTMLElement>(`[aria-label="${es.editor.url}"]`)?.focus();
 }
 
-export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: EndpointEditorProps) {
+export function EndpointEditor({
+  collectionId,
+  endpoint,
+  content,
+  hasDraft,
+  onCreateEnvironment,
+}: EndpointEditorProps) {
   const { data } = useStores();
   const { context, variableInfo } = useEditorContext(collectionId, content);
   const { exchange, isSending, send, cancel } = useSend(endpoint, context);
@@ -53,6 +62,10 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
     () => void data.getState().saveDrafts(collectionId, [endpoint.id]),
     [data, collectionId, endpoint.id],
   );
+  const hintDismissed = useWorkspace((state) =>
+    isEnvironmentHintDismissed(state.workspace, collectionId),
+  );
+  const showEnvironmentHint = content.environments.length === 0 && !hintDismissed;
   const layout = useSettings((state) => state.settings.layout);
   const autosave = useSettings((state) => state.settings.autosave);
   useAutosave(autosave, hasDraft, endpoint, save);
@@ -120,6 +133,9 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
           )
         }
       />
+      {showEnvironmentHint && (
+        <EnvironmentHint collectionId={collectionId} onCreate={onCreateEnvironment} />
+      )}
       <EditorTabs
         endpoint={endpoint}
         active={tab}

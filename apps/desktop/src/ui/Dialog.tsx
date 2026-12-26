@@ -3,6 +3,8 @@ import { es } from '../i18n/es';
 
 interface DialogProps {
   title: string;
+  /** Dim text right after the title, e.g. the collection the dialog works on. */
+  subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -18,6 +20,7 @@ interface DialogProps {
 
 export function Dialog({
   title,
+  subtitle,
   onClose,
   children,
   footer,
@@ -53,9 +56,13 @@ export function Dialog({
               : 'flex items-center gap-2.5 border-b border-border px-4 py-3'
           }
         >
-          <h2 id={titleId} className={bare ? 'sr-only' : 'flex-1 text-[15px] font-semibold'}>
+          <h2
+            id={titleId}
+            className={bare ? 'sr-only' : `${subtitle ? '' : 'flex-1 '}text-[15px] font-semibold`}
+          >
             {title}
           </h2>
+          {subtitle && <span className="flex-1 text-fg-muted">{subtitle}</span>}
           {aside && <span className="text-xs text-fg-muted">{aside}</span>}
           <button
             type="button"

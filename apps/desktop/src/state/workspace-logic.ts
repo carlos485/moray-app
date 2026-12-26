@@ -9,6 +9,8 @@ export interface WorkspaceState {
   collections: Record<string, CollectionWorkspace>;
   /** Remembered active environment per collection; absent means "no environment". */
   activeEnvironmentIds: Record<string, string>;
+  /** Collections whose "no environments" hint the user closed. */
+  dismissedEnvironmentHints: string[];
 }
 
 export const EMPTY_WORKSPACE: WorkspaceState = {
@@ -16,6 +18,7 @@ export const EMPTY_WORKSPACE: WorkspaceState = {
   activeCollectionId: null,
   collections: {},
   activeEnvironmentIds: {},
+  dismissedEnvironmentHints: [],
 };
 
 const EMPTY_COLLECTION_WORKSPACE: CollectionWorkspace = {
@@ -65,7 +68,7 @@ export function closeCollection(state: WorkspaceState, collectionId: string): Wo
   const activeEnvironmentIds = Object.fromEntries(
     Object.entries(state.activeEnvironmentIds).filter(([id]) => id !== collectionId),
   );
-  return { openCollectionIds, activeCollectionId, collections, activeEnvironmentIds };
+  return { ...state, openCollectionIds, activeCollectionId, collections, activeEnvironmentIds };
 }
 
 export function getActiveEnvironmentId(state: WorkspaceState, collectionId: string): string | null {
@@ -85,6 +88,21 @@ export function setActiveEnvironment(
     ...state,
     activeEnvironmentIds:
       environmentId === null ? remaining : { ...remaining, [collectionId]: environmentId },
+  };
+}
+
+export function isEnvironmentHintDismissed(state: WorkspaceState, collectionId: string): boolean {
+  return state.dismissedEnvironmentHints.includes(collectionId);
+}
+
+export function dismissEnvironmentHint(
+  state: WorkspaceState,
+  collectionId: string,
+): WorkspaceState {
+  if (isEnvironmentHintDismissed(state, collectionId)) return state;
+  return {
+    ...state,
+    dismissedEnvironmentHints: [...state.dismissedEnvironmentHints, collectionId],
   };
 }
 

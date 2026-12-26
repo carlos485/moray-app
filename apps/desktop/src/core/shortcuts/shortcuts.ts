@@ -69,3 +69,9 @@ export function shortcutKeys(definition: ShortcutDefinition): string {
 }
 
 export const COLLECTION_SHORTCUT_KEYS = 'Ctrl+1…9';
+
+/** `Ctrl+E` for a shortcut id, for hints next to the controls that share its action. */
+export function shortcutLabel(id: ShortcutId): string {
+  const definition = SHORTCUTS.find((shortcut) => shortcut.id === id);
+  return definition ? shortcutKeys(definition) : '';
+}

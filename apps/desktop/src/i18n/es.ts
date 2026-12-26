@@ -340,6 +340,54 @@ export const es = {
     none: 'Sin ambiente',
     noEnvironments: 'Sin ambientes',
     createFirst: 'Crear ambiente',
+    menuTitle: (collection: string) => `Ambientes de ${collection}`,
+    noneUrl: 'Sin URL base: cada endpoint usa su URL completa',
+    menuEmpty: 'Esta colección todavía no tiene ambientes.',
+    newItem: '+ Nuevo ambiente…',
+    manage: 'Administrar ambientes…',
+    menuNote:
+      'Se recuerda para esta colección. Las variables del ambiente tapan a las de la colección.',
+    hint: {
+      text: 'Esta colección no tiene ambientes, así que la URL se guarda completa. Con un ambiente cada endpoint guarda solo la ruta y cambias de servidor con un clic.',
+      create: '+ Crear ambiente',
+      dismiss: 'Ocultar aviso',
+    },
+    form: {
+      title: 'Nuevo ambiente',
+      inCollection: (collection: string) => `en ${collection}`,
+      firstNote:
+        'Es el primer ambiente de la colección. Puedes crear **local** y **prod** después desde el mismo selector.',
+      namePlaceholder: 'staging',
+      nameTaken: 'Ya existe un ambiente con ese nombre.',
+      color: 'Color',
+      colors: { ocre: 'Ocre', salvia: 'Salvia', siena: 'Siena', ultramar: 'Ultramar' },
+      baseUrlOptional: 'URL base (opcional)',
+      baseUrlExample: 'Los endpoints guardan solo la ruta. Ejemplo:',
+      examplePath: '/payments',
+      initialVariables: 'Variables iniciales',
+      startEmpty: 'Empezar vacío',
+      startEmptyHint: 'Sin variables propias: se usan las de la colección.',
+      copyNames: (source: string) => `Copiar los nombres de ${source}`,
+      copyNamesHint: (count: number) =>
+        count === 1
+          ? '1 variable sin valor, lista para completar.'
+          : `${count} variables sin valor, listas para completar.`,
+      copyValues: (source: string) => `Copiar nombres y valores de ${source}`,
+      copyValuesHint: 'Útil si los dos servidores comparten datos de prueba.',
+      secretsNote: 'Las variables secretas y protegidas nunca se copian con valor: quedan vacías.',
+      rebase: (count: number) =>
+        count === 1
+          ? 'Guardar solo la ruta en **1 endpoint** cuya URL empieza con esta URL base'
+          : `Guardar solo la ruta en los **${count} endpoints** cuya URL empieza con esta URL base`,
+      rebaseKept: (count: number, origin: string | null) =>
+        count === 1
+          ? `El otro 1${origin ? ` (${origin}/…)` : ''} mantiene su URL completa.`
+          : `Los otros ${count}${origin ? ` (${origin}/…)` : ''} mantienen su URL completa.`,
+      activate: 'Activarlo en esta colección al crearlo',
+      submit: 'Crear ambiente',
+      createFailed:
+        'No se pudo crear el ambiente. Vuelve a intentarlo; si continúa, reinicia la app.',
+    },
     panelTitle: 'Ambientes',
     list: 'Ambientes de la colección',
     collectionEntry: 'Colección',

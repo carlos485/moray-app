@@ -37,6 +37,7 @@ import {
   listEnvironments,
   updateEnvironment,
 } from './environments';
+import { createEnvironmentWithSetup } from './environment-setup';
 import { createFolder, deleteFolder, listFolders, moveFolder, renameFolder } from './folders';
 import { getUiState, setUiState } from './ui-state';
 import { createVariable, deleteVariable, listVariables, updateVariable } from './variables';
@@ -252,6 +253,20 @@ describe('drafts', () => {
 });
 
 describe('environments', () => {
+  it('should_create_the_environment_its_variables_and_the_rewritten_urls_together', async () => {
+    await createEndpoint(database, endpoint('e1', { url: 'https://qa.api.com/v1/users' }));
+
+    await createEnvironmentWithSetup(database, {
+      environment: environment('qa', { baseUrl: 'https://qa.api.com/v1' }),
+      variables: [variable('v1', 'host', { environmentId: 'qa' })],
+      urlUpdates: [{ id: 'e1', url: '/users' }],
+    });
+
+    expect(await listEnvironments(database, COLLECTION_ID)).toHaveLength(1);
+    expect(await listVariables(database, COLLECTION_ID)).toHaveLength(1);
+    expect((await getEndpoint(database, 'e1'))?.url).toBe('/users');
+  });
+
   it('should_normalize_the_base_url_and_store_empty_as_null', async () => {
     await createEnvironment(database, environment('qa', { baseUrl: ' https://qa.api.com/v1/ ' }));
     await createEnvironment(database, environment('dev', { baseUrl: '   ' }));

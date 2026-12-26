@@ -6,6 +6,7 @@ import type { ContextMenuItem } from '../../ui/ContextMenu';
 import { SyncNotices } from '../sync/SyncNotices';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
 import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
+import { NewEnvironmentDialog } from '../environments/NewEnvironmentDialog';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { HomeScreen } from '../home/HomeScreen';
 import { ImportDialog } from '../import/ImportDialog';
@@ -47,7 +48,13 @@ function useOpenCollectionContent(openIds: string[]): boolean {
   return openIds.some((id) => failedIds.includes(id));
 }
 
-function MainView({ collectionId }: { collectionId: string }) {
+function MainView({
+  collectionId,
+  onCreateEnvironment,
+}: {
+  collectionId: string;
+  onCreateEnvironment: () => void;
+}) {
   const content = useCollectionData((state) => state.contents[collectionId]);
   const selectedId = useWorkspace(
     (state) => getCollectionWorkspace(state.workspace, collectionId).selectedEndpointId,
@@ -70,6 +77,7 @@ function MainView({ collectionId }: { collectionId: string }) {
       endpoint={selected.endpoint}
       content={content}
       hasDraft={selected.hasDraft}
+      onCreateEnvironment={onCreateEnvironment}
     />
   );
 }
@@ -100,6 +108,7 @@ export function AppShell() {
   const activeId = useWorkspace((state) => state.workspace.activeCollectionId);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
+  const [newEnvironmentOpen, setNewEnvironmentOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   useShortcuts({
@@ -117,7 +126,8 @@ export function AppShell() {
     <div className="flex h-screen flex-col bg-bg text-fg">
       <TopBar
         activeCollectionId={activeId}
-        onCreateEnvironment={() => setPanel('environments')}
+        onNewEnvironment={() => setNewEnvironmentOpen(true)}
+        onManageEnvironments={() => setPanel('environments')}
         onHome={() => void workspace.getState().showHome()}
         menuItems={menuItems}
       />
@@ -133,7 +143,10 @@ export function AppShell() {
             onVariables={() => setPanel('variables')}
           />
           <Sidebar key={activeId} collectionId={activeId} />
-          <MainView collectionId={activeId} />
+          <MainView
+            collectionId={activeId}
+            onCreateEnvironment={() => setNewEnvironmentOpen(true)}
+          />
         </div>
       ) : (
         <HomeScreen
@@ -148,6 +161,12 @@ export function AppShell() {
       )}
       {activeId && panel && (
         <CollectionPanel panel={panel} collectionId={activeId} onClose={() => setPanel(null)} />
+      )}
+      {activeId && newEnvironmentOpen && (
+        <NewEnvironmentDialog
+          collectionId={activeId}
+          onClose={() => setNewEnvironmentOpen(false)}
+        />
       )}
       {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}

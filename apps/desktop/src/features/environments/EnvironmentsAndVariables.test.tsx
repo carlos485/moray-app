@@ -19,15 +19,25 @@ async function createEnvironment(name: string, baseUrl?: string) {
   fireEvent.click(screen.getByRole('button', { name: es.common.close }));
 }
 
+function openSelector() {
+  fireEvent.click(screen.getByRole('button', { name: es.environments.selectorLabel }));
+}
+
 describe('environment selector', () => {
   it('should_offer_to_create_an_environment_when_the_collection_has_none', async () => {
     await renderAppWithEndpoint();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: `${es.environments.noEnvironments} · ${es.environments.createFirst}`,
-      }),
-    );
+    openSelector();
+    fireEvent.click(screen.getByRole('button', { name: es.environments.newItem }));
+
+    expect(await screen.findByRole('dialog', { name: es.environments.form.title })).toBeVisible();
+  });
+
+  it('should_open_the_manager_from_the_selector', async () => {
+    await renderAppWithEndpoint();
+
+    openSelector();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(es.environments.manage) }));
 
     expect(await screen.findByRole('dialog', { name: es.environments.panelTitle })).toBeVisible();
   });
@@ -36,9 +46,8 @@ describe('environment selector', () => {
     await renderAppWithEndpoint();
     await createEnvironment('qa', BASE_URL);
 
-    fireEvent.change(await screen.findByLabelText(es.environments.selectorLabel), {
-      target: { value: screen.getByRole('option', { name: 'qa' }).getAttribute('value') },
-    });
+    openSelector();
+    fireEvent.click(screen.getByRole('option', { name: /^qa/ }));
 
     expect(await screen.findByTitle(es.editor.baseUrl(BASE_URL))).toBeInTheDocument();
   });
@@ -48,14 +57,64 @@ describe('environment selector', () => {
     await createEnvironment('qa');
     const environmentId = stores.data.getState().contents[collectionId].environments[0].id;
 
-    fireEvent.change(await screen.findByLabelText(es.environments.selectorLabel), {
-      target: { value: environmentId },
-    });
+    openSelector();
+    fireEvent.click(screen.getByRole('option', { name: /^qa/ }));
 
     await waitFor(() =>
       expect(stores.workspace.getState().workspace.activeEnvironmentIds[collectionId]).toBe(
         environmentId,
       ),
+    );
+  });
+
+  it('should_create_and_activate_the_first_environment_from_the_dialog', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+
+    openSelector();
+    fireEvent.click(screen.getByRole('button', { name: es.environments.newItem }));
+    const dialog = await screen.findByRole('dialog', { name: es.environments.form.title });
+    fireEvent.change(within(dialog).getByLabelText(es.environments.form.baseUrlOptional), {
+      target: { value: BASE_URL },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: es.environments.form.submit }));
+
+    await waitFor(() => {
+      const [created] = stores.data.getState().contents[collectionId].environments;
+      expect(created).toMatchObject({ name: 'qa', baseUrl: BASE_URL });
+      expect(stores.workspace.getState().workspace.activeEnvironmentIds[collectionId]).toBe(
+        created.id,
+      );
+    });
+  });
+
+  it('should_refuse_an_environment_name_that_already_exists', async () => {
+    await renderAppWithEndpoint();
+    await createEnvironment('qa');
+
+    openSelector();
+    fireEvent.click(screen.getByRole('button', { name: es.environments.newItem }));
+    const dialog = await screen.findByRole('dialog', { name: es.environments.form.title });
+    fireEvent.change(within(dialog).getByLabelText(es.environments.name), {
+      target: { value: 'QA' },
+    });
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(es.environments.form.nameTaken);
+    expect(
+      within(dialog).getByRole('button', { name: es.environments.form.submit }),
+    ).toBeDisabled();
+  });
+
+  it('should_hide_the_no_environments_hint_for_good_when_it_is_dismissed', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    expect(screen.getByText(es.environments.hint.text)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: es.environments.hint.dismiss }));
+
+    expect(screen.queryByText(es.environments.hint.text)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(stores.workspace.getState().workspace.dismissedEnvironmentHints).toEqual([
+        collectionId,
+      ]),
     );
   });
 

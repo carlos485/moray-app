@@ -117,6 +117,14 @@ function updateStatement(endpoint: EndpointRecord): SqlStatement {
   };
 }
 
+/** Rewrites only the URL: used when a base URL takes over the host part of many endpoints. */
+export function updateEndpointUrlStatement(id: string, url: string): SqlStatement {
+  return {
+    query: 'UPDATE endpoints SET url = ?, updated_at = ? WHERE id = ?',
+    values: [url, nowIso(), id],
+  };
+}
+
 /** Saving an endpoint turns its draft into the endpoint and removes the draft (SPEC §4). */
 export async function saveEndpoint(database: SqlDatabase, endpoint: EndpointRecord): Promise<void> {
   await database.transaction([

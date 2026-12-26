@@ -4,7 +4,9 @@ import {
   activateCollection,
   closeCollection,
   closeEndpoint,
+  dismissEnvironmentHint,
   getCollectionWorkspace,
+  isEnvironmentHintDismissed,
   openCollection,
   openEndpoint,
   pruneEndpoints,
@@ -142,5 +144,23 @@ describe('pruning after restart', () => {
       openEndpointIds: ['e1'],
       selectedEndpointId: 'e1',
     });
+  });
+});
+
+describe('environment hint', () => {
+  it('should_remember_the_collections_whose_hint_was_dismissed', () => {
+    const state = dismissEnvironmentHint(EMPTY_WORKSPACE, COLLECTION_A);
+
+    expect(isEnvironmentHintDismissed(state, COLLECTION_A)).toBe(true);
+    expect(isEnvironmentHintDismissed(state, COLLECTION_B)).toBe(false);
+  });
+
+  it('should_keep_the_dismissal_when_the_collection_tab_is_closed', () => {
+    const opened = openCollection(EMPTY_WORKSPACE, COLLECTION_A);
+    const dismissed = dismissEnvironmentHint(opened, COLLECTION_A);
+
+    const closed = closeCollection(dismissed, COLLECTION_A);
+
+    expect(isEnvironmentHintDismissed(closed, COLLECTION_A)).toBe(true);
   });
 });

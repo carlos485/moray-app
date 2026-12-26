@@ -34,6 +34,8 @@ import {
   listEndpoints,
   saveEndpoint,
 } from '../data/local/repositories/endpoints';
+import { createEnvironmentWithSetup } from '../data/local/repositories/environment-setup';
+import { buildEnvironmentSetup, type NewEnvironmentInput } from './environment-setup';
 import {
   createEnvironment,
   deleteEnvironment,
@@ -97,6 +99,8 @@ export interface CollectionDataStore {
   renameFolder: (folder: FolderRecord, name: string) => Promise<void>;
   deleteFolder: (folder: FolderRecord) => Promise<void>;
   createEnvironment: (collectionId: string, name: string) => Promise<string>;
+  /** Creates the environment with its variables and rewritten endpoint URLs in one transaction. */
+  createEnvironmentWithSetup: (collectionId: string, input: NewEnvironmentInput) => Promise<string>;
   saveEnvironment: (environment: EnvironmentRecord) => Promise<void>;
   /** Swaps the environment with its neighbour: `-1` moves it up, `1` down. */
   moveEnvironment: (environment: EnvironmentRecord, direction: -1 | 1) => Promise<void>;
@@ -267,6 +271,13 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
         });
         await loadContent(collectionId);
         return id;
+      },
+      createEnvironmentWithSetup: async (collectionId, input) => {
+        const content = get().contents[collectionId] ?? (await loadContent(collectionId));
+        const setup = buildEnvironmentSetup(collectionId, content, input, newId);
+        await createEnvironmentWithSetup(database, setup);
+        await loadContent(collectionId);
+        return setup.environment.id;
       },
       saveEnvironment: async (environment) => {
         await updateEnvironment(database, environment);

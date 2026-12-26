@@ -7,6 +7,7 @@ import {
   activateCollection,
   closeCollection,
   closeEndpoint,
+  dismissEnvironmentHint,
   openCollection,
   setActiveEnvironment,
   openEndpoint,
@@ -31,6 +32,7 @@ export interface WorkspaceStore {
   selectEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   closeEndpoint: (collectionId: string, endpointId: string) => Promise<void>;
   setActiveEnvironment: (collectionId: string, environmentId: string | null) => Promise<void>;
+  dismissEnvironmentHint: (collectionId: string) => Promise<void>;
   /** Closes open endpoints that no longer exist once a collection's data has been loaded. */
   pruneEndpoints: (collectionId: string, existingEndpointIds: ReadonlySet<string>) => Promise<void>;
 }
@@ -73,6 +75,8 @@ export function createWorkspaceStore(database: SqlDatabase): WorkspaceStoreApi {
         apply((state) => closeEndpoint(state, collectionId, endpointId)),
       setActiveEnvironment: (collectionId, environmentId) =>
         apply((state) => setActiveEnvironment(state, collectionId, environmentId)),
+      dismissEnvironmentHint: (collectionId) =>
+        apply((state) => dismissEnvironmentHint(state, collectionId)),
       pruneEndpoints: (collectionId, existingEndpointIds) =>
         apply((state) => pruneEndpoints(state, collectionId, existingEndpointIds)),
     };

@@ -1,4 +1,4 @@
-import type { SqlDatabase } from '../database';
+import type { SqlDatabase, SqlStatement } from '../database';
 import type { VariableRecord } from '../records';
 import { toSealed, toStoredValue } from '../sealed-columns';
 import { NOT_DELETED, nowIso, softDelete, toBoolean, toFlag } from '../sql';
@@ -44,30 +44,32 @@ export async function listVariables(
   return rows.map(toRecord);
 }
 
+export function createVariableStatement(variable: VariableRecord): SqlStatement {
+  const stored = toStoredValue(variable);
+  return {
+    query: `INSERT INTO variables (id, collection_id, environment_id, key, value, value_ciphertext, nonce,
+              is_secret, is_protected, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    values: [
+      variable.id,
+      variable.collectionId,
+      variable.environmentId,
+      variable.key,
+      stored.value,
+      stored.valueCiphertext,
+      stored.nonce,
+      toFlag(variable.isSecret || variable.isProtected),
+      toFlag(variable.isProtected),
+      toFlag(variable.enabled),
+      nowIso(),
+    ],
+  };
+}
+
 export async function createVariable(
   database: SqlDatabase,
   variable: VariableRecord,
 ): Promise<void> {
-  const stored = toStoredValue(variable);
-  await database.transaction([
-    {
-      query: `INSERT INTO variables (id, collection_id, environment_id, key, value, value_ciphertext, nonce,
-                is_secret, is_protected, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      values: [
-        variable.id,
-        variable.collectionId,
-        variable.environmentId,
-        variable.key,
-        stored.value,
-        stored.valueCiphertext,
-        stored.nonce,
-        toFlag(variable.isSecret || variable.isProtected),
-        toFlag(variable.isProtected),
-        toFlag(variable.enabled),
-        nowIso(),
-      ],
-    },
-  ]);
+  await database.transaction([createVariableStatement(variable)]);
 }
 
 export async function updateVariable(

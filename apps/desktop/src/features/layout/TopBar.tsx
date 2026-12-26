@@ -8,7 +8,8 @@ import { UserMenu } from './UserMenu';
 
 interface TopBarProps {
   activeCollectionId: string | null;
-  onCreateEnvironment: () => void;
+  onNewEnvironment: () => void;
+  onManageEnvironments: () => void;
   onHome: () => void;
   menuItems: ContextMenuItem[];
 }
@@ -16,7 +17,8 @@ interface TopBarProps {
 /** Logo, collection tabs, active environment, sync state and the user's menu (SPEC §3.1). */
 export function TopBar({
   activeCollectionId,
-  onCreateEnvironment,
+  onNewEnvironment,
+  onManageEnvironments,
   onHome,
   menuItems,
 }: TopBarProps) {
@@ -39,7 +41,8 @@ export function TopBar({
           <EnvironmentSelector
             key={activeCollectionId}
             collectionId={activeCollectionId}
-            onCreateEnvironment={onCreateEnvironment}
+            onNewEnvironment={onNewEnvironment}
+            onManageEnvironments={onManageEnvironments}
           />
         )}
         <SyncIndicatorButton />
