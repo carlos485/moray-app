@@ -15,6 +15,10 @@ async function openSettings() {
   return screen.findByRole('dialog', { name: es.settings.title });
 }
 
+function goTo(dialog: HTMLElement, page: keyof typeof es.settings.pages) {
+  fireEvent.click(within(dialog).getByRole('button', { name: es.settings.pages[page] }));
+}
+
 describe('settings dialog', () => {
   beforeEach(() => {
     document.documentElement.removeAttribute('data-theme');
@@ -85,6 +89,7 @@ describe('settings dialog', () => {
     http.respondWith(httpResponse());
     await renderAppWithEndpoint(http);
     const dialog = await openSettings();
+    goTo(dialog, 'editor');
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: /Timeout de la petición/ }), {
       target: { value: '7' },
     });
@@ -106,6 +111,7 @@ describe('settings dialog', () => {
   it('should_warn_when_certificate_errors_are_ignored', async () => {
     await renderAppWithEndpoint();
     const dialog = await openSettings();
+    goTo(dialog, 'editor');
 
     fireEvent.click(within(dialog).getByLabelText(es.settings.ignoreSsl));
 

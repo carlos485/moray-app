@@ -128,6 +128,7 @@ describe('global shortcuts', () => {
 
     ctrl(',');
     const dialog = await screen.findByRole('dialog', { name: es.settings.title });
+    fireEvent.click(screen.getByRole('button', { name: es.settings.pages.editor }));
 
     expect(dialog).toHaveTextContent('Ctrl+Shift+S');
     expect(dialog).toHaveTextContent(es.shortcuts.search);

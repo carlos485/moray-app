@@ -27,6 +27,7 @@ import { IconRail } from './IconRail';
 import { StatusBar } from './StatusBar';
 import { TopBar } from './TopBar';
 import { useShortcuts } from './use-shortcuts';
+import type { SettingsPage } from '../settings/pages';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { Sidebar } from '../sidebar/Sidebar';
 import { VaultPrompts } from '../vault/VaultPrompts';
@@ -177,17 +178,18 @@ export function AppShell() {
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
   const [newEnvironmentOpen, setNewEnvironmentOpen] = useState(false);
   const [importSource, setImportSource] = useState<ImportSource | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
+  const openSettings = () => setSettingsPage('appearance');
   const newTab = useNewTab();
   useShortcuts({
-    settings: () => setSettingsOpen(true),
+    settings: openSettings,
     environments: () => activeId && !newTab.isActive && setPanel('environments'),
   });
   const contentLoadFailed = useOpenCollectionContent(openIds);
   const menuItems: ContextMenuItem[] = [
     { label: es.customVariables.open, onSelect: () => setCustomVariablesOpen(true) },
     { label: es.importer.open, onSelect: () => setImportSource('postmanCollection') },
-    { label: es.settings.open, onSelect: () => setSettingsOpen(true) },
+    { label: es.settings.open, onSelect: openSettings },
   ];
 
   return (
@@ -224,7 +226,7 @@ export function AppShell() {
       {!newTab.isActive && !activeId && (
         <HomeScreen
           onCustomVariables={() => setCustomVariablesOpen(true)}
-          onSettings={() => setSettingsOpen(true)}
+          onSettings={openSettings}
         />
       )}
       <StatusBar collectionId={activeId} newTab={newTab.isActive} />
@@ -252,9 +254,11 @@ export function AppShell() {
       {importSource && (
         <ImportDialog initialSource={importSource} onClose={() => setImportSource(null)} />
       )}
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {settingsPage && (
+        <SettingsDialog initialPage={settingsPage} onClose={() => setSettingsPage(null)} />
+      )}
       {/* Last, so it stacks above the panels that can open it. */}
-      <VaultPrompts onOpenSettings={() => setSettingsOpen(true)} />
+      <VaultPrompts onOpenSettings={() => setSettingsPage('vault')} />
     </div>
   );
 }

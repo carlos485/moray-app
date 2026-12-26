@@ -993,6 +993,19 @@ export const es = {
     open: 'Ajustes',
     title: 'Ajustes',
     reset: 'Restablecer ajustes',
+    pages: {
+      account: 'Cuenta',
+      appearance: 'Apariencia',
+      editor: 'Editor y atajos',
+      vault: 'Bóveda',
+      sync: 'Sincronización',
+      about: 'Acerca de',
+    },
+    account: {
+      signedInAs: (email: string) => `Sesión iniciada como ${email}.`,
+      none: 'Sin cuenta: tus datos se guardan solo en este equipo.',
+    },
+    sync: { none: 'La sincronización no está disponible sin una cuenta.' },
     sections: {
       appearance: 'Apariencia',
       requests: 'Envío',
