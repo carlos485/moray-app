@@ -121,10 +121,15 @@ El sidebar pertenece a la pestaña activa. Tiene tres secciones:
 
 ### 3.5 Panel de respuesta
 
-- Estado, tiempo, tamaño, resultado de tests.
-- Pestañas: Cuerpo (formateado, con modo crudo y búsqueda), Headers, Tests, Consola (logs de scripts), Enviada (petición final con variables resueltas y botón Copiar cURL).
-- Vista de imágenes; binarios se informan con tipo y tamaño.
-- Avisos: error de red, timeout, cancelación, variables sin definir, URL relativa sin URL base.
+- Cabecera: código de estado con color por clase, tiempo, tamaño, aviso de lenta (más de 1 s), redirecciones seguidas y resultado de tests.
+- Pestañas: Cuerpo, Headers, Tests, Consola (logs de scripts), Enviada (petición final con variables resueltas y botón Copiar cURL) y Tiempos (DNS, conexión con TLS incluido, espera y descarga; servidor y versión HTTP).
+- Cuerpo: Bonito, Crudo y Vista (solo HTML, aislado: sin scripts ni carga de recursos), buscar y copiar. De un cuerpo grande se muestran 2 000 líneas, con «Ver completa» y «Guardar en archivo».
+- Guardar en archivo escribe en Descargas con un nombre generado por la app. Los cuerpos binarios no pasan al webview; «Abrir» solo se ofrece sin riesgo de ejecutar nada (PDF, imágenes, texto).
+- Antes de enviar: ambiente, auth heredada y tiempo límite. Mientras se envía: fases y cronómetro; `Esc` cancela y volver a enviar reemplaza la petición. Tras cancelar: enviar de nuevo o volver a la última respuesta.
+- Sin respuesta (tiempo agotado, conexión rechazada, nombre no encontrado, certificado no válido): qué pasó y acciones para resolverlo. Un certificado puede aceptarse para un host y un ambiente, con confirmación, solo en este equipo; no alcanza a la petición del token ni sigue redirecciones a otro host. Se revoca en Ajustes.
+- Errores 400/422, 401, 404, 429, 500 y 502–504: panel de ayuda junto al cuerpo que solo afirma lo que la app puede comprobar. El reenvío automático siempre lo inicia el usuario, se puede cancelar y se detiene al salir del endpoint.
+- Avisos sin envío: variables sin definir, path params sin valor, URL relativa sin URL base.
+- Vista de imágenes: pendiente; los binarios se informan con tipo y tamaño.
 - La respuesta **se conserva por endpoint** mientras la app esté abierta (no se persiste en esta versión).
 - Disposición: respuesta debajo o a la derecha (ajuste del usuario); divisor redimensionable.
 
