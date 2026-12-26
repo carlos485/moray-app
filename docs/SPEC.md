@@ -81,7 +81,7 @@
 ### 3.2 Pestañas de colección (barra superior)
 
 - Cada pestaña es una colección abierta. Muestra nombre, ícono de "compartida" si aplica, y un punto si hay endpoints con borrador.
-- `+` abre el **selector de colecciones**: buscador con colecciones propias y compartidas conmigo, y botones *Nueva colección* e *Importar*.
+- `+` abre una **pestaña nueva** (no un diálogo): buscador con colecciones propias y compartidas conmigo y, al lado, *Desde cero*, *Importar* y *Colección de ejemplo*, que se completan dentro de la misma pestaña. La pestaña no se restaura al reiniciar.
 - Una colección no se puede abrir dos veces: si ya está abierta, se activa su pestaña.
 - Cerrar una pestaña con borradores pide confirmación y lista los endpoints afectados (Guardar todo / Descartar / Cancelar).
 - Las pestañas abiertas, su orden y la activa se restauran al reiniciar la app.
@@ -139,7 +139,7 @@ El sidebar pertenece a la pestaña activa. Tiene tres secciones:
 
 - **Inicio de sesión / registro / recuperar contraseña** (§9.2).
 - **Variables personalizadas**: gestor global desde el menú de usuario (§5.4).
-- **Compartir colección**: desde el menú de la pestaña o del selector de colecciones (§10).
+- **Compartir colección**: desde el menú de la pestaña o de la pestaña nueva (§10).
 - **Ajustes**: tema claro/oscuro, color de acento, tamaño de letra, disposición, timeout, ignorar SSL, autoguardado (desactivado por defecto), atajos.
 - **Bóveda:** asistente para crear la clave maestra y mostrar el código de recuperación; diálogo de desbloqueo (biometría o clave maestra); cambio de clave y restablecimiento en Ajustes → Seguridad.
 - **Estado de sincronización** (ícono ⟳): sincronizado / sincronizando / sin conexión / N cambios pendientes / conflicto. Clic abre el detalle.
@@ -156,7 +156,7 @@ El sidebar pertenece a la pestaña activa. Tiene tres secciones:
 | `Ctrl+Shift+W` | Cerrar pestaña de colección |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Siguiente / anterior endpoint abierto |
 | `Ctrl+1…9` | Ir a la pestaña de colección N |
-| `Ctrl+O` | Selector de colecciones |
+| `Ctrl+O` / `Ctrl+T` | Pestaña nueva para abrir o crear una colección |
 | `Ctrl+L` | Foco en la URL |
 | `Ctrl+E` | Ambientes de la colección |
 | `Ctrl+P` | Buscar endpoint en la colección activa |

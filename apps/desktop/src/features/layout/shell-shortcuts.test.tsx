@@ -74,12 +74,12 @@ describe('global shortcuts', () => {
     );
   });
 
-  it('should_open_the_collection_picker_with_ctrl_o', async () => {
+  it('should_open_a_new_tab_with_ctrl_o', async () => {
     await renderAppWithEndpoint();
 
     ctrl('o');
 
-    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(await screen.findByRole('main', { name: es.newTab.tabName.list })).toBeVisible();
   });
 
   it('should_go_to_the_collection_tab_named_by_the_digit', async () => {

@@ -60,6 +60,26 @@ export function EmptyScopeWash() {
   );
 }
 
+/** The stain under the creation options of a new tab. */
+export function NewTabWash() {
+  const palette = WATERCOLOR_PALETTE;
+  return (
+    <svg
+      width="220"
+      height="120"
+      viewBox="0 0 220 120"
+      aria-hidden="true"
+      className="mt-2 self-end"
+    >
+      <g filter={`url(#${WATERCOLOR_FILTERS.wash})`} opacity="0.5">
+        <ellipse cx="130" cy="64" rx="80" ry="42" fill={palette.siena} opacity="0.35" />
+        <ellipse cx="128" cy="62" rx="52" ry="28" fill={palette.ocre} opacity="0.45" />
+        <ellipse cx="126" cy="61" rx="26" ry="14" fill={palette.salvia} opacity="0.6" />
+      </g>
+    </svg>
+  );
+}
+
 /** The lock of the vault dialogs over a blue and ochre wash. */
 export function LockIllustration({ size = 72 }: { size?: number }) {
   return (

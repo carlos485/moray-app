@@ -21,6 +21,7 @@ export const es = {
   tabs: {
     ariaLabel: 'Colecciones abiertas',
     add: 'Abrir colección',
+    addHint: 'Abrir colección en una pestaña nueva (Ctrl+T)',
     close: 'Cerrar pestaña',
     hasDrafts: 'Tiene cambios sin guardar',
   },
@@ -118,16 +119,63 @@ export const es = {
     submit: 'Crear colección de ejemplo',
     failed: 'No se pudo crear la colección de ejemplo. No se guardó nada; inténtalo de nuevo.',
   },
+  newTab: {
+    tabName: {
+      list: 'Nueva pestaña',
+      create: 'Nueva colección',
+      import: 'Importar colección',
+      example: 'Colección de ejemplo',
+    },
+    headings: {
+      list: {
+        title: '¿Qué colección quieres abrir aquí?',
+        subtitle: 'Elige una existente o crea una nueva sin salir de esta pestaña.',
+      },
+      create: {
+        title: 'Nueva colección',
+        subtitle: 'Se crea con tu cuenta y se sincroniza en todos tus equipos.',
+      },
+      import: {
+        title: 'Importar colección',
+        subtitle: 'Trae tus endpoints desde otra herramienta.',
+      },
+      example: {
+        title: 'Colección de ejemplo',
+        subtitle: 'Para conocer Moray con peticiones reales a servicios de prueba.',
+      },
+    },
+    openExisting: 'Abrir una colección',
+    searchLabel: 'Buscar colección',
+    searchPlaceholder: 'Buscar colección por nombre…',
+    count: (count: number) => (count === 1 ? '1 colección' : `${count} colecciones`),
+    openHere: 'Abrir aquí',
+    alreadyOpen: 'Abierta · ir a su pestaña',
+    oneTabNote:
+      'Cada colección vive en una sola pestaña: si ya está abierta, Moray te lleva a ella en vez de duplicarla.',
+    createLabel: 'Crear una colección',
+    orCreate: 'O crea una nueva',
+    options: {
+      create: { title: 'Desde cero', body: 'Nombre, color y ambientes iniciales con su URL base.' },
+      import: {
+        title: 'Importar',
+        body: 'Desde cURL, una colección de Postman u OpenAPI / Swagger.',
+      },
+      example: {
+        title: 'Colección de ejemplo',
+        body: 'Lista para probar ambientes, variables y scripts.',
+      },
+    },
+    tabs: { create: 'Desde cero', import: 'Importar', example: 'Ejemplo' },
+    backToExisting: '← Abrir existente',
+    opensHere: 'Se abrirá en esta pestaña al crearla.',
+    createAndOpen: 'Crear y abrir',
+    createExampleAndOpen: 'Crear ejemplo y abrir',
+    status: 'Pestaña nueva · sin colección',
+    statusHint: '↑↓ moverse · Enter abrir · Esc volver a la pestaña anterior',
+  },
   picker: {
-    title: 'Abrir colección',
-    searchPlaceholder: 'Buscar colección…',
     mine: 'Mis colecciones',
     empty: 'No hay colecciones que coincidan.',
-    newCollection: 'Nueva colección',
-    newCollectionName: 'Nombre de la colección',
-    open: 'Abrir',
-    opened: 'Abierta',
-    import: 'Importar…',
     endpoints: (count: number) => (count === 1 ? '1 endpoint' : `${count} endpoints`),
     environments: (count: number) =>
       count === 0 ? 'sin ambientes' : count === 1 ? '1 ambiente' : `${count} ambientes`,
@@ -930,7 +978,7 @@ export const es = {
     nextEndpoint: 'Siguiente endpoint abierto',
     previousEndpoint: 'Endpoint abierto anterior',
     goToCollection: 'Ir a la pestaña de colección N',
-    openPicker: 'Selector de colecciones',
+    openPicker: 'Abrir o crear colección en una pestaña nueva',
     focusUrl: 'Foco en la URL',
     environments: 'Ambientes de la colección',
     search: 'Buscar endpoint en la colección activa',

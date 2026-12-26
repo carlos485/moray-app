@@ -18,7 +18,14 @@ function activeEnvironmentSummary(
 }
 
 /** The thin bar at the bottom: where requests go, vault state and sync backlog (SPEC §3.1). */
-export function StatusBar({ collectionId }: { collectionId: string | null }) {
+export function StatusBar({
+  collectionId,
+  newTab,
+}: {
+  collectionId: string | null;
+  /** A new tab is in front: it belongs to no collection. */
+  newTab: boolean;
+}) {
   const content = useCollectionData((state) =>
     collectionId ? state.contents[collectionId] : undefined,
   );
@@ -33,13 +40,15 @@ export function StatusBar({ collectionId }: { collectionId: string | null }) {
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-border bg-bar px-3 text-[11.5px] text-fg-muted">
-      {collectionId && (
+      {newTab && <span>{es.newTab.status}</span>}
+      {!newTab && collectionId && (
         <>
           <span>{activeEnvironmentSummary(content?.environments ?? [], environment)}</span>
           <span>{es.status.onlyYou}</span>
         </>
       )}
       <span className="flex-1" />
+      {newTab && <span>{es.newTab.statusHint}</span>}
       {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}
       <VaultStatusButton />
       {pending !== undefined && <span>{es.sync.pendingCount(pending)}</span>}

@@ -32,6 +32,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   { id: 'nextEndpoint', key: 'tab', shift: false },
   { id: 'previousEndpoint', key: 'tab', shift: true },
   { id: 'openPicker', key: 'o', shift: false },
+  { id: 'openPicker', key: 't', shift: false },
   { id: 'focusUrl', key: 'l', shift: false },
   { id: 'environments', key: 'e', shift: false },
   { id: 'search', key: 'p', shift: false },

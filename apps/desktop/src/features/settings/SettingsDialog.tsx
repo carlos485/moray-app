@@ -134,7 +134,7 @@ function ShortcutsSection() {
     <Section title={es.settings.sections.shortcuts}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         {SHORTCUTS.map((shortcut) => (
-          <div key={shortcut.id} className="contents">
+          <div key={shortcutKeys(shortcut)} className="contents">
             <dt className="font-mono text-fg-muted">{shortcutKeys(shortcut)}</dt>
             <dd>{es.shortcuts[shortcut.id]}</dd>
           </div>

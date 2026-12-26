@@ -19,6 +19,8 @@ import { ImportDialog } from '../import/ImportDialog';
 import type { ImportSource } from '../import/parse-source';
 import { EmptyCollectionView } from '../main/EmptyCollectionView';
 import { NoEndpointSelectedView } from '../main/NoEndpointSelectedView';
+import { NewTabView } from '../new-tab/NewTabView';
+import { useNewTab } from '../new-tab/use-new-tab';
 import { NewFolderDialog } from '../sidebar/NewFolderDialog';
 import { useCreateEndpoint } from '../sidebar/use-create-endpoint';
 import { IconRail } from './IconRail';
@@ -176,9 +178,10 @@ export function AppShell() {
   const [newEnvironmentOpen, setNewEnvironmentOpen] = useState(false);
   const [importSource, setImportSource] = useState<ImportSource | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const newTab = useNewTab();
   useShortcuts({
     settings: () => setSettingsOpen(true),
-    environments: () => activeId && setPanel('environments'),
+    environments: () => activeId && !newTab.isActive && setPanel('environments'),
   });
   const contentLoadFailed = useOpenCollectionContent(openIds);
   const menuItems: ContextMenuItem[] = [
@@ -195,13 +198,15 @@ export function AppShell() {
         onManageEnvironments={() => setPanel('environments')}
         onHome={() => void workspace.getState().showHome()}
         menuItems={menuItems}
+        newTab={newTab}
       />
       {contentLoadFailed && (
         <p role="alert" className="border-b border-border bg-bar px-3 py-2 text-sm">
           {es.main.contentLoadFailed}
         </p>
       )}
-      {activeId ? (
+      {newTab.isOpen && <NewTabView newTab={newTab} />}
+      {!newTab.isActive && activeId && (
         <div className="flex min-h-0 flex-1">
           <IconRail
             onEnvironments={() => setPanel('environments')}
@@ -215,13 +220,14 @@ export function AppShell() {
             onImport={setImportSource}
           />
         </div>
-      ) : (
+      )}
+      {!newTab.isActive && !activeId && (
         <HomeScreen
           onCustomVariables={() => setCustomVariablesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
         />
       )}
-      <StatusBar collectionId={activeId} />
+      <StatusBar collectionId={activeId} newTab={newTab.isActive} />
       <SyncNotices />
       {customVariablesOpen && (
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
