@@ -5,14 +5,27 @@ import { Button } from '../../ui/Button';
 import { LockIcon } from '../../ui/LockIcon';
 import { formatCountdown, useSecondsLeft, useVault } from '../vault/use-vault';
 
+/** «a», «a y b» or «a, b y c». */
+function listNames(names: string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+}
+
 /** Says whether the protected values of the scope are locked, and offers the other state. */
-export function ProtectedBanner({ variables }: { variables: VariableRecord[] }) {
+export function ProtectedBanner({
+  variables,
+  location,
+}: {
+  variables: VariableRecord[];
+  location: string;
+}) {
   const { vault } = useStores();
   const unlocked = useVault((state) => state.status.unlocked);
   const secondsLeft = useSecondsLeft();
-  const count = variables.filter((variable) => variable.isProtected && variable.sealed).length;
+  const sealed = variables.filter((variable) => variable.isProtected && variable.sealed);
 
-  if (count === 0) return null;
+  if (sealed.length === 0) return null;
+  const subject = { name: listNames(sealed.map((variable) => variable.key)), location };
   if (unlocked) {
     return (
       <div className="flex items-center gap-2.5 rounded-md border border-ok bg-ok/10 px-3 py-2 text-ok">
@@ -31,10 +44,10 @@ export function ProtectedBanner({ variables }: { variables: VariableRecord[] }) 
       <span className="text-accent">
         <LockIcon />
       </span>
-      <span className="flex-1">{es.variables.lockedBanner(count)}</span>
+      <span className="flex-1">{es.variables.lockedBanner(sealed.length)}</span>
       <Button
         className="border border-border-strong"
-        onClick={() => void vault.getState().requestAccess('session')}
+        onClick={() => void vault.getState().requestAccess('session', subject)}
       >
         {es.variables.unlockToSee}
       </Button>

@@ -126,7 +126,7 @@ function ScopeView({
           {copy.add}
         </Button>
       </div>
-      <ProtectedBanner variables={variables} />
+      <ProtectedBanner variables={variables} location={location} />
       <div className="min-h-0 overflow-y-auto">
         {matches.length === 0 ? (
           <p className="text-fg-muted">{copy.noMatches}</p>

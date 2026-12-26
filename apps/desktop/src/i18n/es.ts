@@ -814,6 +814,7 @@ export const es = {
       or: 'o con tu clave maestra',
       submit: 'Desbloquear',
       biometric: 'Usar Windows Hello',
+      waitingBiometric: 'Esperando a Windows Hello…',
       forgot: '¿Olvidaste la clave?',
       visibleFor: (minutes: number) =>
         `Quedarán visibles ${minutes === 1 ? '1 minuto' : `${minutes} minutos`}`,

@@ -65,11 +65,18 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
   const sessionMinutes = useVault((state) => state.sessionMinutes);
   const [masterKey, setMasterKey] = useState('');
   const { busy, error, run } = useVaultAction();
+  const [waitingBiometric, setWaitingBiometric] = useState(false);
   const canUseBiometric = status.deviceOpen && status.biometricEnabled;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (masterKey !== '') void run(() => vault.getState().unlockWithMasterKey(masterKey));
+  };
+
+  const unlockWithBiometric = async () => {
+    setWaitingBiometric(true);
+    await run(() => vault.getState().unlockWithBiometric());
+    setWaitingBiometric(false);
   };
 
   const openSettings = () => {
@@ -98,10 +105,19 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
           variant="primary"
           className="px-4.5 py-2 font-semibold"
           disabled={busy}
-          onClick={() => void run(() => vault.getState().unlockWithBiometric())}
+          onClick={() => void unlockWithBiometric()}
         >
           {es.vault.unlock.biometric}
         </Button>
+      )}
+      {waitingBiometric && (
+        <p
+          role="status"
+          className="flex w-full max-w-85 items-center justify-center gap-2 rounded-md border border-border bg-sidebar px-3 py-2"
+        >
+          <span className="size-2 rounded-full bg-accent" />
+          {es.vault.unlock.waitingBiometric}
+        </p>
       )}
       {canUseBiometric && (
         <p className="flex w-full max-w-85 items-center gap-2.5 text-xs text-fg-muted">
