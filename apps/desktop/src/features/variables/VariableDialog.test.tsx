@@ -38,10 +38,7 @@ describe('editing a protected variable', () => {
       isProtected: true,
     });
     openUserMenuItem(es.customVariables.open);
-    const editButton = await screen.findByRole('button', { name: new RegExp(es.variables.edit) });
-    await waitFor(() => expect(editButton).toBeEnabled());
-    fireEvent.click(editButton);
-    const dialog = await screen.findByRole('dialog', { name: es.customVariables.editTitle });
+    const dialog = await screen.findByRole('form', { name: es.customVariables.editing('key') });
 
     fireEvent.click(within(dialog).getByRole('button', { name: es.common.save }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

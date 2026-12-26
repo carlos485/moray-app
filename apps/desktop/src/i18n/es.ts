@@ -459,9 +459,15 @@ export const es = {
     title: 'Variables personalizadas',
     intro: 'Son solo tuyas: nadie más las ve, aunque apunten a colecciones compartidas.',
     empty: 'Aún no tienes variables personalizadas.',
-    add: 'Agregar variable',
+    aside: 'Valen para las colecciones y ambientes que elijas',
+    precedence:
+      'Precedencia: personalizada (colección + ambiente › colección › todas) › ambiente › colección.',
+    add: '+ Nueva',
+    secretTag: 'secreta',
     newTitle: 'Nueva variable personalizada',
-    editTitle: 'Editar variable personalizada',
+    editing: (name: string) => `Editar ${name}`,
+    wholeCollection: '(toda la colección)',
+    noEnvironments: '(sin ambientes)',
     targets: 'Destinos',
     targetAll: 'Todas las colecciones',
     unknownCollection: 'Colección eliminada',
@@ -472,12 +478,15 @@ export const es = {
     noTargets: 'Elige al menos un destino.',
     conflict: (key: string, target: string) =>
       `Ya existe la personalizada «${key}» para ${target}. Edita esa o cambia el destino.`,
-    overridesTitle: 'Esta variable reemplazará a:',
-    overridesItem: (location: string, value: string) => `${location}: ${value}`,
-    hiddenValue: 'valor oculto',
+    overridesTitle: (count: number) =>
+      count === 1 ? 'Sobrescribe 1 variable' : `Sobrescribe ${count} variables`,
+    overridesCollection: (key: string, collection: string) =>
+      `${key} de la colección ${collection}`,
+    overridesEnvironment: (key: string, environment: string, collection: string) =>
+      `${key} del ambiente ${environment} en ${collection}`,
     deleteTitle: 'Eliminar variable personalizada',
     deleteMessage: (key: string) => `Se eliminará la variable personalizada «${key}».`,
-    columns: { name: 'Nombre', value: 'Valor', targets: 'Destinos', actions: 'Acciones' },
+    columns: { name: 'Nombre', value: 'Valor', targets: 'Destinos' },
   },
   variables: {
     panelTitle: (collection: string) => `Variables — ${collection}`,

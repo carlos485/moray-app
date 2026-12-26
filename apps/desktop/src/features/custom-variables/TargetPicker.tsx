@@ -12,6 +12,8 @@ import {
 interface TargetOptionProps {
   label: string;
   caption?: string;
+  /** Dim note after the caption: how far the target reaches. */
+  note?: string;
   checked: boolean;
   inactive?: boolean;
   onToggle: () => void;
@@ -20,6 +22,7 @@ interface TargetOptionProps {
 function TargetOption({
   label,
   caption = label,
+  note,
   checked,
   inactive = false,
   onToggle,
@@ -31,6 +34,7 @@ function TargetOption({
     >
       <input type="checkbox" aria-label={label} checked={checked} onChange={onToggle} />
       {caption}
+      {note && <span className="text-fg-muted">{note}</span>}
       {inactive && <span className="text-xs">({es.customVariables.inactive})</span>}
     </label>
   );
@@ -47,8 +51,8 @@ export function TargetPicker({ targets, collections, onChange }: TargetPickerPro
   const inactiveTargets = targets.filter((target) => !isTargetActive(target, collections));
 
   return (
-    <fieldset className="flex flex-col gap-1 rounded border border-border p-2">
-      <legend className="px-1">{es.customVariables.targets}</legend>
+    <fieldset className="flex flex-col gap-1 rounded-md border border-border bg-field px-2.5 py-2">
+      <legend className="px-1 text-fg-muted">{es.customVariables.targets}</legend>
       <TargetOption
         label={es.customVariables.targetAll}
         checked={hasTarget(targets, ALL_COLLECTIONS)}
@@ -60,26 +64,32 @@ export function TargetPicker({ targets, collections, onChange }: TargetPickerPro
           <div key={collection.id} className="flex flex-col gap-1">
             <TargetOption
               label={targetLabel(collectionTarget, collections)}
+              note={
+                collection.environments.length > 0
+                  ? es.customVariables.wholeCollection
+                  : es.customVariables.noEnvironments
+              }
               checked={hasTarget(targets, collectionTarget)}
               onToggle={() => toggle(collectionTarget)}
             />
-            {collection.environments.map((environment) => {
-              const environmentTarget: CustomTarget = {
-                kind: 'environment',
-                collectionId: collection.id,
-                environmentId: environment.id,
-              };
-              return (
-                <div key={environment.id} className="pl-6">
+            <div className="flex flex-wrap gap-x-3 pl-6">
+              {collection.environments.map((environment) => {
+                const environmentTarget: CustomTarget = {
+                  kind: 'environment',
+                  collectionId: collection.id,
+                  environmentId: environment.id,
+                };
+                return (
                   <TargetOption
+                    key={environment.id}
                     label={targetLabel(environmentTarget, collections)}
                     caption={environment.name}
                     checked={hasTarget(targets, environmentTarget)}
                     onToggle={() => toggle(environmentTarget)}
                   />
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         );
       })}

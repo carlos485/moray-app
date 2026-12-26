@@ -18,7 +18,7 @@ async function openNewVariableDialog() {
     expect(within(manager).getByRole('button', { name: es.customVariables.add })).toBeEnabled(),
   );
   fireEvent.click(within(manager).getByRole('button', { name: es.customVariables.add }));
-  return screen.findByRole('dialog', { name: es.customVariables.newTitle });
+  return screen.findByRole('form', { name: es.customVariables.newTitle });
 }
 
 function fillKey(dialog: HTMLElement, key: string) {
@@ -94,7 +94,7 @@ describe('custom variables manager', () => {
     fireEvent.click(within(dialog).getByLabelText(COLLECTION_NAME));
 
     expect(within(dialog).getByRole('status')).toHaveTextContent(
-      es.customVariables.overridesItem(COLLECTION_NAME, 'https://prod'),
+      es.customVariables.overridesCollection('host', COLLECTION_NAME),
     );
     expect(within(dialog).getByRole('button', { name: es.variables.saveAnyway })).toBeEnabled();
   });
@@ -111,8 +111,9 @@ describe('custom variables manager', () => {
 
     await openManager();
 
+    const table = await screen.findByRole('table');
     expect(
-      await screen.findByText(new RegExp(`\\(${es.customVariables.inactive}\\)`)),
+      within(table).getByText(new RegExp(`\\(${es.customVariables.inactive}\\)`)),
     ).toBeInTheDocument();
   });
 
@@ -126,7 +127,7 @@ describe('custom variables manager', () => {
     expect(await screen.findByText(es.variables.masked)).toBeInTheDocument();
     expect(screen.queryByText('s3cret')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(es.variables.reveal) }));
+    fireEvent.click(screen.getByRole('button', { name: `${es.variables.reveal}: token` }));
 
     expect(screen.getByText('s3cret')).toBeInTheDocument();
   });
@@ -136,7 +137,7 @@ describe('custom variables manager', () => {
     await stores.data.getState().saveCustomVariable(customVariable('token', 'x', [EVERYWHERE]));
     await openManager();
 
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(es.common.delete) }));
+    fireEvent.click(await screen.findByRole('button', { name: es.common.delete }));
     const confirm = await screen.findByRole('dialog', { name: es.customVariables.deleteTitle });
     fireEvent.click(within(confirm).getByRole('button', { name: es.common.delete }));
 
