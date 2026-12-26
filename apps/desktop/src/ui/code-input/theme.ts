@@ -27,7 +27,10 @@ const editorTheme = EditorView.theme({
   },
   '.cm-variable-missing': {
     color: 'var(--method-delete)',
-    textDecoration: 'underline wavy var(--method-delete)',
+    backgroundColor: 'color-mix(in srgb, var(--method-delete) 10%, transparent)',
+    borderBottom: '1px dashed var(--method-delete)',
+    borderRadius: '2px',
+    padding: '0 2px',
   },
   '.cm-tooltip': {
     border: '1px solid var(--border-strong)',
@@ -47,6 +50,15 @@ const editorTheme = EditorView.theme({
   '.cm-variable-kind': { color: 'var(--fg)' },
   '.cm-variable-warning': { color: 'var(--warn)' },
   '.cm-variable-title': { fontFamily: 'var(--font-mono)', marginBottom: '4px' },
+  '.cm-variable-title::before': {
+    content: '""',
+    display: 'inline-block',
+    width: '8px',
+    height: '8px',
+    marginRight: '6px',
+    borderRadius: '50%',
+    backgroundColor: 'var(--method-delete)',
+  },
   '.cm-variable-actions': { display: 'flex', gap: '6px', marginTop: '8px' },
   '.cm-variable-create': {
     backgroundColor: 'var(--accent)',

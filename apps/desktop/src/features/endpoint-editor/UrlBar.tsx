@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { editUrl } from '../../core/editor/endpoint-edit';
 import { HttpMethod } from '../../core/model';
 import { usesBaseUrl } from '../../core/url/url';
+import { startsWithUndefined } from '../../core/variables/missing';
 import { interpolate } from '../../core/variables/resolve';
 import { es } from '../../i18n/es';
 import { CodeInput } from '../../ui/code-input/CodeInput';
@@ -13,6 +14,7 @@ const METHODS = Object.values(HttpMethod);
 
 function BaseUrlChip({ context, url }: { context: EditorContext; url: string }) {
   if (context.resolvedBaseUrl === null || context.baseUrl === null) return null;
+  if (startsWithUndefined(url, context.variables)) return null;
   const resolvedUrl = interpolate(url, context.variables).text;
   const bypassed = !usesBaseUrl(resolvedUrl, context.resolvedBaseUrl);
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MIN_MASTER_KEY_LENGTH } from '../../core/vault/types';
 import { es } from '../../i18n/es';
 import { useStores } from '../../state/stores-context';
@@ -73,11 +73,19 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
     if (masterKey !== '') void run(() => vault.getState().unlockWithMasterKey(masterKey));
   };
 
-  const unlockWithBiometric = async () => {
+  const unlockWithBiometric = useCallback(async () => {
     setWaitingBiometric(true);
     await run(() => vault.getState().unlockWithBiometric());
     setWaitingBiometric(false);
-  };
+  }, [run, vault]);
+
+  // The system prompt opens with the dialog; the ref keeps StrictMode from asking twice.
+  const prompted = useRef(false);
+  useEffect(() => {
+    if (!canUseBiometric || prompted.current) return;
+    prompted.current = true;
+    void unlockWithBiometric();
+  }, [canUseBiometric, unlockWithBiometric]);
 
   const openSettings = () => {
     vault.getState().cancelPrompt();
@@ -86,7 +94,7 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
 
   return (
     <div className="flex flex-col items-center gap-3.5 px-2 py-2 text-center">
-      <LockIllustration size={80} />
+      <LockIllustration size={64} />
       <div>
         <div aria-hidden="true" className="mb-1 text-[17px] font-semibold">
           {status.deviceOpen ? es.vault.unlock.unlockTitle : es.vault.unlock.openTitle}
@@ -100,7 +108,7 @@ function UnlockForm({ onForgot, onSettings }: { onForgot: () => void; onSettings
           !status.deviceOpen && <p className="text-fg-muted">{es.vault.unlock.openBody}</p>
         )}
       </div>
-      {canUseBiometric && (
+      {canUseBiometric && !waitingBiometric && (
         <Button
           variant="primary"
           className="px-4.5 py-2 font-semibold"

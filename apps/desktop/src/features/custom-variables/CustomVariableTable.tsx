@@ -120,7 +120,9 @@ export function CustomVariableTable({
                   {variable.key}
                 </button>
               </th>
-              <td className="max-w-48 truncate px-2.5 py-1.5">
+              <td
+                className={`max-w-48 truncate px-2.5 py-1.5 ${variable.enabled ? '' : 'text-fg-muted'}`}
+              >
                 <ValueCell variable={variable} />
               </td>
               <td className="px-2.5 py-1.5">

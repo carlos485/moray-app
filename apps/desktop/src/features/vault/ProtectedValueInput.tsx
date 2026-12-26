@@ -8,10 +8,17 @@ interface ProtectedValueInputProps {
   label: string;
   /** Hides the text while typing: secret and protected values. */
   masked: boolean;
+  /** Marks the field of a value that will be encrypted. */
+  emphasized?: boolean;
 }
 
 /** The value field of a variable dialog: sealed values show a lock until unlocked. */
-export function ProtectedValueInput({ controller, label, masked }: ProtectedValueInputProps) {
+export function ProtectedValueInput({
+  controller,
+  label,
+  masked,
+  emphasized = false,
+}: ProtectedValueInputProps) {
   const { locked, value, setValue, unlock, error } = controller;
   const [shown, setShown] = useState(false);
 
@@ -33,7 +40,7 @@ export function ProtectedValueInput({ controller, label, masked }: ProtectedValu
             aria-label={label}
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 rounded-md border border-border-strong bg-field px-2.5 py-1.75 font-mono text-[12.5px] text-fg focus:border-accent focus:outline-none"
+            className={`min-w-0 flex-1 rounded-md border ${emphasized ? 'border-accent' : 'border-border-strong'} bg-field px-2.5 py-1.75 font-mono text-[12.5px] text-fg focus:border-accent focus:outline-none`}
             onChange={(event) => setValue(event.target.value)}
           />
           {masked && (

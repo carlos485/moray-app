@@ -1,4 +1,5 @@
 import { useId, type FormEvent } from 'react';
+import { joinNames } from '../../core/format/list';
 import { VariableKind } from '../../core/variables/kind';
 import { placeholderPlace, previewWith } from '../../core/variables/missing';
 import { es } from '../../i18n/es';
@@ -91,6 +92,7 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
               controller={form.valueEditor.controller}
               label={copy.value}
               masked={form.kind !== VariableKind.Normal}
+              emphasized={form.kind === VariableKind.Protected}
             />
           </div>
           {!existing && (
@@ -127,7 +129,7 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
                 checked={form.alsoElsewhere}
                 onChange={(event) => form.setAlsoElsewhere(event.target.checked)}
               />
-              {copy.alsoCreateIn(form.otherEnvironments.map(({ name }) => name).join(', '))}
+              {copy.alsoCreateIn(joinNames(form.otherEnvironments.map(({ name }) => name)))}
             </label>
           )}
           {!existing && form.level === 'personal' && (

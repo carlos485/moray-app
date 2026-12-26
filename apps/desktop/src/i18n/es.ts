@@ -522,7 +522,7 @@ export const es = {
         ? '1 variable protegida bloqueada. Se usa al enviar sin mostrar su valor.'
         : `${count} variables protegidas bloqueadas. Se usan al enviar sin mostrar su valor.`,
     unlockToSee: 'Desbloquear para ver',
-    unlockedBanner: (time: string) => `Protegidas desbloqueadas · se bloquean en ${time}`,
+    unlockedBanner: 'Protegidas desbloqueadas · se bloquean en',
     lockNow: 'Bloquear ahora',
     copy: 'Copiar',
     emptyState: {
@@ -625,7 +625,7 @@ export const es = {
       overriddenByEnvironments: (names: string[]) =>
         `Los ambientes ${names.map((name) => `«${name}»`).join(', ')} la sobrescriben: allí no tendrá efecto.`,
       overridesCollectionVariable: (key: string, environmentName: string) =>
-        `Sobrescribe la variable de colección «${key}» cuando «${environmentName}» esté activo.`,
+        `Ya existe «${key}» como variable de colección: con «${environmentName}» activo, esta la sobrescribirá.`,
       overriddenByCustom: (key: string) =>
         `Tu variable personalizada «${key}» la sobrescribe en esta colección.`,
       overridesExisting: (count: number) =>

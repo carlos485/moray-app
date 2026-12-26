@@ -3,6 +3,7 @@ import { readPostmanVariableNames } from '../../core/importers/postman';
 import type { ImportedVariable } from '../../core/importers/types';
 import { es } from '../../i18n/es';
 import { Button } from '../../ui/Button';
+import { EmptyScopeWash } from '../../ui/watercolor/Details';
 
 type Level = keyof typeof es.variables.emptyState.levels;
 
@@ -44,6 +45,7 @@ export function VariablesEmptyState({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-3 text-center">
+      <EmptyScopeWash />
       <div className="max-w-md">
         <h3 className="mb-1.5 text-[17px] font-semibold">
           {level === 'collection' ? copy.collection : copy.environment}

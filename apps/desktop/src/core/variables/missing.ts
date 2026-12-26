@@ -1,5 +1,5 @@
 import type { Endpoint } from '../model';
-import { extractVariableNames, interpolate } from './resolve';
+import { extractVariableNames, interpolate, resolveVariable } from './resolve';
 import type { Variable, VariableContext } from './types';
 
 export type PlaceholderPlace = 'url' | 'params' | 'headers' | 'body' | 'auth';
@@ -55,4 +55,10 @@ export function previewWith(
     environmentVariables: masked(context.environmentVariables),
     customVariables: masked(context.customVariables),
   }).text;
+}
+
+/** Such a URL is not a path: the variable is meant to provide its beginning. */
+export function startsWithUndefined(template: string, context: VariableContext): boolean {
+  const name = /^\s*\{\{\s*([^{}]+?)\s*\}\}/.exec(template)?.[1];
+  return name !== undefined && resolveVariable(name, context) === null;
 }

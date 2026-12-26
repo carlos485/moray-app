@@ -46,6 +46,20 @@ export function SidebarWash() {
   );
 }
 
+/** The stain above the text of a scope that has no variables yet. */
+export function EmptyScopeWash() {
+  const palette = WATERCOLOR_PALETTE;
+  return (
+    <svg width="160" height="96" viewBox="0 0 160 96" aria-hidden="true" className="shrink-0">
+      <g filter={`url(#${WATERCOLOR_FILTERS.wash})`}>
+        <ellipse cx="80" cy="48" rx="70" ry="38" fill={palette.siena} style={WASH_OPACITY} />
+        <ellipse cx="80" cy="50" rx="48" ry="25" fill={palette.ocre} style={WASH_OPACITY} />
+        <ellipse cx="80" cy="52" rx="26" ry="12" fill={palette.salvia} style={WASH_OPACITY} />
+      </g>
+    </svg>
+  );
+}
+
 /** The lock of the vault dialogs over a blue and ochre wash. */
 export function LockIllustration({ size = 72 }: { size?: number }) {
   return (

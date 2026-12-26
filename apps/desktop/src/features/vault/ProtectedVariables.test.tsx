@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es';
 import { renderAppWithEndpoint } from '../../test/app-fixtures';
 import {
@@ -143,5 +143,22 @@ describe('protected variables', () => {
     fireEvent.click(within(unlock).getByRole('button', { name: es.vault.unlock.submit }));
 
     expect(await within(editor).findByDisplayValue(SECRET)).toBeInTheDocument();
+  });
+});
+
+describe('unlocking with Windows Hello', () => {
+  it('should_ask_for_it_once_as_soon_as_the_dialog_opens', async () => {
+    const client = createFakeVaultClient({ deviceOpen: true, biometricEnabled: true });
+    const unlock = vi.spyOn(client, 'unlockWithBiometric');
+    const { store: vault } = await createFakeVault({
+      client,
+      remote: createFakeVaultRemote(FAKE_VAULT_RECORD),
+    });
+    await renderAppWithEndpoint(undefined, vault);
+    await vault.getState().refresh();
+
+    act(() => void vault.getState().requestAccess('session'));
+
+    await waitFor(() => expect(unlock).toHaveBeenCalledTimes(1));
   });
 });

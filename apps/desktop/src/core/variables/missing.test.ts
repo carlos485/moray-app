@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { definedVariableNames, previewWith } from './missing';
+import { definedVariableNames, previewWith, startsWithUndefined } from './missing';
 import { context, variable } from './test-fixtures';
 
 describe('definedVariableNames', () => {
@@ -26,5 +26,15 @@ describe('previewWith', () => {
 
   it('should_mask_the_new_value_when_it_is_hidden', () => {
     expect(previewWith('/{{key}}', 'key', 'abc', true, variables)).toBe('/••••');
+  });
+});
+
+describe('startsWithUndefined', () => {
+  const variables = context({ collectionVariables: [variable('host', 'https://api')] });
+
+  it('should_tell_whether_the_url_opens_with_an_undefined_variable', () => {
+    expect(startsWithUndefined('{{ nope }}/payments', variables)).toBe(true);
+    expect(startsWithUndefined('{{host}}/payments', variables)).toBe(false);
+    expect(startsWithUndefined('/payments/{{nope}}', variables)).toBe(false);
   });
 });
