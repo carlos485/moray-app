@@ -1084,6 +1084,12 @@ export const es = {
     environmentWithUrl: (name: string) => `Ambiente ${name} con URL base `,
     submitCollection: (count: number) =>
       `Importar ${count === 1 ? '1 endpoint' : `${count} endpoints`}`,
+    submitAndOpen: (count: number) =>
+      count === 0
+        ? 'Importar y abrir'
+        : count === 1
+          ? 'Importar 1 endpoint y abrir'
+          : `Importar ${count} endpoints y abrir`,
     submitEndpoint: 'Importar endpoint',
     submitEnvironment: 'Importar ambiente',
     targetCollection: 'Colección de destino',

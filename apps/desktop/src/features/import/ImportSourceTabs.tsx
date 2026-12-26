@@ -1,19 +1,20 @@
 import { es } from '../../i18n/es';
-import { IMPORT_SOURCES, type ImportSource } from './parse-source';
+import type { ImportSource } from './parse-source';
 
 interface ImportSourceTabsProps {
+  sources: readonly ImportSource[];
   value: ImportSource;
   onChange: (source: ImportSource) => void;
 }
 
-export function ImportSourceTabs({ value, onChange }: ImportSourceTabsProps) {
+export function ImportSourceTabs({ sources, value, onChange }: ImportSourceTabsProps) {
   return (
     <div
       role="tablist"
       aria-label={es.importer.tabsLabel}
       className="flex gap-0.5 border-b border-border"
     >
-      {IMPORT_SOURCES.map((source) => (
+      {sources.map((source) => (
         <button
           key={source}
           type="button"

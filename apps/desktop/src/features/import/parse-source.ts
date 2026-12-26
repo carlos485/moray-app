@@ -19,6 +19,9 @@ export const IMPORT_SOURCES: ImportSource[] = [
   'openapi',
 ];
 
+/** Sources a new collection can come from: a Postman environment needs one that exists. */
+export const NEW_COLLECTION_SOURCES: ImportSource[] = ['curl', 'postmanCollection', 'openapi'];
+
 /** Sources that add to a collection that already exists. */
 export function needsTargetCollection(source: ImportSource): boolean {
   return source === 'curl' || source === 'postmanEnvironment';
@@ -67,6 +70,21 @@ export function parseImport(
   if (source === 'curl') return parseCurl(text, baseUrl);
   if (source === 'postmanEnvironment') return parseEnvironment(text);
   return parseCollection(source, text);
+}
+
+/** A lone cURL request becomes a collection with that endpoint, named after it. */
+export function asCollection(parsed: ParsedImport): ParsedImport {
+  if (parsed.kind !== 'curl') return parsed;
+  const collection: ImportedCollection = {
+    name: parsed.endpoint.name,
+    description: '',
+    auth: { type: 'none' },
+    endpoints: [parsed.endpoint],
+    folders: [],
+    variables: [],
+    environments: [],
+  };
+  return { kind: 'collection', collection, warnings: parsed.warnings };
 }
 
 export function countEndpoints(collection: Pick<ImportedFolder, 'endpoints' | 'folders'>): number {
