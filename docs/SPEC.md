@@ -208,7 +208,7 @@ Dinámicas: `{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`
 3. **Colección**
 4. **Dinámicas**
 
-Solo cuentan las variables **habilitadas**. Si ninguna resuelve, `{{nombre}}` queda sin reemplazar y se avisa en la respuesta ("Variables sin definir: …").
+Solo cuentan las variables **habilitadas**. Si ninguna resuelve, `{{nombre}}` queda sin reemplazar y **la petición no se envía** (tampoco la del token OAuth 2.0): la respuesta lista las variables sin definir. Se comprueba después del pre-script, así que las que este defina cuentan.
 
 Ejemplo: `{{token}}` existe en la colección, en el ambiente `qa` y en una personalizada con destino "Colección Pagos". Con `qa` activo en Pagos se usa la **personalizada**. En otra colección sin personalizada se usaría la del ambiente.
 

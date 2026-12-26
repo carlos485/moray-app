@@ -332,7 +332,7 @@ export const es = {
       missing: (name: string) => `«${name}» no está definida`,
       notDefined: 'no está definida',
       missingBody: (environment: string | null) =>
-        `No existe en la colección${environment ? `, en el ambiente ${environment}` : ''} ni en tus personalizadas. Se enviará sin reemplazar.`,
+        `No existe en la colección${environment ? `, en el ambiente ${environment}` : ''} ni en tus personalizadas. La petición no se podrá enviar.`,
       create: '+ Crear variable…',
       useExisting: 'Usar una existente',
       hidden: 'valor oculto',
@@ -411,7 +411,8 @@ export const es = {
         `No se encontró el archivo «${path}» en este equipo. Vuelve a elegirlo o quita el campo.`,
       oauth2: (message: string) =>
         `No se pudo obtener el token OAuth 2.0: ${message} Revisa la URL del token y las credenciales.`,
-      unresolved: (names: string[]) => `Variables sin definir: ${names.join(', ')}.`,
+      unresolved: (names: string[]) =>
+        `No se envió la petición. Variables sin definir: ${names.join(', ')}. Créalas o quítalas y vuelve a enviar.`,
       vaultNotOpen:
         'La petición usa variables protegidas y la bóveda no está abierta en este equipo. Ingresa tu clave maestra e inténtalo de nuevo.',
       protectedValueMissing:

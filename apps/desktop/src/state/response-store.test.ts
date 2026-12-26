@@ -101,7 +101,7 @@ describe('response store', () => {
     expect(exchange()).toMatchObject({ status: 'failed', failure: { kind: 'relativeUrl' } });
   });
 
-  it('should_report_variables_that_are_not_defined', async () => {
+  it('should_not_send_when_a_variable_is_not_defined', async () => {
     const { http, store, exchange } = await setup();
     http.respondWith(httpResponse());
 
@@ -109,7 +109,26 @@ describe('response store', () => {
       .getState()
       .send(input({ endpoint: endpoint({ url: 'https://api.com/{{ghost}}' }) }));
 
-    expect(exchange()).toMatchObject({ unresolved: ['ghost'] });
+    expect(http.sent).toEqual([]);
+    expect(exchange()).toMatchObject({
+      status: 'failed',
+      failure: { kind: 'unresolvedVariables', names: ['ghost'] },
+    });
+  });
+
+  it('should_not_ask_for_a_token_when_a_variable_is_not_defined', async () => {
+    const { http, store, exchange } = await setup();
+    const auth = {
+      type: 'oauth2' as const,
+      tokenUrl: 'https://auth.test/token',
+      clientId: '{{ghost}}',
+      clientSecret: 'x',
+    };
+
+    await store.getState().send(input({ endpoint: endpoint({ auth }) }));
+
+    expect(http.sent).toEqual([]);
+    expect(exchange()).toMatchObject({ failure: { kind: 'unresolvedVariables' } });
   });
 
   it.each([

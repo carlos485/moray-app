@@ -7,6 +7,8 @@ export function failureMessage(failure: SendFailure): string {
   switch (failure.kind) {
     case 'relativeUrl':
       return notices.relativeUrl;
+    case 'unresolvedVariables':
+      return notices.unresolved(failure.names);
     case 'timeout':
       return notices.timeout;
     case 'cancelled':

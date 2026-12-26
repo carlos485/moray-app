@@ -50,6 +50,7 @@ function tokenRequestId(requestId: string): string {
 export type SendFailure =
   | HttpFailure
   | { kind: 'relativeUrl' }
+  | { kind: 'unresolvedVariables'; names: string[] }
   | { kind: 'oauth2'; message: string }
   | { kind: 'script'; message: string };
 
@@ -62,7 +63,6 @@ export type Exchange =
       /** The request with opaque markers, to copy it with values while unlocked. */
       template: HttpRequestSpec;
       sealedValues: ProtectedValueEntry[];
-      unresolved: string[];
       response: HttpResponse;
       script: ScriptReport;
     }
@@ -71,7 +71,6 @@ export type Exchange =
       sent: HttpRequestSpec | null;
       template: HttpRequestSpec | null;
       sealedValues: ProtectedValueEntry[];
-      unresolved: string[];
       failure: SendFailure;
       script: ScriptReport;
     };
@@ -186,28 +185,30 @@ export function createResponseStore(
           sent: null,
           template: null,
           sealedValues: [],
-          unresolved: [],
           failure: { kind: 'script', message: pre.report.failure?.message ?? '' },
           script: pre.report,
         });
       }
       const input = pre.send;
-      const oauth2Token = await fetchOAuth2Token(input, requestId);
-      // A newer send or a cancellation may have replaced this one while the token was fetched.
-      if (!isCurrent(input.endpointId, requestId)) return;
-      const built = buildRequest({ ...input, oauth2Token });
-      if (!built.ok) {
-        if (!isCurrent(input.endpointId, requestId)) return;
-        return record(input.endpointId, {
+      const rejectUnsent = (failure: SendFailure) =>
+        record(input.endpointId, {
           status: 'failed',
           sent: null,
           template: null,
           sealedValues: [],
-          unresolved: built.unresolved,
-          failure: { kind: 'relativeUrl' },
+          failure,
           script: pre.report,
         });
+      // Checked before the token request, so nothing leaves with a `{{name}}` in it.
+      const { unresolved } = buildRequest(input);
+      if (unresolved.length > 0) {
+        return rejectUnsent({ kind: 'unresolvedVariables', names: unresolved });
       }
+      const oauth2Token = await fetchOAuth2Token(input, requestId);
+      // A newer send or a cancellation may have replaced this one while the token was fetched.
+      if (!isCurrent(input.endpointId, requestId)) return;
+      const built = buildRequest({ ...input, oauth2Token });
+      if (!built.ok) return rejectUnsent({ kind: 'relativeUrl' });
       try {
         const response = await sendRequest(requestId, built.request, input.variables);
         if (!isCurrent(input.endpointId, requestId)) return;
@@ -218,7 +219,6 @@ export function createResponseStore(
           sent: maskRequest(built.request),
           template: built.request,
           sealedValues: sealedValuesOf(built.request, input),
-          unresolved: built.unresolved,
           response,
           script,
         });
@@ -229,7 +229,6 @@ export function createResponseStore(
           sent: maskRequest(built.request),
           template: built.request,
           sealedValues: sealedValuesOf(built.request, input),
-          unresolved: built.unresolved,
           failure: toSendFailure(error),
           script: pre.report,
         });
@@ -250,7 +249,6 @@ export function createResponseStore(
             sent: null,
             template: null,
             sealedValues: [],
-            unresolved: [],
             failure: toSendFailure(error),
             script: EMPTY_REPORT,
           });

@@ -106,10 +106,13 @@ describe('notices', () => {
     expect(http.sent).toEqual([]);
   });
 
-  it('should_list_the_variables_that_are_not_defined', async () => {
-    await renderAndSend(httpResponse(), 'https://api.com/{{ghost}}');
+  it('should_not_send_and_list_the_variables_that_are_not_defined', async () => {
+    const { http } = await renderAndSend(httpResponse(), 'https://api.com/{{ghost}}');
 
-    expect(await screen.findByText(es.response.notices.unresolved(['ghost']))).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      es.response.notices.unresolved(['ghost']),
+    );
+    expect(http.sent).toEqual([]);
   });
 });
 

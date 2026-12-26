@@ -101,29 +101,11 @@ function TabContent({
   }
 }
 
-function Notices({ failure, unresolved }: { failure?: string; unresolved: string[] }) {
-  return (
-    <>
-      {failure && (
-        <p role="alert" className="rounded border border-border bg-bar p-2 text-sm">
-          {failure}
-        </p>
-      )}
-      {unresolved.length > 0 && (
-        <p role="status" className="text-xs text-method-post">
-          {es.response.notices.unresolved(unresolved)}
-        </p>
-      )}
-    </>
-  );
-}
-
 function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }> }) {
   const [tab, setTab] = useState<Tab>('body');
   return (
     <>
       <Summary exchange={exchange} />
-      <Notices unresolved={exchange.unresolved} />
       <div
         role="tablist"
         aria-label={es.response.tabsLabel}
@@ -174,7 +156,9 @@ export function ResponsePanel({ exchange }: { exchange: Exchange | undefined }) 
       )}
       {exchange?.status === 'failed' && (
         <>
-          <Notices failure={failureMessage(exchange.failure)} unresolved={exchange.unresolved} />
+          <p role="alert" className="rounded border border-border bg-bar p-2 text-sm">
+            {failureMessage(exchange.failure)}
+          </p>
           {exchange.script.logs.length > 0 && <ConsoleView report={exchange.script} />}
           {exchange.sent && (
             <div className="min-h-0 flex-1 overflow-y-auto">
