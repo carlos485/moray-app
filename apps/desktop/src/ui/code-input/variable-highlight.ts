@@ -1,6 +1,7 @@
 import { StateEffect, type Extension } from '@codemirror/state';
 import { es } from '../../i18n/es';
 import {
+  closeHoverTooltips,
   Decoration,
   hoverTooltip,
   ViewPlugin,
@@ -25,8 +26,18 @@ export interface VariableDetail {
   warning: string | null;
 }
 
+/** What the hover card of an undefined variable offers. */
+export interface MissingVariable {
+  name: string;
+  environmentName: string | null;
+  /** Defined names that could replace the undefined one. */
+  alternatives: string[];
+  create: () => void;
+}
+
 export interface VariableInfo {
   found: boolean;
+  missing?: MissingVariable;
   /** Plain text of the hover: the resolved value and where it comes from. */
   text: string;
   detail?: VariableDetail;
@@ -89,6 +100,52 @@ function detailCard(detail: VariableDetail): HTMLElement {
   return dom;
 }
 
+function actionButton(className: string, label: string, onClick: () => void): HTMLElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/** The card of an undefined variable: create it, or swap it for one that exists. */
+export function missingCard(
+  missing: MissingVariable,
+  actions: { replaceWith: (name: string) => void; close: () => void },
+): HTMLElement {
+  const copy = es.editor.variable;
+  const dom = document.createElement('div');
+  dom.className = `${TOOLTIP_CLASS} ${TOOLTIP_CLASS}-card`;
+  const title = line('cm-variable-title', `${missing.name} `);
+  const status = document.createElement('span');
+  status.className = 'cm-variable-origin';
+  status.textContent = copy.notDefined;
+  title.append(status);
+  dom.append(title, line('cm-variable-origin', copy.missingBody(missing.environmentName)));
+
+  const buttons = line('cm-variable-actions', '');
+  buttons.append(
+    actionButton('cm-variable-create', copy.create, () => {
+      actions.close();
+      missing.create();
+    }),
+  );
+  if (missing.alternatives.length > 0) {
+    const useExisting = actionButton('cm-variable-use', copy.useExisting, () => {
+      const list = line('cm-variable-list', '');
+      for (const name of missing.alternatives) {
+        list.append(actionButton('cm-variable-option', name, () => actions.replaceWith(name)));
+      }
+      useExisting.remove();
+      dom.append(list);
+    });
+    buttons.append(useExisting);
+  }
+  dom.append(buttons);
+  return dom;
+}
+
 function placeholderTooltip(provider: () => VariableInfoProvider): Extension {
   return hoverTooltip((view, position) => {
     const line = view.state.doc.lineAt(position);
@@ -102,6 +159,14 @@ function placeholderTooltip(provider: () => VariableInfoProvider): Extension {
         end: to,
         above: true,
         create: () => {
+          if (info.missing) {
+            const close = () => view.dispatch({ effects: closeHoverTooltips });
+            const replaceWith = (name: string) => {
+              view.dispatch({ changes: { from, to, insert: `{{${name}}}` } });
+              close();
+            };
+            return { dom: missingCard(info.missing, { replaceWith, close }) };
+          }
           return { dom: info.detail ? detailCard(info.detail) : plainCard(info.text) };
         },
       };

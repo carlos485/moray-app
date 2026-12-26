@@ -21,6 +21,7 @@ import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
 import { useAutosave } from './use-autosave';
 import { resolveEffectiveAuth } from '../../core/auth/auth';
+import { VariableDialog } from '../variables/VariableDialog';
 import { useShortcuts } from '../layout/use-shortcuts';
 import { useSend } from './use-send';
 
@@ -52,7 +53,8 @@ export function EndpointEditor({
   onCreateEnvironment,
 }: EndpointEditorProps) {
   const { data } = useStores();
-  const { context, variableInfo } = useEditorContext(collectionId, content);
+  const [missingName, setMissingName] = useState<string | null>(null);
+  const { context, variableInfo } = useEditorContext(collectionId, content, setMissingName);
   const { exchange, isSending, send, cancel } = useSend(endpoint, context);
   const [tab, setTab] = useState<EditorTab>('params');
   const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
@@ -168,6 +170,15 @@ export function EndpointEditor({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col p-3">
+      {missingName !== null && context.collection && (
+        <VariableDialog
+          collection={context.collection}
+          content={content}
+          environmentId={context.environment?.id ?? null}
+          origin={{ name: missingName, endpoint, variables: context.variables }}
+          onClose={() => setMissingName(null)}
+        />
+      )}
       <ResizableSplit
         label={es.response.resize}
         orientation={layout}

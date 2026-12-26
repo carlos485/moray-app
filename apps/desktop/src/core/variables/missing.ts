@@ -1,0 +1,58 @@
+import type { Endpoint } from '../model';
+import { extractVariableNames, interpolate } from './resolve';
+import type { Variable, VariableContext } from './types';
+
+export type PlaceholderPlace = 'url' | 'params' | 'headers' | 'body' | 'auth';
+
+const PLACES: readonly PlaceholderPlace[] = ['url', 'params', 'headers', 'body', 'auth'];
+const MASK = '••••';
+
+/** The first part of the endpoint that refers to `{{name}}`. */
+export function placeholderPlace(endpoint: Endpoint, name: string): PlaceholderPlace | null {
+  return (
+    PLACES.find((place) => extractVariableNames(JSON.stringify(endpoint[place])).includes(name)) ??
+    null
+  );
+}
+
+export function definedVariableNames(context: VariableContext): string[] {
+  const names = [
+    ...context.collectionVariables,
+    ...context.environmentVariables,
+    ...context.customVariables,
+  ]
+    .filter((variable) => variable.enabled)
+    .map((variable) => variable.key);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+function masked<Item extends Variable>(variables: Item[]): Item[] {
+  return variables.map((variable) =>
+    variable.isSecret || variable.isProtected
+      ? { ...variable, value: MASK, isProtected: false }
+      : variable,
+  );
+}
+
+/**
+ * How a template will read once `name` has `value`. Secret and protected values, the new one
+ * included, stay masked.
+ */
+export function previewWith(
+  template: string,
+  name: string,
+  value: string,
+  hidden: boolean,
+  context: VariableContext,
+): string {
+  const replacement = hidden ? MASK : value;
+  const filled = template.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (placeholder, found: string) =>
+    found === name ? replacement : placeholder,
+  );
+  return interpolate(filled, {
+    ...context,
+    collectionVariables: masked(context.collectionVariables),
+    environmentVariables: masked(context.environmentVariables),
+    customVariables: masked(context.customVariables),
+  }).text;
+}

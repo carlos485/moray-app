@@ -12,6 +12,7 @@ import {
 export function useEditorContext(
   collectionId: string,
   content: CollectionContent,
+  onCreateVariable?: (name: string) => void,
 ): { context: EditorContext; variableInfo: VariableInfoProvider } {
   const collection = useCollectionData(
     (state) => state.collections.find((candidate) => candidate.id === collectionId) ?? null,
@@ -32,6 +33,9 @@ export function useEditorContext(
       }),
     [collectionId, collection, content, customVariables, activeEnvironmentId],
   );
-  const variableInfo = useMemo(() => createVariableInfoProvider(context), [context]);
+  const variableInfo = useMemo(
+    () => createVariableInfoProvider(context, onCreateVariable),
+    [context, onCreateVariable],
+  );
   return { context, variableInfo };
 }

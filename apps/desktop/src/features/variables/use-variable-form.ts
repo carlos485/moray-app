@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { VariableKind } from '../../core/variables/kind';
-import type { CustomTarget } from '../../core/variables/types';
-import type { CollectionRecord, VariableRecord } from '../../data/local/records';
+import type { CustomTarget, VariableContext } from '../../core/variables/types';
+import type { CollectionRecord, EndpointRecord, VariableRecord } from '../../data/local/records';
 import { newId } from '../../data/local/sql';
 import { es } from '../../i18n/es';
 import type { CollectionContent } from '../../state/collection-data-store';
@@ -21,6 +21,8 @@ export interface VariableFormOptions {
   /** Where a new variable is created at first: `null` for the collection. */
   environmentId: string | null;
   existing?: VariableRecord;
+  /** Set when the variable is created from an endpoint that already refers to it. */
+  origin?: { name: string; endpoint: EndpointRecord; variables: VariableContext };
 }
 
 interface Check {
@@ -35,12 +37,13 @@ export function useVariableForm({
   content,
   environmentId,
   existing,
+  origin,
 }: VariableFormOptions) {
   const { data } = useStores();
   const customVariables = useCollectionData((state) => state.customVariables);
   const targetData = useTargetData();
   const [id] = useState(() => existing?.id ?? newId());
-  const [key, setKey] = useState(existing?.key ?? '');
+  const [key, setKey] = useState(existing?.key ?? origin?.name ?? '');
   const [level, setLevel] = useState<VariableLevel>(
     environmentId === null ? 'collection' : 'environment',
   );
@@ -51,6 +54,7 @@ export function useVariableForm({
     { kind: 'collection', collectionId: collection.id },
   ]);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
+  const [alsoElsewhere, setAlsoElsewhere] = useState(true);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const savedEnvironmentId = level === 'environment' ? chosenEnvironment : null;
@@ -67,6 +71,18 @@ export function useVariableForm({
   }, [data]);
 
   const trimmedKey = key.trim();
+  /** Environments that would still lack the variable after creating it in the chosen one. */
+  const otherEnvironments =
+    origin && level === 'environment'
+      ? content.environments.filter(
+          (environment) =>
+            environment.id !== chosenEnvironment &&
+            !content.variables.some(
+              (variable) =>
+                variable.environmentId === environment.id && variable.key === trimmedKey,
+            ),
+        )
+      : [];
 
   const checkPersonal = (): Check => {
     const { nameError, conflictTarget, affected } = checkCustomVariable({
@@ -132,6 +148,16 @@ export function useVariableForm({
           collectionId: collection.id,
           environmentId: savedEnvironmentId,
         });
+        for (const environment of alsoElsewhere ? otherEnvironments : []) {
+          await data.getState().saveVariable({
+            ...variable,
+            id: newId(),
+            value: '',
+            sealed: null,
+            collectionId: collection.id,
+            environmentId: environment.id,
+          });
+        }
       }
       return true;
     } catch (error) {
@@ -157,6 +183,9 @@ export function useVariableForm({
     setKind,
     ...check,
     canSave,
+    otherEnvironments,
+    alsoElsewhere,
+    setAlsoElsewhere,
     saveError,
     save,
   };

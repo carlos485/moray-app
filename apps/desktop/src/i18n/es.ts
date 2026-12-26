@@ -282,6 +282,11 @@ export const es = {
     },
     variable: {
       missing: (name: string) => `«${name}» no está definida`,
+      notDefined: 'no está definida',
+      missingBody: (environment: string | null) =>
+        `No existe en la colección${environment ? `, en el ambiente ${environment}` : ''} ni en tus personalizadas. Se enviará sin reemplazar.`,
+      create: '+ Crear variable…',
+      useExisting: 'Usar una existente',
       hidden: 'valor oculto',
       sources: {
         custom: 'variable personal',
@@ -593,6 +598,13 @@ export const es = {
       'Se cifrará con tu clave maestra antes de sincronizarse. Los scripts no pueden leerla.',
     activeLabel: 'Activa',
     create: 'Crear variable',
+    createTitle: 'Crear variable',
+    createAndApply: 'Crear y aplicar',
+    usedIn: (endpoint: string, place: string) =>
+      `se usa en ${endpoint} › ${place} y todavía no existe.`,
+    places: { url: 'URL', params: 'Params', headers: 'Headers', body: 'Body', auth: 'Auth' },
+    alsoCreateIn: (names: string) => `Crear también en ${names} con valor vacío`,
+    preview: 'Vista previa: la URL quedará',
     nameInvalid:
       'El nombre debe empezar con una letra o «_» y usar solo letras, números, «.», «-» y «_».',
     nameDuplicate: 'Ya existe una variable con ese nombre en este alcance.',

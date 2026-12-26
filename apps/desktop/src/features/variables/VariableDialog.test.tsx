@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { customVariable } from '../../core/variables/test-fixtures';
 import { es } from '../../i18n/es';
+import { missingCard } from '../../ui/code-input/variable-highlight';
 import { renderAppWithEndpoint, openUserMenuItem } from '../../test/app-fixtures';
 
 describe('editing a protected variable', () => {
@@ -71,5 +72,23 @@ describe('new variable form', () => {
     expect(stores.data.getState().customVariables).toMatchObject([
       { key: 'tenantId', isSecret: true, targets: [{ kind: 'collection', collectionId }] },
     ]);
+  });
+});
+
+describe('creating a variable from the URL', () => {
+  it('should_offer_to_create_it_or_to_use_an_existing_one', async () => {
+    const onCreate = vi.fn();
+    const card = missingCard(
+      { name: 'host', environmentName: 'qa', alternatives: ['baseHost'], create: onCreate },
+      { replaceWith: vi.fn(), close: vi.fn() },
+    );
+    document.body.append(card);
+
+    fireEvent.click(screen.getByRole('button', { name: es.editor.variable.create }));
+    fireEvent.click(screen.getByRole('button', { name: es.editor.variable.useExisting }));
+
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'baseHost' })).toBeVisible();
+    card.remove();
   });
 });

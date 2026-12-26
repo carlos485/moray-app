@@ -1,5 +1,6 @@
 import { useId, type FormEvent } from 'react';
 import { VariableKind } from '../../core/variables/kind';
+import { placeholderPlace, previewWith } from '../../core/variables/missing';
 import { es } from '../../i18n/es';
 import { useWorkspace } from '../../state/stores-context';
 import { getActiveEnvironmentId } from '../../state/workspace-logic';
@@ -28,10 +29,30 @@ function levelCards(hasEnvironments: boolean): RadioCard<VariableLevel>[] {
   return levels.map((value) => ({ value, ...es.variables.levelCards[value] }));
 }
 
+function OriginBanner({ origin }: { origin: NonNullable<VariableFormOptions['origin']> }) {
+  const place = placeholderPlace(origin.endpoint, origin.name) ?? 'url';
+  return (
+    <p className="flex items-center gap-2 rounded-md border border-border bg-sidebar px-3 py-2">
+      <span className="font-mono text-method-delete">{`{{${origin.name}}}`}</span>
+      <span>{es.variables.usedIn(origin.endpoint.name, es.variables.places[place])}</span>
+    </p>
+  );
+}
+
+function dialogTitle({ existing, origin }: VariableFormOptions): string {
+  if (existing) return es.variables.editTitle;
+  return origin ? es.variables.createTitle : es.variables.newTitle;
+}
+
+function submitLabel({ existing, origin }: VariableFormOptions): string {
+  if (existing) return es.common.save;
+  return origin ? es.variables.createAndApply : es.variables.create;
+}
+
 type VariableDialogProps = VariableFormOptions & { onClose: () => void };
 
 export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
-  const { collection, content, existing } = options;
+  const { collection, content, existing, origin } = options;
   const form = useVariableForm(options);
   const activeEnvironmentId = useWorkspace((state) =>
     getActiveEnvironmentId(state.workspace, collection.id),
@@ -45,14 +66,10 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
   };
 
   return (
-    <Dialog
-      flush
-      widthRem={DIALOG_WIDTH_REM}
-      title={existing ? copy.editTitle : copy.newTitle}
-      onClose={onClose}
-    >
+    <Dialog flush widthRem={DIALOG_WIDTH_REM} title={dialogTitle(options)} onClose={onClose}>
       <form noValidate onSubmit={(event) => void submit(event)}>
         <div className="flex max-h-[62vh] flex-col gap-3.25 overflow-y-auto p-4">
+          {origin && <OriginBanner origin={origin} />}
           <div className="grid grid-cols-2 items-start gap-3">
             <div className="flex flex-col gap-1.25 text-fg-muted">
               <span aria-hidden="true">{copy.key}</span>
@@ -102,6 +119,17 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
               </select>
             </label>
           )}
+          {form.otherEnvironments.length > 0 && (
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={form.alsoElsewhere}
+                onChange={(event) => form.setAlsoElsewhere(event.target.checked)}
+              />
+              {copy.alsoCreateIn(form.otherEnvironments.map(({ name }) => name).join(', '))}
+            </label>
+          )}
           {!existing && form.level === 'personal' && (
             <TargetPicker
               targets={form.targets}
@@ -135,6 +163,20 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
               {copy.protectedNote}
             </p>
           )}
+          {origin && placeholderPlace(origin.endpoint, origin.name) === 'url' && (
+            <p role="status" className="rounded-md border border-border bg-sidebar px-2.5 py-2">
+              {copy.preview}{' '}
+              <span className="font-mono break-all">
+                {previewWith(
+                  origin.endpoint.url,
+                  origin.name,
+                  form.valueEditor.controller.value,
+                  form.kind !== VariableKind.Normal,
+                  origin.variables,
+                )}
+              </span>
+            </p>
+          )}
           {form.saveError && (
             <p role="alert" className="text-xs text-method-delete">
               {form.saveError}
@@ -153,7 +195,7 @@ export function VariableDialog({ onClose, ...options }: VariableDialogProps) {
           </label>
           <Button onClick={onClose}>{es.common.cancel}</Button>
           <Button type="submit" variant="primary" disabled={!form.canSave}>
-            {existing ? es.common.save : copy.create}
+            {submitLabel(options)}
           </Button>
         </div>
       </form>

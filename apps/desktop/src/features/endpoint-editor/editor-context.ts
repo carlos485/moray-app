@@ -1,4 +1,5 @@
 import { describeVariable, type OverriddenSource } from '../../core/variables/describe';
+import { definedVariableNames } from '../../core/variables/missing';
 import { interpolate } from '../../core/variables/resolve';
 import type { CustomVariable, VariableContext } from '../../core/variables/types';
 import type { CollectionRecord, EnvironmentRecord } from '../../data/local/records';
@@ -59,11 +60,22 @@ function overrideWarning(
 }
 
 /** Explains each `{{variable}}` on hover: resolved value and origin, or that it is undefined. */
-export function createVariableInfoProvider(context: EditorContext): VariableInfoProvider {
+export function createVariableInfoProvider(
+  context: EditorContext,
+  onCreate?: (name: string) => void,
+): VariableInfoProvider {
   const messages = es.editor.variable;
   return (name) => {
     const description = describeVariable(name, context.variables);
-    if (description.status === 'missing') return { found: false, text: messages.missing(name) };
+    if (description.status === 'missing') {
+      const missing = onCreate && {
+        name,
+        environmentName: context.environment?.name ?? null,
+        alternatives: definedVariableNames(context.variables),
+        create: () => onCreate(name),
+      };
+      return { found: false, text: messages.missing(name), missing };
+    }
 
     const source =
       description.source === 'environment' && context.environment
