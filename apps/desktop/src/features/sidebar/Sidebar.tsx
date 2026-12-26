@@ -10,6 +10,9 @@ import { ContextMenu, type ContextMenuItem } from '../../ui/ContextMenu';
 import { TextPromptDialog } from '../../ui/TextPromptDialog';
 import { UnsavedChangesDialog } from '../drafts/UnsavedChangesDialog';
 import { useShortcuts } from '../layout/use-shortcuts';
+import { EmptyTree } from './EmptyTree';
+import { NewFolderDialog } from './NewFolderDialog';
+import { useCreateEndpoint } from './use-create-endpoint';
 import { EndpointTree, type TreeTarget } from './EndpointTree';
 import { OpenEndpoints } from './OpenEndpoints';
 import {
@@ -58,13 +61,10 @@ export function Sidebar({ collectionId }: SidebarProps) {
   const openRows = resolveOpenEndpoints(content, collectionWorkspace.openEndpointIds);
   const tree = buildTree(content, query);
   const isSearching = query.trim() !== '';
+  const hasEndpoints = content.endpoints.length > 0 || content.drafts.length > 0;
+  const hasContent = hasEndpoints || content.folders.length > 0;
 
-  const createEndpoint = async (folderId: string | null) => {
-    const endpointId = await data
-      .getState()
-      .createEndpointDraft(collectionId, folderId, es.sidebar.untitled);
-    await workspace.getState().openEndpoint(collectionId, endpointId);
-  };
+  const createEndpoint = useCreateEndpoint(collectionId);
 
   const closeEndpoint = async (endpointId: string) => {
     await workspace.getState().closeEndpoint(collectionId, endpointId);
@@ -154,6 +154,7 @@ export function Sidebar({ collectionId }: SidebarProps) {
     <aside className="relative flex w-64 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
       <OpenEndpoints
         rows={openRows}
+        emptyHint={hasEndpoints ? es.sidebar.openEmpty : es.sidebar.openEmptyCollection}
         selectedId={collectionWorkspace.selectedEndpointId}
         onSelect={(endpointId) =>
           void workspace.getState().selectEndpoint(collectionId, endpointId)
@@ -186,19 +187,26 @@ export function Sidebar({ collectionId }: SidebarProps) {
             </button>
           </div>
         </div>
-        <input
-          ref={searchInput}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={es.sidebar.searchPlaceholder}
-          aria-label={es.sidebar.searchPlaceholder}
-          className="mx-3 mb-2 rounded border border-border-strong bg-field px-2 py-1 text-sm text-fg"
-        />
+        {hasContent && (
+          <input
+            ref={searchInput}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={es.sidebar.searchPlaceholder}
+            aria-label={es.sidebar.searchLabel}
+            className="mx-2.5 mb-1.5 rounded border border-border bg-field px-2 py-1 text-sm text-fg"
+          />
+        )}
         <div data-tree-scroll className="relative min-h-0 flex-1 overflow-y-auto">
           {tree.length === 0 ? (
-            <p className="px-3 text-xs text-fg-muted">
-              {isSearching ? es.sidebar.noResults : es.sidebar.treeEmpty}
-            </p>
+            isSearching ? (
+              <p className="px-3 text-xs text-fg-muted">{es.sidebar.noResults}</p>
+            ) : (
+              <EmptyTree
+                onNewEndpoint={() => void createEndpoint(null)}
+                onNewFolder={() => setPending({ kind: 'newFolder', parentId: null })}
+              />
+            )
           ) : (
             <EndpointTree
               nodes={tree}
@@ -221,16 +229,9 @@ export function Sidebar({ collectionId }: SidebarProps) {
         />
       )}
       {pending?.kind === 'newFolder' && (
-        <TextPromptDialog
-          title={es.sidebar.newFolder}
-          label={es.sidebar.newFolderName}
-          submitLabel={es.common.create}
-          onSubmit={(name) =>
-            void data
-              .getState()
-              .createFolder(collectionId, pending.parentId, name)
-              .then(() => setPending(null))
-          }
+        <NewFolderDialog
+          collectionId={collectionId}
+          parentId={pending.parentId}
           onClose={() => setPending(null)}
         />
       )}

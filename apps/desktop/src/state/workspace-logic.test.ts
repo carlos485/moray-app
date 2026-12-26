@@ -6,6 +6,7 @@ import {
   closeEndpoint,
   dismissEnvironmentHint,
   getCollectionWorkspace,
+  getRecentEndpointIds,
   isEnvironmentHintDismissed,
   openCollection,
   openEndpoint,
@@ -162,5 +163,46 @@ describe('environment hint', () => {
     const closed = closeCollection(dismissed, COLLECTION_A);
 
     expect(isEnvironmentHintDismissed(closed, COLLECTION_A)).toBe(true);
+  });
+});
+
+describe('recent endpoints', () => {
+  it('should_list_the_latest_opened_endpoint_first_without_repeating_it', () => {
+    const state = ['e1', 'e2', 'e3', 'e1'].reduce(
+      (next, id) => openEndpoint(next, COLLECTION_A, id),
+      EMPTY_WORKSPACE,
+    );
+
+    expect(getRecentEndpointIds(state, COLLECTION_A)).toEqual(['e1', 'e3', 'e2']);
+  });
+
+  it('should_move_an_endpoint_to_the_front_when_it_is_selected', () => {
+    const opened = ['e1', 'e2'].reduce(
+      (next, id) => openEndpoint(next, COLLECTION_A, id),
+      EMPTY_WORKSPACE,
+    );
+
+    const state = selectEndpoint(opened, COLLECTION_A, 'e1');
+
+    expect(getRecentEndpointIds(state, COLLECTION_A)).toEqual(['e1', 'e2']);
+  });
+
+  it('should_keep_only_the_latest_eight', () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `e${index}`);
+    const state = ids.reduce((next, id) => openEndpoint(next, COLLECTION_A, id), EMPTY_WORKSPACE);
+
+    expect(getRecentEndpointIds(state, COLLECTION_A)).toHaveLength(8);
+    expect(getRecentEndpointIds(state, COLLECTION_A)[0]).toBe('e9');
+  });
+
+  it('should_forget_endpoints_that_no_longer_exist', () => {
+    const opened = ['e1', 'e2'].reduce(
+      (next, id) => openEndpoint(next, COLLECTION_A, id),
+      EMPTY_WORKSPACE,
+    );
+
+    const pruned = pruneEndpoints(opened, COLLECTION_A, new Set(['e1']));
+
+    expect(getRecentEndpointIds(pruned, COLLECTION_A)).toEqual(['e1']);
   });
 });

@@ -40,12 +40,18 @@ function resultOf(parsed: ReadyImport, message: string): Outcome {
   return { message, warnings: parsed.warnings.map(warningMessage) };
 }
 
-export function ImportDialog({ onClose }: { onClose: () => void }) {
+interface ImportDialogProps {
+  onClose: () => void;
+  /** The source tab to start on; defaults to a Postman collection. */
+  initialSource?: ImportSource;
+}
+
+export function ImportDialog({ onClose, initialSource = 'postmanCollection' }: ImportDialogProps) {
   const { data, workspace } = useStores();
   const collections = useCollectionData((state) => state.collections);
   const contents = useCollectionData((state) => state.contents);
   const workspaceState = useWorkspace((state) => state.workspace);
-  const [source, setSource] = useState<ImportSource>('postmanCollection');
+  const [source, setSource] = useState<ImportSource>(initialSource);
   const [text, setText] = useState('');
   const [file, setFile] = useState<ChosenFile | null>(null);
   const [collectionName, setCollectionName] = useState<string | null>(null);

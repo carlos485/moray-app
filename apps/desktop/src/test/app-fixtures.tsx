@@ -17,6 +17,23 @@ export interface RenderedApp {
   endpointId: string;
 }
 
+/** Renders the app with one open collection that has no endpoints at all. */
+export async function renderAppWithEmptyCollection(): Promise<Omit<RenderedApp, 'endpointId'>> {
+  const http = createFakeHttpClient();
+  const stores = await createStores(
+    await createMigratedDatabase(),
+    http,
+    null,
+    null,
+    inProcessScriptRunner,
+  );
+  const collectionId = await stores.data.getState().createCollection(COLLECTION_NAME);
+  await stores.workspace.getState().openCollection(collectionId);
+  render(<App loadStores={() => Promise.resolve(stores)} />);
+  await screen.findByRole('heading', { name: es.main.empty.title });
+  return { stores, http, collectionId };
+}
+
 /**
  * Renders the whole app with one open collection and one open (unsaved) endpoint.
  * Requests go to a fake HTTP client, so no test ever reaches the network.

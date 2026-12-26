@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { es } from '../../i18n/es';
-import { getCollectionWorkspace } from '../../state/workspace-logic';
+import type { EndpointRecord } from '../../data/local/records';
+import type { CollectionContent } from '../../state/collection-data-store';
+import {
+  getActiveEnvironmentId,
+  getCollectionWorkspace,
+  getRecentEndpointIds,
+} from '../../state/workspace-logic';
 import { useCollectionData, useStores, useWorkspace } from '../../state/stores-context';
 import type { ContextMenuItem } from '../../ui/ContextMenu';
 import { SyncNotices } from '../sync/SyncNotices';
@@ -10,6 +16,11 @@ import { NewEnvironmentDialog } from '../environments/NewEnvironmentDialog';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { HomeScreen } from '../home/HomeScreen';
 import { ImportDialog } from '../import/ImportDialog';
+import type { ImportSource } from '../import/parse-source';
+import { EmptyCollectionView } from '../main/EmptyCollectionView';
+import { NoEndpointSelectedView } from '../main/NoEndpointSelectedView';
+import { NewFolderDialog } from '../sidebar/NewFolderDialog';
+import { useCreateEndpoint } from '../sidebar/use-create-endpoint';
 import { IconRail } from './IconRail';
 import { StatusBar } from './StatusBar';
 import { TopBar } from './TopBar';
@@ -48,38 +59,85 @@ function useOpenCollectionContent(openIds: string[]): boolean {
   return openIds.some((id) => failedIds.includes(id));
 }
 
+interface MainViewProps {
+  collectionId: string;
+  onCreateEnvironment: () => void;
+  onManageEnvironments: () => void;
+  onImport: (source: ImportSource) => void;
+}
+
+const RECENT_SHOWN = 3;
+
 function MainView({
   collectionId,
   onCreateEnvironment,
-}: {
-  collectionId: string;
-  onCreateEnvironment: () => void;
-}) {
+  onManageEnvironments,
+  onImport,
+}: MainViewProps) {
+  const { workspace } = useStores();
   const content = useCollectionData((state) => state.contents[collectionId]);
-  const selectedId = useWorkspace(
-    (state) => getCollectionWorkspace(state.workspace, collectionId).selectedEndpointId,
-  );
+  const workspaceState = useWorkspace((state) => state.workspace);
+  const createEndpoint = useCreateEndpoint(collectionId);
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const selectedId = getCollectionWorkspace(workspaceState, collectionId).selectedEndpointId;
   const selected = content
     ? resolveOpenEndpoints(content, selectedId ? [selectedId] : [])[0]
     : undefined;
 
-  if (!content || !selected) {
+  if (!content) return null;
+  if (selected) {
     return (
-      <section className="flex flex-1 items-center justify-center text-fg-muted">
-        <p>{es.main.noEndpointSelected}</p>
-      </section>
+      <EndpointEditor
+        key={selected.endpoint.id}
+        collectionId={collectionId}
+        endpoint={selected.endpoint}
+        content={content}
+        hasDraft={selected.hasDraft}
+        onCreateEnvironment={onCreateEnvironment}
+      />
+    );
+  }
+  if (content.endpoints.length === 0 && content.drafts.length === 0) {
+    const environment = content.environments.find(
+      (candidate) => candidate.id === getActiveEnvironmentId(workspaceState, collectionId),
+    );
+    return (
+      <EmptyCollectionView
+        environmentWithBaseUrl={environment?.baseUrl ? environment.name : null}
+        onNewEndpoint={() => void createEndpoint()}
+        onPasteCurl={() => onImport('curl')}
+        onImport={() => onImport('postmanCollection')}
+      />
     );
   }
   return (
-    <EndpointEditor
-      key={selected.endpoint.id}
-      collectionId={collectionId}
-      endpoint={selected.endpoint}
-      content={content}
-      hasDraft={selected.hasDraft}
-      onCreateEnvironment={onCreateEnvironment}
-    />
+    <>
+      <NoEndpointSelectedView
+        recent={recentEndpoints(content, getRecentEndpointIds(workspaceState, collectionId))}
+        onOpenEndpoint={(endpointId) =>
+          void workspace.getState().openEndpoint(collectionId, endpointId)
+        }
+        onNewEndpoint={() => void createEndpoint()}
+        onNewFolder={() => setNewFolderOpen(true)}
+        onImport={() => onImport('postmanCollection')}
+        onEnvironments={onManageEnvironments}
+      />
+      {newFolderOpen && (
+        <NewFolderDialog
+          collectionId={collectionId}
+          parentId={null}
+          onClose={() => setNewFolderOpen(false)}
+        />
+      )}
+    </>
   );
+}
+
+/** The latest endpoints worked on; a collection nobody opened yet shows its first ones. */
+function recentEndpoints(content: CollectionContent, recentIds: string[]): EndpointRecord[] {
+  const byId = new Map(content.endpoints.map((endpoint) => [endpoint.id, endpoint]));
+  const recent = recentIds.flatMap((id) => byId.get(id) ?? []);
+  return (recent.length > 0 ? recent : content.endpoints).slice(0, RECENT_SHOWN);
 }
 
 type Panel = 'environments' | 'variables';
@@ -109,7 +167,7 @@ export function AppShell() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [customVariablesOpen, setCustomVariablesOpen] = useState(false);
   const [newEnvironmentOpen, setNewEnvironmentOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const [importSource, setImportSource] = useState<ImportSource | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   useShortcuts({
     settings: () => setSettingsOpen(true),
@@ -118,7 +176,7 @@ export function AppShell() {
   const contentLoadFailed = useOpenCollectionContent(openIds);
   const menuItems: ContextMenuItem[] = [
     { label: es.customVariables.open, onSelect: () => setCustomVariablesOpen(true) },
-    { label: es.importer.open, onSelect: () => setImportOpen(true) },
+    { label: es.importer.open, onSelect: () => setImportSource('postmanCollection') },
     { label: es.settings.open, onSelect: () => setSettingsOpen(true) },
   ];
 
@@ -146,6 +204,8 @@ export function AppShell() {
           <MainView
             collectionId={activeId}
             onCreateEnvironment={() => setNewEnvironmentOpen(true)}
+            onManageEnvironments={() => setPanel('environments')}
+            onImport={setImportSource}
           />
         </div>
       ) : (
@@ -168,7 +228,9 @@ export function AppShell() {
           onClose={() => setNewEnvironmentOpen(false)}
         />
       )}
-      {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
+      {importSource && (
+        <ImportDialog initialSource={importSource} onClose={() => setImportSource(null)} />
+      )}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {/* Last, so it stacks above the panels that can open it. */}
       <VaultPrompts onOpenSettings={() => setSettingsOpen(true)} />

@@ -1,3 +1,4 @@
+import type { EnvironmentRecord } from '../../data/local/records';
 import { es } from '../../i18n/es';
 import { useCollectionData, useWorkspace } from '../../state/stores-context';
 import { getActiveEnvironmentId } from '../../state/workspace-logic';
@@ -8,11 +9,12 @@ import packageInfo from '../../../package.json';
 const ENCODING = 'UTF-8';
 
 function activeEnvironmentSummary(
-  name: string | undefined,
-  baseUrl: string | null | undefined,
+  environments: EnvironmentRecord[],
+  active: EnvironmentRecord | undefined,
 ): string {
-  if (!name) return es.environments.none;
-  return baseUrl ? `${name} · ${baseUrl}` : name;
+  if (environments.length === 0) return es.status.noEnvironments;
+  if (!active) return es.status.noActiveEnvironment;
+  return active.baseUrl ? `${active.name} · ${active.baseUrl}` : active.name;
 }
 
 /** The thin bar at the bottom: where requests go, vault state and sync backlog (SPEC §3.1). */
@@ -32,7 +34,10 @@ export function StatusBar({ collectionId }: { collectionId: string | null }) {
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-border bg-bar px-3 text-[11.5px] text-fg-muted">
       {collectionId && (
-        <span>{activeEnvironmentSummary(environment?.name, environment?.baseUrl)}</span>
+        <>
+          <span>{activeEnvironmentSummary(content?.environments ?? [], environment)}</span>
+          <span>{es.status.onlyYou}</span>
+        </>
       )}
       <span className="flex-1" />
       {draftCount > 0 && <span>{es.status.drafts(draftCount)}</span>}

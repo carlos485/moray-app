@@ -11,7 +11,11 @@ export interface WorkspaceState {
   activeEnvironmentIds: Record<string, string>;
   /** Collections whose "no environments" hint the user closed. */
   dismissedEnvironmentHints: string[];
+  /** Endpoints opened or selected per collection, most recent first. */
+  recentEndpointIds: Record<string, string[]>;
 }
+
+const MAX_RECENT_ENDPOINTS = 8;
 
 export const EMPTY_WORKSPACE: WorkspaceState = {
   openCollectionIds: [],
@@ -19,6 +23,7 @@ export const EMPTY_WORKSPACE: WorkspaceState = {
   collections: {},
   activeEnvironmentIds: {},
   dismissedEnvironmentHints: [],
+  recentEndpointIds: {},
 };
 
 const EMPTY_COLLECTION_WORKSPACE: CollectionWorkspace = {
@@ -106,6 +111,27 @@ export function dismissEnvironmentHint(
   };
 }
 
+export function getRecentEndpointIds(state: WorkspaceState, collectionId: string): string[] {
+  return state.recentEndpointIds[collectionId] ?? [];
+}
+
+function withRecent(
+  state: WorkspaceState,
+  collectionId: string,
+  recentIds: string[],
+): WorkspaceState {
+  return { ...state, recentEndpointIds: { ...state.recentEndpointIds, [collectionId]: recentIds } };
+}
+
+function touchRecent(
+  state: WorkspaceState,
+  collectionId: string,
+  endpointId: string,
+): WorkspaceState {
+  const others = getRecentEndpointIds(state, collectionId).filter((id) => id !== endpointId);
+  return withRecent(state, collectionId, [endpointId, ...others].slice(0, MAX_RECENT_ENDPOINTS));
+}
+
 function withCollectionWorkspace(
   state: WorkspaceState,
   collectionId: string,
@@ -123,10 +149,14 @@ export function openEndpoint(
   const openEndpointIds = current.openEndpointIds.includes(endpointId)
     ? current.openEndpointIds
     : [...current.openEndpointIds, endpointId];
-  return withCollectionWorkspace(state, collectionId, {
-    openEndpointIds,
-    selectedEndpointId: endpointId,
-  });
+  return touchRecent(
+    withCollectionWorkspace(state, collectionId, {
+      openEndpointIds,
+      selectedEndpointId: endpointId,
+    }),
+    collectionId,
+    endpointId,
+  );
 }
 
 export function selectEndpoint(
@@ -136,10 +166,11 @@ export function selectEndpoint(
 ): WorkspaceState {
   const current = getCollectionWorkspace(state, collectionId);
   if (!current.openEndpointIds.includes(endpointId)) return state;
-  return withCollectionWorkspace(state, collectionId, {
-    ...current,
-    selectedEndpointId: endpointId,
-  });
+  return touchRecent(
+    withCollectionWorkspace(state, collectionId, { ...current, selectedEndpointId: endpointId }),
+    collectionId,
+    endpointId,
+  );
 }
 
 /** Closing the selected endpoint selects its right neighbour, or the left one when it was the last. */
@@ -188,7 +219,12 @@ export function pruneEndpoints(
   collectionId: string,
   existingEndpointIds: ReadonlySet<string>,
 ): WorkspaceState {
-  return getCollectionWorkspace(state, collectionId)
+  const closed = getCollectionWorkspace(state, collectionId)
     .openEndpointIds.filter((id) => !existingEndpointIds.has(id))
     .reduce((next, id) => closeEndpoint(next, collectionId, id), state);
+  const recent = getRecentEndpointIds(closed, collectionId);
+  const stillExisting = recent.filter((id) => existingEndpointIds.has(id));
+  return stillExisting.length === recent.length
+    ? closed
+    : withRecent(closed, collectionId, stillExisting);
 }

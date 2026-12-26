@@ -70,7 +70,7 @@ describe('global shortcuts', () => {
 
     ctrl('p');
     await waitFor(() =>
-      expect(screen.getByRole('textbox', { name: es.sidebar.searchPlaceholder })).toHaveFocus(),
+      expect(screen.getByRole('textbox', { name: es.sidebar.searchLabel })).toHaveFocus(),
     );
   });
 
