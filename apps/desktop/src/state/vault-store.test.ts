@@ -179,3 +179,16 @@ describe('vault store recovery code', () => {
     ).rejects.toMatchObject({ failure: { kind: 'noVaultRecord' } });
   });
 });
+
+describe('vault store lock with system', () => {
+  it('should_remember_the_choice_and_apply_it_on_the_next_launch', async () => {
+    const { store, database } = await createFakeVault();
+
+    await store.getState().setLockWithSystem(false);
+    const next = await createFakeVault({ database });
+    await next.store.getState().initialize();
+
+    expect(next.client.lockWithSystem).toBe(false);
+    expect(next.store.getState().lockWithSystem).toBe(false);
+  });
+});

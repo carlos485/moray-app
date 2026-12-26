@@ -260,7 +260,7 @@ Nivel de seguridad por encima de las secretas. **Toda variable protegida es tamb
 - Se muestra `🔒 ••••••` con un botón *Desbloquear*.
 - Métodos: **Windows Hello / Touch ID** (huella, rostro o PIN del equipo) y, como respaldo, la **clave maestra**. Si el equipo no tiene biometría configurada, se pide la clave maestra.
 - Al desbloquear se abre una **sesión de desbloqueo** de 5 minutos (configurable de 1 a 30 en Ajustes): durante ese tiempo se pueden ver y editar todos los valores protegidos sin volver a verificar.
-- La sesión termina antes si se bloquea el equipo, la app se minimiza más de 1 minuto o el usuario pulsa *Bloquear ahora*.
+- La sesión termina antes si se bloquea o suspende el equipo (se puede desactivar en Ajustes; solo Windows), la app se minimiza más de 1 minuto o el usuario pulsa *Bloquear ahora*.
 - La barra de estado muestra un candado con el estado y la cuenta regresiva.
 - Editar el valor, quitar la protección o copiar el valor exigen una sesión de desbloqueo activa.
 

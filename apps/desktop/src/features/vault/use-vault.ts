@@ -58,9 +58,13 @@ export function useAutoLockWhenHidden(): void {
         void vault.getState().refresh();
       }
     };
+    // Windows may have ended the session while the window was in the background.
+    const onFocus = () => void vault.getState().refresh();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
       if (timer) clearTimeout(timer);
     };
   }, [vault]);

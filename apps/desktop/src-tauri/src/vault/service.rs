@@ -65,6 +65,7 @@ struct OpenVault {
 struct State {
     open: Option<OpenVault>,
     session: UnlockSession,
+    keep_on_system_lock: bool,
 }
 
 pub struct VaultService {
@@ -159,6 +160,19 @@ impl VaultService {
 
     pub fn lock(&self) {
         self.lock_state().session.end();
+    }
+
+    /// The user may choose to keep the session while the computer is locked or asleep.
+    pub fn set_lock_with_system(&self, enabled: bool) {
+        self.lock_state().keep_on_system_lock = !enabled;
+    }
+
+    /// Windows locked, signed out or is suspending.
+    pub fn lock_for_system(&self) {
+        let mut state = self.lock_state();
+        if !state.keep_on_system_lock {
+            state.session.end();
+        }
     }
 
     pub fn set_session_minutes(&self, minutes: u64) {
@@ -770,5 +784,20 @@ mod tests {
         let new = other.open(USER, &code(&renewed.recovery_code), &renewed.record, now);
         assert!(new.is_ok());
         assert!(other.open(USER, &master(), &renewed.record, now).is_ok());
+    }
+
+    #[test]
+    fn should_end_the_session_when_the_system_locks_unless_the_user_turned_that_off() {
+        let now = Instant::now();
+        let (service, _) = new_service();
+        service.create(USER, MASTER_KEY, now).expect("creates");
+
+        service.set_lock_with_system(false);
+        service.lock_for_system();
+        assert!(service.status(USER, now).expect("status").unlocked);
+
+        service.set_lock_with_system(true);
+        service.lock_for_system();
+        assert!(!service.status(USER, now).expect("status").unlocked);
     }
 }

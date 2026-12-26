@@ -18,6 +18,7 @@ import { es } from '../i18n/es';
 
 const RECORD_KEY = 'vault_record';
 const SESSION_MINUTES_KEY = 'vault_session_minutes';
+const LOCK_WITH_SYSTEM_KEY = 'vault_lock_with_system';
 
 /** `device`: the vault key must be on this computer (enough to send). `session`: also unlocked. */
 export type AccessLevel = 'device' | 'session';
@@ -49,6 +50,7 @@ export interface VaultStore {
   /** When `status` was read, to run the countdown between refreshes. */
   statusAt: number;
   sessionMinutes: number;
+  lockWithSystem: boolean;
   prompt: VaultPrompt | null;
   /** Shown once after creating the vault, then forgotten. */
   recoveryCode: string | null;
@@ -75,6 +77,7 @@ export interface VaultStore {
   renewRecoveryCode: (current: VaultCredential) => Promise<void>;
   setBiometric: (enabled: boolean) => Promise<void>;
   setSessionMinutes: (minutes: number) => Promise<void>;
+  setLockWithSystem: (enabled: boolean) => Promise<void>;
   lock: () => Promise<void>;
   /** Erases the protected values and the vault; the variable definitions stay. */
   resetVault: () => Promise<void>;
@@ -215,6 +218,7 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
       status: CLOSED_STATUS,
       statusAt: Date.now(),
       sessionMinutes: DEFAULT_SESSION_MINUTES,
+      lockWithSystem: true,
       prompt: null,
       recoveryCode: null,
       recoveryCodeIsNew: false,
@@ -228,7 +232,10 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
           const minutes = await getUiState<number>(database, SESSION_MINUTES_KEY);
           const sessionMinutes = clampMinutes(minutes ?? DEFAULT_SESSION_MINUTES);
           await client.setSessionMinutes(sessionMinutes);
-          set({ sessionMinutes });
+          const lockWithSystem =
+            (await getUiState<boolean>(database, LOCK_WITH_SYSTEM_KEY)) ?? true;
+          await client.setLockWithSystem(lockWithSystem);
+          set({ sessionMinutes, lockWithSystem });
           await refresh();
         })()),
       refresh,
@@ -302,6 +309,11 @@ export function createVaultStore(dependencies: VaultStoreDependencies): VaultSto
         await client.setSessionMinutes(sessionMinutes);
         await setUiState(database, SESSION_MINUTES_KEY, sessionMinutes);
         set({ sessionMinutes });
+      },
+      setLockWithSystem: async (enabled) => {
+        await client.setLockWithSystem(enabled);
+        await setUiState(database, LOCK_WITH_SYSTEM_KEY, enabled);
+        set({ lockWithSystem: enabled });
       },
       lock: async () => {
         await client.lock();

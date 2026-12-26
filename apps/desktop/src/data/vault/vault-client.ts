@@ -23,6 +23,8 @@ export interface VaultClient {
   disableBiometric(userId: string): Promise<void>;
   lock(): Promise<void>;
   setSessionMinutes(minutes: number): Promise<void>;
+  /** Whether locking or suspending the computer ends the unlock session. */
+  setLockWithSystem(enabled: boolean): Promise<void>;
   changeMasterKey(
     userId: string,
     current: VaultCredential,
@@ -72,6 +74,7 @@ export const tauriVaultClient: VaultClient = {
   disableBiometric: (userId) => call('vault_disable_biometric', { userId }),
   lock: () => call('vault_lock'),
   setSessionMinutes: (minutes) => call('vault_set_session_minutes', { minutes }),
+  setLockWithSystem: (enabled) => call('vault_set_lock_with_system', { enabled }),
   changeMasterKey: (userId, current, newMasterKey, record) =>
     call('vault_change_master_key', { userId, current, newMasterKey, record }),
   renewRecoveryCode: (userId, current, record) =>
@@ -100,6 +103,7 @@ export const unavailableVaultClient: VaultClient = {
   disableBiometric: () => Promise.resolve(),
   lock: () => Promise.resolve(),
   setSessionMinutes: () => Promise.resolve(),
+  setLockWithSystem: () => Promise.resolve(),
   changeMasterKey: () => Promise.reject(UNAVAILABLE),
   renewRecoveryCode: () => Promise.reject(UNAVAILABLE),
   forgetDevice: () => Promise.resolve(),

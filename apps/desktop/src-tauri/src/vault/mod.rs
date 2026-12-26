@@ -107,6 +107,11 @@ pub fn vault_lock(vault: State<'_, VaultService>) {
 }
 
 #[tauri::command]
+pub fn vault_set_lock_with_system(vault: State<'_, VaultService>, enabled: bool) {
+    vault.set_lock_with_system(enabled);
+}
+
+#[tauri::command]
 pub fn vault_set_session_minutes(vault: State<'_, VaultService>, minutes: u64) {
     vault.set_session_minutes(minutes);
 }

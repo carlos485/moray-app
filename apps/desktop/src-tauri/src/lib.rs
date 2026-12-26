@@ -3,6 +3,8 @@ mod db;
 mod http;
 mod keychain;
 mod local_files;
+#[cfg(windows)]
+mod system_lock;
 mod vault;
 
 use tauri::Manager;
@@ -33,6 +35,10 @@ pub fn run() {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 app.deep_link().register_all()?;
             }
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                system_lock::watch(&window)?;
+            }
             let _ = app;
             Ok(())
         })
@@ -52,6 +58,7 @@ pub fn run() {
             vault::vault_enable_biometric,
             vault::vault_disable_biometric,
             vault::vault_lock,
+            vault::vault_set_lock_with_system,
             vault::vault_set_session_minutes,
             vault::vault_change_master_key,
             vault::vault_renew_recovery_code,

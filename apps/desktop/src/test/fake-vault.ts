@@ -31,6 +31,7 @@ export interface FakeVaultClient extends VaultClient {
   state: VaultStatus;
   locked: number;
   forgotten: string[];
+  lockWithSystem: boolean;
 }
 
 export function createFakeVaultClient(initial: Partial<VaultStatus> = {}): FakeVaultClient {
@@ -45,6 +46,7 @@ export function createFakeVaultClient(initial: Partial<VaultStatus> = {}): FakeV
     },
     locked: 0,
     forgotten: [],
+    lockWithSystem: true,
     status: async () => ({ ...fake.state }),
     create: async () => {
       fake.state = { ...fake.state, deviceOpen: true, unlocked: true, secondsLeft: 300 };
@@ -74,6 +76,9 @@ export function createFakeVaultClient(initial: Partial<VaultStatus> = {}): FakeV
       fake.state = { ...fake.state, unlocked: false, secondsLeft: 0 };
     },
     setSessionMinutes: async () => undefined,
+    setLockWithSystem: async (enabled) => {
+      fake.lockWithSystem = enabled;
+    },
     changeMasterKey: async () => {
       fake.state = { ...fake.state, deviceOpen: true, unlocked: true, secondsLeft: 300 };
       return RECORD;
