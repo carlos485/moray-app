@@ -27,6 +27,8 @@ import { VariableDialog } from '../variables/VariableDialog';
 import { useAppActions } from '../layout/app-actions';
 import { useShortcuts } from '../layout/use-shortcuts';
 import { useSend } from './use-send';
+import { useAdvice } from './use-advice';
+import { useAutoResend } from './use-auto-resend';
 
 type CopyStatus = 'copied' | 'failed' | 'relative-url' | null;
 
@@ -81,7 +83,19 @@ export function EndpointEditor({
   const timeoutSeconds = useSettings((state) => state.settings.timeoutSeconds);
   const autosave = useSettings((state) => state.settings.autosave);
   useAutosave(autosave, hasDraft, endpoint, save);
-  useShortcuts({ save, send: () => send(), focusUrl: focusUrlBar });
+  const resend = useCallback(() => send(), [send]);
+  const autoResend = useAutoResend(exchange, resend);
+  const advice = useAdvice({
+    collectionId,
+    endpoint,
+    content,
+    context,
+    exchange,
+    autoResend,
+    resend,
+    goToTab: setTab,
+  });
+  useShortcuts({ save, send: resend, focusUrl: focusUrlBar });
 
   const copyCurl = async () => {
     const result = curlFor(endpoint, context);
@@ -208,6 +222,7 @@ export function EndpointEditor({
         secondary={
           <ResponsePanel
             exchange={exchange}
+            advice={advice}
             context={{
               environmentName: context.environment?.name ?? null,
               authLabel: inheritedAuthLabel && authSummary(effectiveAuth, inheritedAuthLabel),

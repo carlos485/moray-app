@@ -13,19 +13,28 @@ export function SaveBodyButton({
   className: string;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
+  const [isSaving, setSaving] = useState(false);
 
   const save = async () => {
+    setSaving(true);
     try {
       setNotice(es.response.body.saved(await saveResponseBody(input)));
     } catch (error) {
       console.error('Could not save the response body', error);
       setNotice(es.response.body.saveFailed);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <>
-      <button type="button" className={className} onClick={() => void save()}>
+      <button
+        type="button"
+        disabled={isSaving}
+        className={`disabled:opacity-50 ${className}`}
+        onClick={() => void save()}
+      >
         {label}
       </button>
       {notice && (

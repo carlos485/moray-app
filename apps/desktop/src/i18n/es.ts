@@ -398,6 +398,73 @@ export const es = {
       },
       hint: 'Puedes seguir editando; si vuelves a enviar se cancela esta petición. Esc cancela.',
     },
+    advice: {
+      panel: 'Ayuda con este error',
+      retry: 'Reintentar',
+      stop: (seconds: number) => `Cancelar (reenvío en ${seconds} s)`,
+      rejected: {
+        title: 'El servidor rechazó los datos enviados',
+        fields: (fields: string[], container: string) =>
+          `Moray encontró ${fields.length === 1 ? '1 campo' : `${fields.length} campos`} en ${container}: ${fields.join(', ')}.`,
+        body: 'Revisa el Body.',
+        tests: 'Los tests que fallaron están en la pestaña Tests.',
+        goToBody: 'Ir al Body',
+        seeTests: 'Ver tests',
+      },
+      unauthorized: {
+        expired: 'Tu token parece haber vencido',
+        rejected: 'El servidor no aceptó las credenciales',
+        from: (auth: string, source: 'endpoint' | 'environment' | 'collection' | null) => {
+          const origins = {
+            endpoint: 'del endpoint',
+            environment: 'del ambiente',
+            collection: 'de la colección',
+          };
+          return source ? `${auth} (${origins[source]})` : auth;
+        },
+        auth: (auth: string) => `Se envió la auth ${auth}.`,
+        noAuth: 'La petición se envió sin auth.',
+        source: (variable: string, endpoint: string) =>
+          `{{${variable}}} lo guarda el script de ${endpoint}.`,
+        runIt: 'Ejecuta ese endpoint y vuelve a enviar esta petición.',
+        run: (endpoint: string) => `Ejecutar «${endpoint}» y reenviar`,
+        seeAuth: 'Ver auth',
+      },
+      notFound: {
+        title: (environment: string | null) =>
+          environment ? `El recurso no existe en ${environment}` : 'El recurso no existe',
+        url: (url: string) => `URL final: ${url}`,
+        typedId: 'El id viene escrito a mano en la URL. ¿Lo creaste en otro ambiente?',
+        compare: 'Si la ruta es la equivocada, compárala con la pestaña Enviada.',
+        seeSent: 'Ver petición enviada',
+        tryIn: (environment: string) => `Probar en ${environment}`,
+      },
+      rateLimited: {
+        title: 'Llegaste al límite de peticiones',
+        limit: (limit: number) => `El servidor permite ${limit} por ventana (X-RateLimit-Limit).`,
+        wait: (seconds: number) => `Pide esperar ${seconds} s (Retry-After).`,
+        unknownWait: 'No indica cuánto esperar.',
+        resendIn: (seconds: number) => `Reenviar en ${seconds} s`,
+      },
+      serverError: {
+        title: 'Falló el servidor, no tu petición',
+        trace: (frame: string) => `El cuerpo trae una traza de Java: el error ocurrió en ${frame}.`,
+        report: (id: string) => `Para reportarlo usa el id de la respuesta: ${id}.`,
+        copyId: 'Copiar id',
+        copyExchange: 'Copiar petición y respuesta',
+      },
+      unavailable: {
+        title: (environment: string | null) =>
+          environment
+            ? `El servicio de ${environment} no está disponible`
+            : 'El servicio no está disponible',
+        gateway: (name: string) =>
+          `Respondió el balanceador (${name}), no la API: suele pasar durante un despliegue o si el servicio está reiniciando.`,
+        proxy: 'El servicio detrás del proxy no respondió.',
+        later: 'Vuelve a intentarlo en unos segundos.',
+        keepTrying: (seconds: number) => `Reintentar cada ${seconds} s`,
+      },
+    },
     noResponse: {
       badge: 'Sin respuesta',
       noStatus: 'sin código HTTP',

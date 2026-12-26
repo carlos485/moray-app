@@ -129,6 +129,34 @@ describe('no response', () => {
   });
 });
 
+describe('help on error responses', () => {
+  const advice = () =>
+    within(screen.getByRole('complementary', { name: es.response.advice.panel }));
+
+  it('should_list_the_rejected_fields_and_jump_to_the_failed_tab', async () => {
+    await renderAndSend(
+      httpResponse({ status: 400, bodyText: '{"details":[{"field":"amount"}]}' }),
+    );
+    await screen.findByRole('complementary', { name: es.response.advice.panel });
+
+    expect(
+      advice().getByText(es.response.advice.rejected.fields(['amount'], 'details')),
+    ).toBeVisible();
+  });
+
+  it('should_resend_once_the_wait_the_server_asked_for_is_over', async () => {
+    const { http } = await renderAndSend(
+      httpResponse({ status: 429, headers: [{ name: 'Retry-After', value: '1' }] }),
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: es.response.advice.rateLimited.resendIn(1) }),
+    );
+
+    await waitFor(() => expect(http.sent).toHaveLength(2), { timeout: 3000 });
+  });
+});
+
 describe('notices', () => {
   it('should_explain_the_timeout_and_what_to_do', async () => {
     await renderAndSend({ kind: 'timeout' });

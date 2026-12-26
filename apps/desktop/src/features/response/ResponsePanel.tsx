@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { errorFacts } from '../../core/response/error-facts';
 import type { HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
-import type { Exchange } from '../../state/response-store';
+import type { DoneExchange, Exchange } from '../../state/response-store';
 import { CancelledView } from './CancelledView';
+import { ErrorAdvice, type AdviceContext } from './ErrorAdvice';
 import { explainNoResponse, type NoResponseHelp } from './explain-no-response';
 import { failureMessage } from './failure-message';
 import { IdleView, type SendContext } from './IdleView';
@@ -19,7 +21,7 @@ type Tab = 'body' | 'headers' | 'tests' | 'console' | 'sent' | 'timings';
 
 const TABS: Tab[] = ['body', 'headers', 'tests', 'console', 'sent', 'timings'];
 
-function tabCount(id: Tab, exchange: Extract<Exchange, { status: 'done' }>): string | null {
+function tabCount(id: Tab, exchange: DoneExchange): string | null {
   if (id === 'headers') return String(exchange.response.headers.length);
   const total = exchange.script.tests.length;
   if (id !== 'tests' || total === 0) return null;
@@ -42,23 +44,8 @@ function HeadersList({ response }: { response: HttpResponse }) {
   );
 }
 
-function TabContent({
-  tab,
-  exchange,
-}: {
-  tab: Tab;
-  exchange: Extract<Exchange, { status: 'done' }>;
-}) {
+function TabContent({ tab, exchange }: { tab: Exclude<Tab, 'body'>; exchange: DoneExchange }) {
   switch (tab) {
-    case 'body':
-      return (
-        <div className="flex h-full min-h-0 flex-col gap-2">
-          <RedirectBar redirects={exchange.response.redirects} />
-          <div className="min-h-0 flex-1">
-            <ResponseBody requestId={exchange.requestId} response={exchange.response} />
-          </div>
-        </div>
-      );
     case 'timings':
       return <TimingsView response={exchange.response} />;
     case 'headers':
@@ -78,7 +65,38 @@ function TabContent({
   }
 }
 
-function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }> }) {
+function BodyPane({
+  exchange,
+  advice,
+  openTab,
+}: {
+  exchange: DoneExchange;
+  advice: AdviceContext;
+  openTab: (tab: Tab) => void;
+}) {
+  const { response, script, requestId } = exchange;
+  const facts = errorFacts(response.status, response.headers, response.bodyText);
+  return (
+    <div className="flex h-full min-h-0 gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <RedirectBar redirects={response.redirects} />
+        <div className="min-h-0 flex-1">
+          <ResponseBody requestId={requestId} response={response} />
+        </div>
+      </div>
+      {facts && (
+        <ErrorAdvice
+          {...advice}
+          facts={facts}
+          failedTests={script.tests.some((test) => !test.passed)}
+          openTab={openTab}
+        />
+      )}
+    </div>
+  );
+}
+
+function DoneView({ exchange, advice }: { exchange: DoneExchange; advice: AdviceContext }) {
   const [tab, setTab] = useState<Tab>('body');
   return (
     <>
@@ -113,7 +131,11 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
         ))}
       </div>
       <div role="tabpanel" id="response-tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-        <TabContent tab={tab} exchange={exchange} />
+        {tab === 'body' ? (
+          <BodyPane exchange={exchange} advice={advice} openTab={setTab} />
+        ) : (
+          <TabContent tab={tab} exchange={exchange} />
+        )}
       </div>
     </>
   );
@@ -126,6 +148,7 @@ interface ResponsePanelProps {
   onCancel: () => void;
   onRestore: () => void;
   help: Omit<NoResponseHelp, 'onSend'>;
+  advice: AdviceContext;
 }
 
 function FailedView({ exchange }: { exchange: Extract<Exchange, { status: 'failed' }> }) {
@@ -156,7 +179,10 @@ function PanelContent(props: ResponsePanelProps) {
       <SendingView startedAt={exchange.startedAt} phases={exchange.phases} onCancel={onCancel} />
     );
   }
-  if (exchange.status === 'done') return <DoneView exchange={exchange} />;
+  if (exchange.status === 'done') {
+    // A new answer starts on its body again.
+    return <DoneView key={exchange.requestId} exchange={exchange} advice={props.advice} />;
+  }
   if (exchange.failure.kind === 'cancelled') {
     return (
       <CancelledView

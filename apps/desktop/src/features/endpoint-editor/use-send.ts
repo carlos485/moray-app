@@ -3,6 +3,7 @@ import type { EndpointRecord } from '../../data/local/records';
 import type { Exchange, SendInput } from '../../state/response-store';
 import { useResponses, useStores } from '../../state/stores-context';
 import type { EditorContext } from './editor-context';
+import { sendInputFor } from './send-input';
 
 interface SendControls {
   exchange: Exchange | undefined;
@@ -20,22 +21,9 @@ export function useSend(endpoint: EndpointRecord, context: EditorContext): SendC
 
   const send = useCallback(
     (overrides?: SendInput['overrides']) => {
-      const environmentId = context.environment?.id;
-      const trusted = settings.getState().settings.trustedHosts;
-      void response.getState().send({
-        endpointId: endpoint.id,
-        endpoint,
-        variables: context.variables,
-        baseUrl: context.baseUrl,
-        environmentAuth: context.environment?.auth ?? null,
-        collectionAuth: context.collection?.auth ?? null,
-        preScript: endpoint.preScript,
-        postScript: endpoint.postScript,
-        overrides,
-        trustedHosts: trusted
-          .filter((entry) => entry.environmentId === environmentId)
-          .map((entry) => entry.host),
-      });
+      const { trustedHosts } = settings.getState().settings;
+      const input = sendInputFor(endpoint, context, trustedHosts);
+      void response.getState().send({ ...input, overrides });
     },
     [response, settings, endpoint, context],
   );
