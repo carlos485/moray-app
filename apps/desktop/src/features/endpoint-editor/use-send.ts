@@ -9,6 +9,7 @@ interface SendControls {
   isSending: boolean;
   send: () => void;
   cancel: () => void;
+  restorePrevious: () => void;
 }
 
 /** Sends the endpoint as the user sees it (draft included) with the active environment. */
@@ -18,7 +19,6 @@ export function useSend(endpoint: EndpointRecord, context: EditorContext): SendC
   const isSending = exchange?.status === 'sending';
 
   const send = useCallback(() => {
-    if (isSending) return;
     void response.getState().send({
       endpointId: endpoint.id,
       endpoint,
@@ -29,11 +29,15 @@ export function useSend(endpoint: EndpointRecord, context: EditorContext): SendC
       preScript: endpoint.preScript,
       postScript: endpoint.postScript,
     });
-  }, [response, endpoint, context, isSending]);
+  }, [response, endpoint, context]);
 
   const cancel = useCallback(() => {
     void response.getState().cancel(endpoint.id);
   }, [response, endpoint.id]);
 
-  return { exchange, isSending, send, cancel };
+  const restorePrevious = useCallback(() => {
+    response.getState().restorePrevious(endpoint.id);
+  }, [response, endpoint.id]);
+
+  return { exchange, isSending, send, cancel, restorePrevious };
 }

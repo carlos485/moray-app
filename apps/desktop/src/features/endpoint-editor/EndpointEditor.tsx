@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { EndpointRecord } from '../../data/local/records';
 import { missingPathParams } from '../../core/url/path-params';
+import type { ConcreteAuth } from '../../core/model';
 import { es } from '../../i18n/es';
 import type { CollectionContent } from '../../state/collection-data-store';
 import { useStores, useWorkspace } from '../../state/stores-context';
@@ -42,6 +43,11 @@ interface EndpointEditorProps {
   onCreateEnvironment: () => void;
 }
 
+/** A bearer token is named only when it comes from a variable, never its literal value. */
+function authSummary(auth: ConcreteAuth, label: string): string {
+  return auth.type === 'bearer' && auth.token.includes('{{') ? `${label} ${auth.token}` : label;
+}
+
 function focusUrlBar() {
   document.querySelector<HTMLElement>(`[aria-label="${es.editor.url}"]`)?.focus();
 }
@@ -56,7 +62,7 @@ export function EndpointEditor({
   const { data } = useStores();
   const [missingName, setMissingName] = useState<string | null>(null);
   const { context, variableInfo } = useEditorContext(collectionId, content, setMissingName);
-  const { exchange, isSending, send, cancel } = useSend(endpoint, context);
+  const { exchange, isSending, send, cancel, restorePrevious } = useSend(endpoint, context);
   const [tab, setTab] = useState<EditorTab>('params');
   const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
 
@@ -70,6 +76,7 @@ export function EndpointEditor({
   );
   const showEnvironmentHint = content.environments.length === 0 && !hintDismissed;
   const layout = useSettings((state) => state.settings.layout);
+  const timeoutSeconds = useSettings((state) => state.settings.timeoutSeconds);
   const autosave = useSettings((state) => state.settings.autosave);
   useAutosave(autosave, hasDraft, endpoint, save);
   useShortcuts({ save, send, focusUrl: focusUrlBar });
@@ -196,7 +203,19 @@ export function EndpointEditor({
         label={es.response.resize}
         orientation={layout}
         primary={editor}
-        secondary={<ResponsePanel exchange={exchange} />}
+        secondary={
+          <ResponsePanel
+            exchange={exchange}
+            context={{
+              environmentName: context.environment?.name ?? null,
+              authLabel: inheritedAuthLabel && authSummary(effectiveAuth, inheritedAuthLabel),
+              timeoutSeconds,
+            }}
+            onSend={send}
+            onCancel={cancel}
+            onRestore={restorePrevious}
+          />
+        }
       />
     </section>
   );

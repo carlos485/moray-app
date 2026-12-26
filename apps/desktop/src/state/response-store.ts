@@ -57,6 +57,21 @@ export type SendFailure =
   | { kind: 'oauth2'; message: string }
   | { kind: 'script'; message: string };
 
+export interface DoneExchange {
+  status: 'done';
+  /** Epoch milliseconds. */
+  receivedAt: number;
+  /** Identifies the bytes Rust keeps of a binary body. */
+  requestId: string;
+  /** Safe to show: protected values are hidden. */
+  sent: HttpRequestSpec;
+  /** The request with opaque markers, to copy it with values while unlocked. */
+  template: HttpRequestSpec;
+  sealedValues: ProtectedValueEntry[];
+  response: HttpResponse;
+  script: ScriptReport;
+}
+
 export type Exchange =
   | {
       status: 'sending';
@@ -64,19 +79,10 @@ export type Exchange =
       /** Epoch milliseconds, for the running counter. */
       startedAt: number;
       phases: PhaseTiming[];
+      /** The last answer, to go back to it if this one is cancelled. */
+      previous?: DoneExchange;
     }
-  | {
-      status: 'done';
-      /** Identifies the bytes Rust keeps of a binary body. */
-      requestId: string;
-      /** Safe to show: protected values are hidden. */
-      sent: HttpRequestSpec;
-      /** The request with opaque markers, to copy it with values while unlocked. */
-      template: HttpRequestSpec;
-      sealedValues: ProtectedValueEntry[];
-      response: HttpResponse;
-      script: ScriptReport;
-    }
+  | DoneExchange
   | {
       status: 'failed';
       sent: HttpRequestSpec | null;
@@ -84,6 +90,9 @@ export type Exchange =
       sealedValues: ProtectedValueEntry[];
       failure: SendFailure;
       script: ScriptReport;
+      /** How long it was in flight. */
+      elapsedMs: number;
+      previous?: DoneExchange;
     };
 
 /** What a send needs to know, already resolved by the caller from the active collection and environment. */
@@ -100,11 +109,15 @@ export interface SendInput {
   postScript?: string;
 }
 
+type FailedExchange = Extract<Exchange, { status: 'failed' }>;
+
 export interface ResponseStore {
   /** Last exchange per endpoint; kept in memory only (SPEC §3.5). */
   exchanges: Record<string, Exchange>;
   send: (input: SendInput) => Promise<void>;
   cancel: (endpointId: string) => Promise<void>;
+  /** Shows again the answer that came before a cancelled send. */
+  restorePrevious: (endpointId: string) => void;
 }
 
 export type ResponseStoreApi = StoreApi<ResponseStore>;
@@ -142,10 +155,34 @@ export function createResponseStore(
     const record = (endpointId: string, exchange: Exchange) =>
       set((state) => ({ exchanges: { ...state.exchanges, [endpointId]: exchange } }));
 
+    const fail = (
+      endpointId: string,
+      failure: SendFailure,
+      details: Partial<Pick<FailedExchange, 'sent' | 'template' | 'sealedValues' | 'script'>> = {},
+    ) => {
+      const current = get().exchanges[endpointId];
+      const sending = current?.status === 'sending' ? current : null;
+      record(endpointId, {
+        status: 'failed',
+        sent: null,
+        template: null,
+        sealedValues: [],
+        script: EMPTY_REPORT,
+        ...details,
+        failure,
+        elapsedMs: sending ? Date.now() - sending.startedAt : 0,
+        previous: sending?.previous,
+      });
+    };
+
     /** A newer send for the same endpoint replaces this one: its late answer must be dropped. */
     const isCurrent = (endpointId: string, requestId: string) => {
       const current = get().exchanges[endpointId];
       return current?.status === 'sending' && current.requestId === requestId;
+    };
+
+    const cancelRequest = async (requestId: string) => {
+      await Promise.all([http.cancel(requestId), http.cancel(tokenRequestId(requestId))]);
     };
 
     const addPhase = (endpointId: string, requestId: string, timing: PhaseTiming) => {
@@ -204,25 +241,15 @@ export function createResponseStore(
       const pre = await runPreScript(scripts, original);
       if (!isCurrent(original.endpointId, requestId)) return;
       if (!pre.ok) {
-        return record(original.endpointId, {
-          status: 'failed',
-          sent: null,
-          template: null,
-          sealedValues: [],
-          failure: { kind: 'script', message: pre.report.failure?.message ?? '' },
-          script: pre.report,
-        });
+        return fail(
+          original.endpointId,
+          { kind: 'script', message: pre.report.failure?.message ?? '' },
+          { script: pre.report },
+        );
       }
       const input = pre.send;
       const rejectUnsent = (failure: SendFailure) =>
-        record(input.endpointId, {
-          status: 'failed',
-          sent: null,
-          template: null,
-          sealedValues: [],
-          failure,
-          script: pre.report,
-        });
+        fail(input.endpointId, failure, { script: pre.report });
       // Checked before the token request, so nothing leaves with a `{{name}}` in it.
       const { unresolved } = buildRequest(input);
       if (unresolved.length > 0) {
@@ -244,6 +271,7 @@ export function createResponseStore(
         if (!isCurrent(input.endpointId, requestId)) return;
         record(input.endpointId, {
           status: 'done',
+          receivedAt: Date.now(),
           requestId,
           sent: maskRequest(built.request),
           template: built.request,
@@ -253,12 +281,10 @@ export function createResponseStore(
         });
       } catch (error) {
         if (!isCurrent(input.endpointId, requestId)) return;
-        record(input.endpointId, {
-          status: 'failed',
+        fail(input.endpointId, toSendFailure(error), {
           sent: maskRequest(built.request),
           template: built.request,
           sealedValues: sealedValuesOf(built.request, input),
-          failure: toSendFailure(error),
           script: pre.report,
         });
       }
@@ -268,33 +294,31 @@ export function createResponseStore(
       exchanges: {},
       send: async (input) => {
         const requestId = newId();
+        const current = get().exchanges[input.endpointId];
         record(input.endpointId, {
           status: 'sending',
           requestId,
           startedAt: Date.now(),
           phases: [],
+          previous: current?.status === 'done' ? current : current?.previous,
         });
+        // Sending again while in flight replaces the request, so the old one is stopped.
+        if (current?.status === 'sending') void cancelRequest(current.requestId);
         try {
           await run(input, requestId);
         } catch (error) {
           if (!isCurrent(input.endpointId, requestId)) return;
-          record(input.endpointId, {
-            status: 'failed',
-            sent: null,
-            template: null,
-            sealedValues: [],
-            failure: toSendFailure(error),
-            script: EMPTY_REPORT,
-          });
+          fail(input.endpointId, toSendFailure(error));
         }
       },
       cancel: async (endpointId) => {
         const current = get().exchanges[endpointId];
         if (current?.status !== 'sending') return;
-        await Promise.all([
-          http.cancel(current.requestId),
-          http.cancel(tokenRequestId(current.requestId)),
-        ]);
+        await cancelRequest(current.requestId);
+      },
+      restorePrevious: (endpointId) => {
+        const current = get().exchanges[endpointId];
+        if (current?.status === 'failed' && current.previous) record(endpointId, current.previous);
       },
     };
   });

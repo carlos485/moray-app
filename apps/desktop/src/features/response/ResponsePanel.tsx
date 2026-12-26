@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
 import type { Exchange } from '../../state/response-store';
+import { CancelledView } from './CancelledView';
 import { failureMessage } from './failure-message';
+import { IdleView, type SendContext } from './IdleView';
+import { SendingView } from './SendingView';
 import { RedirectBar } from './RedirectBar';
 import { ResponseBody } from './ResponseBody';
 import { ResponseSummary } from './ResponseSummary';
@@ -114,36 +117,62 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
   );
 }
 
-export function ResponsePanel({ exchange }: { exchange: Exchange | undefined }) {
+interface ResponsePanelProps {
+  exchange: Exchange | undefined;
+  context: SendContext;
+  onSend: () => void;
+  onCancel: () => void;
+  onRestore: () => void;
+}
+
+function FailedView({ exchange }: { exchange: Extract<Exchange, { status: 'failed' }> }) {
+  return (
+    <>
+      <p role="alert" className="rounded border border-border bg-bar p-2 text-sm">
+        {failureMessage(exchange.failure)}
+      </p>
+      {exchange.script.logs.length > 0 && <ConsoleView report={exchange.script} />}
+      {exchange.sent && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <SentRequest
+            request={exchange.sent}
+            template={exchange.template}
+            sealedValues={exchange.sealedValues}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+function PanelContent({ exchange, context, onSend, onCancel, onRestore }: ResponsePanelProps) {
+  if (exchange === undefined) return <IdleView {...context} />;
+  if (exchange.status === 'sending') {
+    return (
+      <SendingView startedAt={exchange.startedAt} phases={exchange.phases} onCancel={onCancel} />
+    );
+  }
+  if (exchange.status === 'done') return <DoneView exchange={exchange} />;
+  if (exchange.failure.kind === 'cancelled') {
+    return (
+      <CancelledView
+        elapsedMs={exchange.elapsedMs}
+        previous={exchange.previous}
+        onResend={onSend}
+        onRestore={onRestore}
+      />
+    );
+  }
+  return <FailedView exchange={exchange} />;
+}
+
+export function ResponsePanel(props: ResponsePanelProps) {
   return (
     <section
       aria-label={es.response.panel}
       className="flex h-full min-h-0 flex-col gap-2 overflow-hidden"
     >
-      {exchange === undefined && <p className="text-fg-muted">{es.response.idle}</p>}
-      {exchange?.status === 'sending' && (
-        <p role="status" className="text-fg-muted">
-          {es.response.sending}
-        </p>
-      )}
-      {exchange?.status === 'failed' && (
-        <>
-          <p role="alert" className="rounded border border-border bg-bar p-2 text-sm">
-            {failureMessage(exchange.failure)}
-          </p>
-          {exchange.script.logs.length > 0 && <ConsoleView report={exchange.script} />}
-          {exchange.sent && (
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <SentRequest
-                request={exchange.sent}
-                template={exchange.template}
-                sealedValues={exchange.sealedValues}
-              />
-            </div>
-          )}
-        </>
-      )}
-      {exchange?.status === 'done' && <DoneView exchange={exchange} />}
+      <PanelContent {...props} />
     </section>
   );
 }

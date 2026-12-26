@@ -380,8 +380,35 @@ export const es = {
     cancel: 'Cancelar envío',
     resize: 'Cambiar el tamaño del panel de respuesta',
     panel: 'Respuesta',
-    idle: 'Envía la petición para ver la respuesta aquí.',
-    sending: 'Enviando…',
+    idleView: {
+      title: 'Todavía no enviaste esta petición',
+      hint: 'Pulsa Enviar o Ctrl+Enter. La respuesta aparecerá aquí.',
+      environment: (name: string) => `Ambiente: ${name}`,
+      auth: (auth: string) => `Auth heredada: ${auth}`,
+      timeout: (seconds: number) =>
+        seconds > 0 ? `Tiempo límite: ${seconds} s` : 'Sin tiempo límite',
+    },
+    sendingView: {
+      title: 'Esperando respuesta…',
+      steps: {
+        dns: 'Resolver el nombre',
+        connect: 'Conectar',
+        wait: 'Esperar respuesta del servidor',
+        download: 'Descargar',
+      },
+      hint: 'Puedes seguir editando; si vuelves a enviar se cancela esta petición. Esc cancela.',
+    },
+    cancelledView: {
+      badge: 'Cancelada',
+      title: (elapsed: string) => `Cancelaste la petición a los ${elapsed}`,
+      detail:
+        'No se recibió respuesta. Si el servidor alcanzó a procesarla, el cambio pudo aplicarse igual.',
+      resend: 'Enviar de nuevo',
+      restore: (status: number, age: { unit: 'seconds' | 'minutes' | 'hours'; value: number }) => {
+        const units = { seconds: 's', minutes: 'min', hours: 'h' };
+        return `Ver última respuesta (${status}, hace ${age.value} ${units[age.unit]})`;
+      },
+    },
     status: (code: number, text: string) => (text ? `${code} ${text}` : String(code)),
     tabs: {
       body: 'Cuerpo',

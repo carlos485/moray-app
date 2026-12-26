@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { HttpFailure, HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
@@ -81,8 +81,29 @@ describe('sending a request', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: es.response.cancel }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(es.response.notices.cancelled);
+    expect(await screen.findByRole('alert')).toHaveTextContent(es.response.cancelledView.badge);
     expect(screen.getByRole('button', { name: es.response.send })).toBeInTheDocument();
+  });
+});
+
+describe('a request in flight', () => {
+  it('should_cancel_with_escape_and_go_back_to_the_previous_response', async () => {
+    const http = createFakeHttpClient();
+    await renderAppWithEndpoint(http);
+    typeIntoCodeInput(es.editor.url, URL);
+    fireEvent.click(screen.getByRole('button', { name: es.response.send }));
+    await waitFor(() => expect(http.pending).toHaveLength(1));
+    http.pending[0].resolve(httpResponse({ status: 201, statusText: 'Created' }));
+    fireEvent.click(await screen.findByRole('button', { name: es.response.send }));
+    await waitFor(() => expect(http.pending).toHaveLength(2));
+    act(() => http.pending[1].reportPhase({ phase: 'connect', ms: 38 }));
+    expect(responsePanel().getByText('38 ms')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    const previous = es.response.cancelledView.restore(201, { unit: 'seconds', value: 0 });
+    fireEvent.click(await screen.findByRole('button', { name: previous }));
+
+    expect(await screen.findByText('201 Created')).toBeInTheDocument();
   });
 });
 
@@ -214,7 +235,7 @@ describe('response per endpoint', () => {
       .getState()
       .createEndpointDraft(collectionId, null, es.sidebar.untitled);
     await stores.workspace.getState().openEndpoint(collectionId, otherId);
-    expect(await screen.findByText(es.response.idle)).toBeInTheDocument();
+    expect(await screen.findByText(es.response.idleView.title)).toBeInTheDocument();
 
     await stores.workspace.getState().selectEndpoint(collectionId, endpointId);
 
