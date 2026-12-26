@@ -22,13 +22,14 @@ async function writeVariables(
 ): Promise<void> {
   for (const variable of variables) {
     await createVariable(database, {
-      id: newId(),
+      id: variable.id ?? newId(),
       collectionId,
       environmentId,
       key: variable.key,
       value: variable.value,
-      isSecret: variable.isSecret,
-      isProtected: false,
+      isSecret: variable.isSecret || Boolean(variable.isProtected),
+      isProtected: variable.isProtected ?? false,
+      sealed: variable.sealed ?? null,
       enabled: variable.enabled,
     });
   }

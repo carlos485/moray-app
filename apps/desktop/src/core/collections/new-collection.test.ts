@@ -3,8 +3,10 @@ import { CollectionColor } from './collection-color';
 import {
   createEnvironmentDraft,
   createNewCollectionDraft,
+  protectedValuesToSeal,
   toImportedCollection,
   validateNewCollection,
+  VariableKind,
   type NewCollectionDraft,
 } from './new-collection';
 
@@ -91,5 +93,90 @@ describe('toImportedCollection', () => {
       { name: 'qa', baseUrl: 'https://qa.example.com', variables: [] },
       { name: 'prod', baseUrl: null, variables: [] },
     ]);
+  });
+});
+
+describe('collection variables', () => {
+  const variable = (key: string, value: string, kind = VariableKind.Normal, id = key) => ({
+    id,
+    key,
+    value,
+    kind,
+  });
+
+  it('should_start_without_variables', () => {
+    expect(createNewCollectionDraft(counter()).variables).toEqual([]);
+  });
+
+  it('should_ignore_rows_left_blank', () => {
+    const draft = draftWith({ variables: [variable('', '')] });
+
+    expect(validateNewCollection(draft)).toBeNull();
+    expect(toImportedCollection(draft).variables).toEqual([]);
+  });
+
+  it('should_require_a_name_when_the_row_has_a_value', () => {
+    expect(validateNewCollection(draftWith({ variables: [variable('', '1')] }))).toBe(
+      'variable-name-required',
+    );
+  });
+
+  it('should_reject_names_that_are_not_valid_variable_names', () => {
+    expect(validateNewCollection(draftWith({ variables: [variable('1bad', 'x')] }))).toBe(
+      'variable-name-invalid',
+    );
+  });
+
+  it('should_reject_two_variables_with_the_same_name', () => {
+    const draft = draftWith({
+      variables: [variable('a', '1', undefined, 'i1'), variable('a', '2', undefined, 'i2')],
+    });
+
+    expect(validateNewCollection(draft)).toBe('variable-name-duplicated');
+  });
+
+  it('should_write_normal_and_secret_variables_with_their_value', () => {
+    const draft = draftWith({
+      variables: [
+        variable('apiVersion', '2024-10'),
+        variable('webhookSecret', 'whsec', VariableKind.Secret),
+      ],
+    });
+
+    expect(toImportedCollection(draft).variables).toEqual([
+      { key: 'apiVersion', value: '2024-10', isSecret: false, enabled: true },
+      { key: 'webhookSecret', value: 'whsec', isSecret: true, enabled: true },
+    ]);
+  });
+
+  it('should_write_a_protected_variable_sealed_and_without_plaintext', () => {
+    const draft = draftWith({
+      variables: [variable('token', 'plain', VariableKind.Protected, 'v1')],
+    });
+    const sealed = { ciphertext: 'c', nonce: 'n' };
+
+    const [written] = toImportedCollection(draft, { v1: sealed }).variables;
+
+    expect(written).toEqual({
+      id: 'v1',
+      key: 'token',
+      value: '',
+      isSecret: true,
+      isProtected: true,
+      sealed,
+      enabled: true,
+    });
+  });
+
+  it('should_list_only_the_protected_values_that_need_sealing', () => {
+    const draft = draftWith({
+      variables: [
+        variable('a', '1', VariableKind.Protected),
+        variable('b', '', VariableKind.Protected),
+        variable('c', '3', VariableKind.Secret),
+      ],
+    });
+
+    expect(protectedValuesToSeal(draft).map((entry) => entry.key)).toEqual(['a']);
   });
 });

@@ -77,6 +77,17 @@ export const es = {
     baseUrlPlaceholder: 'URL base (opcional)',
     removeEnvironment: (name: string) => (name ? `Quitar ${name}` : 'Quitar el ambiente'),
     addEnvironment: '+ Agregar ambiente',
+    variables: 'Variables de colección',
+    variablesHint:
+      'Opcional. Valen en todos los ambientes; un ambiente puede taparlas con su propio valor.',
+    variableName: 'Nombre de la variable',
+    variableValue: (name: string) => (name ? `Valor de ${name}` : 'Valor'),
+    variableKind: (name: string) => (name ? `Tipo de ${name}` : 'Tipo'),
+    kinds: { normal: 'Normal', secret: 'Secreta', protected: 'Protegida' },
+    removeVariable: (name: string) => (name ? `Quitar ${name}` : 'Quitar la variable'),
+    addVariable: '+ Agregar variable',
+    variablesUsage:
+      'Úsalas en cualquier campo con {{nombre}}. Las protegidas piden activar la bóveda.',
     firstEndpoint: 'Crear un primer endpoint vacío y abrirlo',
     submit: 'Crear colección',
     problems: {
@@ -84,6 +95,11 @@ export const es = {
       'environment-name-required':
         'Cada ambiente marcado necesita un nombre. Escríbelo o desmárcalo.',
       'environment-name-duplicated': 'Dos ambientes tienen el mismo nombre. Cambia uno de los dos.',
+      'variable-name-required':
+        'Una variable tiene valor pero no nombre. Escríbelo o quita la fila.',
+      'variable-name-invalid':
+        'Un nombre de variable debe empezar con una letra o «_» y usar solo letras, números, «.», «-» y «_».',
+      'variable-name-duplicated': 'Dos variables tienen el mismo nombre. Cambia una de las dos.',
     },
     failed: 'No se pudo crear la colección. No se guardó nada; inténtalo de nuevo.',
   },

@@ -3,16 +3,23 @@ import { COLLECTION_COLORS, type CollectionColor } from '../../core/collections/
 import {
   createEnvironmentDraft,
   createNewCollectionDraft,
+  protectedValuesToSeal,
   toImportedCollection,
   validateNewCollection,
   type EnvironmentDraft,
   type NewCollectionDraft,
 } from '../../core/collections/new-collection';
+import type { SealedValue } from '../../core/vault/types';
 import { newId } from '../../data/local/sql';
+import { VaultError } from '../../data/vault/vault-client';
 import { es } from '../../i18n/es';
+import { useStores } from '../../state/stores-context';
+import type { VaultStoreApi } from '../../state/vault-store';
+import { describeVaultError } from '../vault/vault-error-message';
 import { Button } from '../../ui/Button';
 import { COLLECTION_COLOR_HEX } from '../../ui/collection-colors';
 import { Dialog } from '../../ui/Dialog';
+import { NewCollectionVariables } from './NewCollectionVariables';
 import { useCreateCollection } from './use-create-collection';
 
 const FORM_ID = 'new-collection-form';
@@ -103,8 +110,29 @@ function EnvironmentRow({
   );
 }
 
+/**
+ * Protected values are encrypted before anything is written: the vault asks to be created or
+ * unlocked if needed, and the collection is not created when the user gives up (SPEC §5.6).
+ */
+async function sealProtectedValues(
+  vault: VaultStoreApi,
+  draft: NewCollectionDraft,
+): Promise<Record<string, SealedValue>> {
+  const toSeal = protectedValuesToSeal(draft);
+  if (toSeal.length === 0) return {};
+  if (!(await vault.getState().requestAccess('session'))) {
+    throw new VaultError({ kind: 'locked' });
+  }
+  const sealed: Record<string, SealedValue> = {};
+  for (const variable of toSeal) {
+    sealed[variable.id] = await vault.getState().encrypt(variable.id, variable.value);
+  }
+  return sealed;
+}
+
 export function NewCollectionDialog({ onClose }: { onClose: () => void }) {
   const createCollection = useCreateCollection();
+  const { vault } = useStores();
   const [draft, setDraft] = useState<NewCollectionDraft>(() => createNewCollectionDraft(newId));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,11 +154,12 @@ export function NewCollectionDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await createCollection(toImportedCollection(draft), draft.createFirstEndpoint);
+      const sealedById = await sealProtectedValues(vault, draft);
+      await createCollection(toImportedCollection(draft, sealedById), draft.createFirstEndpoint);
       onClose();
     } catch (failure: unknown) {
       console.error('Could not create the collection', failure);
-      setError(copy.failed);
+      setError(failure instanceof VaultError ? describeVaultError(failure) : copy.failed);
       setBusy(false);
     }
   };
@@ -200,6 +229,10 @@ export function NewCollectionDialog({ onClose }: { onClose: () => void }) {
             {copy.addEnvironment}
           </Button>
         </fieldset>
+        <NewCollectionVariables
+          variables={draft.variables}
+          onChange={(variables) => update({ variables })}
+        />
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"

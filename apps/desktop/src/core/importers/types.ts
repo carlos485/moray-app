@@ -1,5 +1,6 @@
 import type { CollectionColor } from '../collections/collection-color';
 import type { Auth, Endpoint } from '../model';
+import type { SealedValue } from '../vault/types';
 
 export interface ImportedEndpoint extends Endpoint {
   name: string;
@@ -14,9 +15,14 @@ export interface ImportedFolder {
 }
 
 export interface ImportedVariable {
+  /** Only when the caller needs it beforehand, e.g. a protected value sealed against it. */
+  id?: string;
   key: string;
   value: string;
   isSecret: boolean;
+  isProtected?: boolean;
+  /** The encrypted value of a protected variable; its `value` is empty. */
+  sealed?: SealedValue | null;
   enabled: boolean;
 }
 
