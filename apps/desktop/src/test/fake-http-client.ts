@@ -5,6 +5,7 @@ import {
   type HttpFailure,
   type HttpResponse,
   type HttpSendOptions,
+  type PhaseTiming,
   type ProtectedPayload,
 } from '../data/http/http-client';
 
@@ -16,6 +17,10 @@ export function httpResponse(overrides: Partial<HttpResponse> = {}): HttpRespons
     bodyText: '{"ok":true}',
     size: 11,
     timeMs: 42,
+    phases: [],
+    httpVersion: 'HTTP/1.1',
+    serverAddress: null,
+    redirects: [],
     ...overrides,
   };
 }
@@ -25,6 +30,7 @@ interface PendingSend {
   request: HttpRequestSpec;
   resolve: (response: HttpResponse) => void;
   reject: (failure: HttpFailure) => void;
+  reportPhase: (timing: PhaseTiming) => void;
 }
 
 export interface FakeHttpClient extends HttpClient {
@@ -55,7 +61,7 @@ export function createFakeHttpClient(): FakeHttpClient {
     respondWith: (next) => {
       outcome = next;
     },
-    send: (requestId, request, options, protectedValues) => {
+    send: (requestId, request, options, protectedValues, onPhase) => {
       fake.sent.push({ requestId, request, options, protectedValues });
       if (outcome) {
         return isFailure(outcome)
@@ -66,6 +72,7 @@ export function createFakeHttpClient(): FakeHttpClient {
         fake.pending.push({
           requestId,
           request,
+          reportPhase: (timing) => onPhase?.(timing),
           resolve,
           reject: (failure) => reject(new HttpSendError(failure)),
         });

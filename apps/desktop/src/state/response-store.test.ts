@@ -134,7 +134,7 @@ describe('response store', () => {
   it.each([
     [{ kind: 'timeout' }],
     [{ kind: 'cancelled' }],
-    [{ kind: 'network', message: 'dns' }],
+    [{ kind: 'network', cause: 'dns', message: 'dns' }],
   ] as const)('should_keep_the_typed_failure_%j', async (failure) => {
     const { http, store, exchange } = await setup();
     http.respondWith(failure);

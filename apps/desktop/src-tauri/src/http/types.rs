@@ -58,6 +58,43 @@ pub struct SendResponse {
     pub body_text: Option<String>,
     pub size: u64,
     pub time_ms: u64,
+    pub phases: Vec<PhaseTiming>,
+    pub http_version: String,
+    /// Address and port the response came from.
+    pub server_address: Option<String>,
+    pub redirects: Vec<Redirect>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Dns,
+    /// TCP and, over HTTPS, the TLS handshake.
+    Connect,
+    Wait,
+    Download,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct PhaseTiming {
+    pub phase: Phase,
+    pub ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Redirect {
+    pub status: u16,
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NetworkCause {
+    Dns,
+    Refused,
+    Certificate,
+    Other,
 }
 
 #[derive(Debug, Serialize)]
@@ -72,6 +109,7 @@ pub enum HttpError {
     Timeout,
     Cancelled,
     Network {
+        cause: NetworkCause,
         message: String,
     },
     /// The vault key is not on this computer yet: the master key must be entered once.

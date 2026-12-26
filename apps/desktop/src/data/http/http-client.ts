@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import type { HttpHeader, HttpRequestSpec } from '../../core/request/types';
 import type { ProtectedValueEntry } from '../../core/vault/sealed-values';
 
@@ -25,14 +25,35 @@ export interface HttpResponse {
   bodyText: string | null;
   size: number;
   timeMs: number;
+  phases: PhaseTiming[];
+  httpVersion: string;
+  /** Address and port the response came from. */
+  serverAddress: string | null;
+  redirects: HttpRedirect[];
 }
+
+/** `connect` covers TCP and, over HTTPS, the TLS handshake. */
+export type HttpPhase = 'dns' | 'connect' | 'wait' | 'download';
+
+export interface PhaseTiming {
+  phase: HttpPhase;
+  ms: number;
+}
+
+export interface HttpRedirect {
+  status: number;
+  from: string;
+  to: string;
+}
+
+export type NetworkCause = 'dns' | 'refused' | 'certificate' | 'other';
 
 export type HttpFailure =
   | { kind: 'invalidRequest'; message: string }
   | { kind: 'fileUnavailable'; path: string }
   | { kind: 'timeout' }
   | { kind: 'cancelled' }
-  | { kind: 'network'; message: string }
+  | { kind: 'network'; cause: NetworkCause; message: string }
   | { kind: 'vaultNotOpen' }
   | { kind: 'protectedValueMissing'; variableId: string }
   | { kind: 'protectedValueUnreadable'; variableId: string };
@@ -50,6 +71,8 @@ export interface HttpClient {
     request: HttpRequestSpec,
     options: HttpSendOptions,
     protectedValues?: ProtectedPayload,
+    /** Told about every phase as soon as it ends. */
+    onPhase?: (timing: PhaseTiming) => void,
   ): Promise<HttpResponse>;
   cancel(requestId: string): Promise<void>;
 }
@@ -63,17 +86,20 @@ function isHttpFailure(value: unknown): value is HttpFailure {
 }
 
 export const tauriHttpClient: HttpClient = {
-  async send(requestId, request, options, protectedValues) {
+  async send(requestId, request, options, protectedValues, onPhase) {
+    const progress = new Channel<PhaseTiming>();
+    if (onPhase) progress.onmessage = onPhase;
     try {
       return await invoke<HttpResponse>(SEND_COMMAND, {
         requestId,
         request,
         options,
         protected: protectedValues,
+        progress,
       });
     } catch (error) {
       if (isHttpFailure(error)) throw new HttpSendError(error);
-      throw new HttpSendError({ kind: 'network', message: String(error) });
+      throw new HttpSendError({ kind: 'network', cause: 'other', message: String(error) });
     }
   },
   async cancel(requestId) {

@@ -1,4 +1,6 @@
 use std::error::Error as StdError;
+use std::future::Future;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderName, HeaderValue};
@@ -6,9 +8,13 @@ use reqwest::multipart::{Form, Part};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method, RequestBuilder};
 use tokio::sync::oneshot;
+use tower::util::MapFutureLayer;
 
+use super::cause::network_cause;
+use super::probe::{Progress, Recorder, TimedResolver, millis};
 use super::types::{
-    FieldKind, FormField, Header, HttpError, RequestBody, SendOptions, SendRequest, SendResponse,
+    FieldKind, FormField, Header, HttpError, NetworkCause, Phase, Redirect, RequestBody,
+    SendOptions, SendRequest, SendResponse,
 };
 
 const MAX_REDIRECTS: usize = 10;
@@ -18,32 +24,69 @@ pub async fn send(
     request: SendRequest,
     options: &SendOptions,
     cancelled: oneshot::Receiver<()>,
+    progress: Progress,
 ) -> Result<SendResponse, HttpError> {
-    let client = build_client(options)?;
+    let recorder = Recorder::new(progress);
+    let client = build_client(options, &recorder)?;
     let builder = build_request(&client, request).await?;
     let started = Instant::now();
 
     tokio::select! {
         _ = cancelled => Err(HttpError::Cancelled),
-        outcome = execute(builder, started) => outcome,
+        outcome = execute(builder, started, &recorder) => outcome,
     }
 }
 
-fn build_client(options: &SendOptions) -> Result<Client, HttpError> {
-    let redirects = if options.follow_redirects {
-        Policy::limited(MAX_REDIRECTS)
-    } else {
-        Policy::none()
-    };
+fn build_client(options: &SendOptions, recorder: &Arc<Recorder>) -> Result<Client, HttpError> {
+    let connecting = Arc::clone(recorder);
     let mut builder = Client::builder()
         .user_agent(USER_AGENT)
-        .redirect(redirects)
-        .danger_accept_invalid_certs(options.ignore_ssl_errors);
+        .redirect(redirect_policy(options, recorder))
+        .danger_accept_invalid_certs(options.ignore_ssl_errors)
+        .dns_resolver(TimedResolver(Arc::clone(recorder)))
+        .connector_layer(MapFutureLayer::new(move |connection| {
+            timed(connection, Arc::clone(&connecting))
+        }));
     if options.timeout_ms > 0 {
         builder = builder.timeout(Duration::from_millis(options.timeout_ms));
     }
     builder.build().map_err(|error| HttpError::Network {
+        cause: NetworkCause::Other,
         message: describe(&error),
+    })
+}
+
+async fn timed<T, E>(
+    connection: impl Future<Output = Result<T, E>>,
+    recorder: Arc<Recorder>,
+) -> Result<T, E> {
+    let started = Instant::now();
+    let outcome = connection.await;
+    if outcome.is_ok() {
+        recorder.connected(started.elapsed());
+    }
+    outcome
+}
+
+fn redirect_policy(options: &SendOptions, recorder: &Arc<Recorder>) -> Policy {
+    if !options.follow_redirects {
+        return Policy::none();
+    }
+    let recorder = Arc::clone(recorder);
+    Policy::custom(move |attempt| {
+        if attempt.previous().len() > MAX_REDIRECTS {
+            return attempt.error("too many redirects");
+        }
+        recorder.redirected(Redirect {
+            status: attempt.status().as_u16(),
+            from: attempt
+                .previous()
+                .last()
+                .map(ToString::to_string)
+                .unwrap_or_default(),
+            to: attempt.url().to_string(),
+        });
+        attempt.follow()
     })
 }
 
@@ -104,8 +147,19 @@ async fn file_part(field: &FormField) -> Result<Part, HttpError> {
     Ok(Part::bytes(bytes).file_name(file_name))
 }
 
-async fn execute(builder: RequestBuilder, started: Instant) -> Result<SendResponse, HttpError> {
-    let response = builder.send().await.map_err(map_error)?;
+async fn execute(
+    builder: RequestBuilder,
+    started: Instant,
+    recorder: &Recorder,
+) -> Result<SendResponse, HttpError> {
+    let response = builder
+        .send()
+        .await
+        .map_err(|error| map_error(error, recorder))?;
+    let headers_after = started.elapsed();
+    recorder.report(Phase::Wait, headers_after);
+    let http_version = format!("{:?}", response.version());
+    let server_address = response.remote_addr().map(|address| address.to_string());
     let status = response.status();
     let headers: Vec<Header> = response
         .headers()
@@ -120,7 +174,11 @@ async fn execute(builder: RequestBuilder, started: Instant) -> Result<SendRespon
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
-    let bytes = response.bytes().await.map_err(map_error)?;
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|error| map_error(error, recorder))?;
+    let total = started.elapsed();
 
     Ok(SendResponse {
         status: status.as_u16(),
@@ -128,7 +186,11 @@ async fn execute(builder: RequestBuilder, started: Instant) -> Result<SendRespon
         headers,
         size: bytes.len() as u64,
         body_text: decode_body(&bytes, content_type.as_deref()),
-        time_ms: started.elapsed().as_millis() as u64,
+        time_ms: millis(total),
+        phases: recorder.timings(headers_after, total),
+        http_version,
+        server_address,
+        redirects: recorder.redirects(),
     })
 }
 
@@ -149,7 +211,7 @@ fn decode_body(bytes: &[u8], content_type: Option<&str>) -> Option<String> {
     }
 }
 
-fn map_error(error: reqwest::Error) -> HttpError {
+fn map_error(error: reqwest::Error, recorder: &Recorder) -> HttpError {
     if error.is_timeout() {
         return HttpError::Timeout;
     }
@@ -159,6 +221,7 @@ fn map_error(error: reqwest::Error) -> HttpError {
         };
     }
     HttpError::Network {
+        cause: network_cause(&error, recorder.dns_failed()),
         message: describe(&error),
     }
 }
@@ -263,6 +326,10 @@ mod tests {
         }
     }
 
+    fn silent() -> Progress {
+        Arc::new(|_| {})
+    }
+
     fn never_cancelled() -> oneshot::Receiver<()> {
         let (sender, receiver) = oneshot::channel();
         std::mem::forget(sender);
@@ -273,7 +340,7 @@ mod tests {
     async fn should_return_status_headers_body_and_size() {
         let (url, _server) = serve(vec![ok("hello")]).await;
 
-        let response = send(get(url), &options(), never_cancelled())
+        let response = send(get(url), &options(), never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -304,7 +371,7 @@ mod tests {
             },
         };
 
-        send(request, &options(), never_cancelled())
+        send(request, &options(), never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -322,7 +389,7 @@ mod tests {
     async fn should_not_send_an_origin_header() {
         let (url, server) = serve(vec![ok("")]).await;
 
-        send(get(url), &options(), never_cancelled())
+        send(get(url), &options(), never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -343,7 +410,7 @@ mod tests {
             value: "custom/9".into(),
         });
 
-        send(request, &options(), never_cancelled())
+        send(request, &options(), never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -364,7 +431,7 @@ mod tests {
         ])
         .await;
 
-        let response = send(get(url), &options(), never_cancelled())
+        let response = send(get(url), &options(), never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -382,7 +449,7 @@ mod tests {
             ..options()
         };
 
-        let response = send(get(url), &no_redirects, never_cancelled())
+        let response = send(get(url), &no_redirects, never_cancelled(), silent())
             .await
             .expect("request succeeds");
 
@@ -401,7 +468,7 @@ mod tests {
             ..options()
         };
 
-        let outcome = send(get(url), &short, never_cancelled()).await;
+        let outcome = send(get(url), &short, never_cancelled(), silent()).await;
 
         assert!(matches!(outcome, Err(HttpError::Timeout)));
     }
@@ -419,7 +486,7 @@ mod tests {
             let _ = canceller.send(());
         });
 
-        let outcome = send(get(url), &options(), cancelled).await;
+        let outcome = send(get(url), &options(), cancelled, silent()).await;
 
         assert!(matches!(outcome, Err(HttpError::Cancelled)));
     }
@@ -432,9 +499,44 @@ mod tests {
         let url = format!("http://{}", listener.local_addr().expect("address exists"));
         drop(listener);
 
-        let outcome = send(get(url), &options(), never_cancelled()).await;
+        let outcome = send(get(url), &options(), never_cancelled(), silent()).await;
 
-        assert!(matches!(outcome, Err(HttpError::Network { .. })));
+        assert!(matches!(
+            outcome,
+            Err(HttpError::Network {
+                cause: NetworkCause::Refused,
+                ..
+            })
+        ));
+    }
+
+    #[tokio::test]
+    async fn should_report_the_phases_and_the_redirects_it_went_through() {
+        let (url, _server) = serve(vec![
+            reply("HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+            ok("done"),
+        ])
+        .await;
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        let progress: Progress = Arc::new(move |timing: super::super::types::PhaseTiming| {
+            sink.lock().expect("not poisoned").push(timing.phase);
+        });
+
+        let response = send(get(url.clone()), &options(), never_cancelled(), progress)
+            .await
+            .expect("request succeeds");
+
+        let phases: Vec<Phase> = response.phases.iter().map(|timing| timing.phase).collect();
+        assert_eq!(phases, vec![Phase::Connect, Phase::Wait, Phase::Download]);
+        assert_eq!(
+            *seen.lock().expect("not poisoned"),
+            vec![Phase::Connect, Phase::Connect, Phase::Wait]
+        );
+        assert_eq!(response.http_version, "HTTP/1.1");
+        assert_eq!(response.redirects.len(), 1);
+        assert_eq!(response.redirects[0].status, 302);
+        assert_eq!(response.redirects[0].to, format!("{url}/final"));
     }
 
     #[tokio::test]
@@ -450,11 +552,11 @@ mod tests {
         });
 
         assert!(matches!(
-            send(bad_method, &options(), never_cancelled()).await,
+            send(bad_method, &options(), never_cancelled(), silent()).await,
             Err(HttpError::InvalidRequest { .. })
         ));
         assert!(matches!(
-            send(bad_header, &options(), never_cancelled()).await,
+            send(bad_header, &options(), never_cancelled(), silent()).await,
             Err(HttpError::InvalidRequest { .. })
         ));
     }
@@ -475,7 +577,7 @@ mod tests {
             },
         };
 
-        let outcome = send(request, &options(), never_cancelled()).await;
+        let outcome = send(request, &options(), never_cancelled(), silent()).await;
 
         assert!(
             matches!(outcome, Err(HttpError::FileUnavailable { path }) if path.ends_with("exist.png"))

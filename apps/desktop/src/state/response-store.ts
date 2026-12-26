@@ -21,6 +21,7 @@ import {
   type HttpFailure,
   type HttpResponse,
   type HttpSendOptions,
+  type PhaseTiming,
 } from '../data/http/http-client';
 import { newId } from '../data/local/sql';
 import {
@@ -57,7 +58,13 @@ export type SendFailure =
   | { kind: 'script'; message: string };
 
 export type Exchange =
-  | { status: 'sending'; requestId: string }
+  | {
+      status: 'sending';
+      requestId: string;
+      /** Epoch milliseconds, for the running counter. */
+      startedAt: number;
+      phases: PhaseTiming[];
+    }
   | {
       status: 'done';
       /** Safe to show: protected values are hidden. */
@@ -103,7 +110,7 @@ export type ResponseStoreApi = StoreApi<ResponseStore>;
 function toSendFailure(error: unknown): SendFailure {
   if (error instanceof HttpSendError) return error.failure;
   if (error instanceof OAuth2TokenError) return { kind: 'oauth2', message: error.message };
-  return { kind: 'network', message: String(error) };
+  return { kind: 'network', cause: 'other', message: String(error) };
 }
 
 function sealedValuesOf(request: HttpRequestSpec, input: SendInput): ProtectedValueEntry[] {
@@ -139,14 +146,23 @@ export function createResponseStore(
       return current?.status === 'sending' && current.requestId === requestId;
     };
 
+    const addPhase = (endpointId: string, requestId: string, timing: PhaseTiming) => {
+      const current = get().exchanges[endpointId];
+      if (current?.status !== 'sending' || current.requestId !== requestId) return;
+      record(endpointId, { ...current, phases: [...current.phases, timing] });
+    };
+
     /** Sends a request; protected variables need the vault key on this computer (SPEC §5.6). */
     const sendRequest = async (
       requestId: string,
       request: HttpRequestSpec,
       variables: VariableContext,
+      onPhase?: (timing: PhaseTiming) => void,
     ): Promise<HttpResponse> => {
       const ids = protectedIdsInRequest(request);
-      if (ids.length === 0) return http.send(requestId, request, sendOptions());
+      if (ids.length === 0) {
+        return http.send(requestId, request, sendOptions(), undefined, onPhase);
+      }
       if (!(await vault.getState().requestAccess('device'))) {
         throw new HttpSendError({ kind: 'vaultNotOpen' });
       }
@@ -158,7 +174,7 @@ export function createResponseStore(
         .getState()
         .recordUse(ids)
         .catch((error: unknown) => console.error('Could not record the variable use', error));
-      return http.send(requestId, request, sendOptions(), payload);
+      return http.send(requestId, request, sendOptions(), payload, onPhase);
     };
 
     const fetchOAuth2Token = (input: SendInput, requestId: string): Promise<string | undefined> => {
@@ -218,7 +234,9 @@ export function createResponseStore(
       const built = buildRequest({ ...input, oauth2Token });
       if (!built.ok) return rejectUnsent({ kind: 'relativeUrl' });
       try {
-        const response = await sendRequest(requestId, built.request, input.variables);
+        const response = await sendRequest(requestId, built.request, input.variables, (timing) =>
+          addPhase(input.endpointId, requestId, timing),
+        );
         if (!isCurrent(input.endpointId, requestId)) return;
         const script = await runPostScript(scripts, input, response, pre.report);
         if (!isCurrent(input.endpointId, requestId)) return;
@@ -247,7 +265,12 @@ export function createResponseStore(
       exchanges: {},
       send: async (input) => {
         const requestId = newId();
-        record(input.endpointId, { status: 'sending', requestId });
+        record(input.endpointId, {
+          status: 'sending',
+          requestId,
+          startedAt: Date.now(),
+          phases: [],
+        });
         try {
           await run(input, requestId);
         } catch (error) {

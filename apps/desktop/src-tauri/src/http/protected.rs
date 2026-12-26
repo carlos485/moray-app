@@ -82,12 +82,17 @@ impl Secrets {
             })
             .collect();
         response.body_text = response.body_text.map(|body| self.mask(&body));
+        for redirect in &mut response.redirects {
+            redirect.from = self.mask(&redirect.from);
+            redirect.to = self.mask(&redirect.to);
+        }
         response
     }
 
     pub fn mask_error(&self, error: HttpError) -> HttpError {
         match error {
-            HttpError::Network { message } => HttpError::Network {
+            HttpError::Network { cause, message } => HttpError::Network {
+                cause,
                 message: self.mask(&message),
             },
             HttpError::InvalidRequest { message } => HttpError::InvalidRequest {
@@ -340,6 +345,7 @@ fn percent_encoded(secret: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::types::{NetworkCause, Redirect};
     use super::*;
 
     fn secrets(pairs: &[(&str, &str)]) -> Secrets {
@@ -480,15 +486,27 @@ mod tests {
             body_text: Some("{\"echo\":\"TOPSECRET\"}".to_owned()),
             size: 20,
             time_ms: 1,
+            phases: vec![],
+            http_version: "HTTP/1.1".to_owned(),
+            server_address: None,
+            redirects: vec![Redirect {
+                status: 302,
+                from: "https://a.test/?k=TOPSECRET".to_owned(),
+                to: "https://b.test".to_owned(),
+            }],
         };
 
         let masked = known.mask_response(response);
         let error = known.mask_error(HttpError::Network {
+            cause: NetworkCause::Other,
             message: "failed for https://a.test/?k=TOPSECRET".to_owned(),
         });
 
         assert_eq!(masked.headers[0].value, MASK);
+        assert!(!masked.redirects[0].from.contains("TOPSECRET"));
         assert_eq!(masked.body_text.as_deref(), Some("{\"echo\":\"••••\"}"));
-        assert!(matches!(error, HttpError::Network { message } if !message.contains("TOPSECRET")));
+        assert!(
+            matches!(error, HttpError::Network { message, .. } if !message.contains("TOPSECRET"))
+        );
     }
 }

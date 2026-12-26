@@ -1,15 +1,18 @@
+mod cause;
 mod client;
+mod probe;
 mod protected;
 mod types;
 
 use std::collections::HashMap;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tauri::State;
+use tauri::ipc::Channel;
 use tokio::sync::oneshot;
 
 pub use protected::ProtectedPayload;
-pub use types::{HttpError, SendOptions, SendRequest, SendResponse};
+pub use types::{HttpError, PhaseTiming, SendOptions, SendRequest, SendResponse};
 
 use crate::vault::VaultService;
 
@@ -46,13 +49,18 @@ pub async fn http_send(
     request: SendRequest,
     options: SendOptions,
     protected: Option<ProtectedPayload>,
+    progress: Channel<PhaseTiming>,
 ) -> Result<SendResponse, HttpError> {
     // Protected values are decrypted and substituted here, so they never reach the webview;
     // whatever the server echoes back is masked before it leaves Rust.
     let (request, secrets) = protected::prepare(request, protected.as_ref(), &vault)?;
     let (canceller, cancelled) = oneshot::channel();
     requests.register(request_id.clone(), canceller);
-    let result = client::send(request, &options, cancelled).await;
+    let progress: probe::Progress = Arc::new(move |timing| {
+        // The window may be gone; the request still has to finish.
+        let _ = progress.send(timing);
+    });
+    let result = client::send(request, &options, cancelled, progress).await;
     requests.finish(&request_id);
     result
         .map(|response| secrets.mask_response(response))

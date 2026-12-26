@@ -94,7 +94,7 @@ describe('notices', () => {
   });
 
   it('should_report_a_network_error_with_its_cause', async () => {
-    await renderAndSend({ kind: 'network', message: 'dns failure' });
+    await renderAndSend({ kind: 'network', cause: 'other', message: 'dns failure' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('dns failure');
   });

@@ -2387,6 +2387,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-sql",
  "tokio",
+ "tower",
  "windows 0.101.0",
  "zeroize",
 ]
