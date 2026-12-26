@@ -13,6 +13,7 @@ import type { ContextMenuItem } from '../../ui/ContextMenu';
 import { SyncNotices } from '../sync/SyncNotices';
 import { CustomVariablesManager } from '../custom-variables/CustomVariablesManager';
 import { EndpointEditor } from '../endpoint-editor/EndpointEditor';
+import { AppActionsContext, type AppActions } from './app-actions';
 import { NewEnvironmentDialog } from '../environments/NewEnvironmentDialog';
 import { EnvironmentsPanel } from '../environments/EnvironmentsPanel';
 import { HomeScreen } from '../home/HomeScreen';
@@ -213,6 +214,14 @@ export function AppShell() {
     { label: es.settings.open, onSelect: openSettings },
   ];
 
+  const appActions: AppActions = {
+    openEnvironments: (environmentId) => {
+      setFocusedEnvironmentId(environmentId);
+      setPanel('environments');
+    },
+    openSettings: setSettingsPage,
+  };
+
   return (
     <div className="flex h-screen flex-col bg-bg text-fg">
       <TopBar
@@ -236,12 +245,14 @@ export function AppShell() {
             onVariables={() => setPanel('variables')}
           />
           <Sidebar key={activeId} collectionId={activeId} />
-          <MainView
-            collectionId={activeId}
-            onCreateEnvironment={() => setNewEnvironmentOpen(true)}
-            onManageEnvironments={() => setPanel('environments')}
-            onImport={setImportSource}
-          />
+          <AppActionsContext value={appActions}>
+            <MainView
+              collectionId={activeId}
+              onCreateEnvironment={() => setNewEnvironmentOpen(true)}
+              onManageEnvironments={() => setPanel('environments')}
+              onImport={setImportSource}
+            />
+          </AppActionsContext>
         </div>
       )}
       {!newTab.isActive && !activeId && (

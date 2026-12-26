@@ -3,6 +3,7 @@ import { COLLECTION_SHORTCUT_KEYS, SHORTCUTS, shortcutKeys } from '../../core/sh
 import { es } from '../../i18n/es';
 import { useStores } from '../../state/stores-context';
 import { SettingsSection } from './SettingsSection';
+import { TrustedHosts } from './TrustedHosts';
 import { useSettings } from './use-settings';
 
 function CheckboxRow({
@@ -80,6 +81,7 @@ export function EditorSettings() {
             {es.settings.ignoreSslWarning}
           </p>
         )}
+        <TrustedHosts />
       </SettingsSection>
       <SettingsSection title={es.settings.sections.editing}>
         <CheckboxRow

@@ -100,9 +100,11 @@ describe('normalizeSettings', () => {
       followRedirects: false,
       ignoreSslErrors: true,
       autosave: true,
+      trustedHosts: [{ environmentId: 'e1', environmentName: 'qa', host: 'a.test' }],
     };
 
     expect(normalizeSettings(settings)).toEqual(settings);
+    expect(normalizeSettings({ trustedHosts: [{ host: 1 }, null] }).trustedHosts).toEqual([]);
   });
 
   it('should_clamp_numbers_to_their_range', () => {

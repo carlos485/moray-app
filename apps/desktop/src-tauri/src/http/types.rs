@@ -46,6 +46,9 @@ pub struct SendOptions {
     pub timeout_ms: u64,
     pub follow_redirects: bool,
     pub ignore_ssl_errors: bool,
+    /// Stops at a redirect to another host: trust given to one must not reach the next.
+    #[serde(default)]
+    pub keep_to_first_host: bool,
 }
 
 #[derive(Debug, Serialize)]

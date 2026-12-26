@@ -3,8 +3,10 @@ import type { HttpResponse } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
 import type { Exchange } from '../../state/response-store';
 import { CancelledView } from './CancelledView';
+import { explainNoResponse, type NoResponseHelp } from './explain-no-response';
 import { failureMessage } from './failure-message';
 import { IdleView, type SendContext } from './IdleView';
+import { NoResponseView } from './NoResponseView';
 import { SendingView } from './SendingView';
 import { RedirectBar } from './RedirectBar';
 import { ResponseBody } from './ResponseBody';
@@ -120,9 +122,10 @@ function DoneView({ exchange }: { exchange: Extract<Exchange, { status: 'done' }
 interface ResponsePanelProps {
   exchange: Exchange | undefined;
   context: SendContext;
-  onSend: () => void;
+  onSend: NoResponseHelp['onSend'];
   onCancel: () => void;
   onRestore: () => void;
+  help: Omit<NoResponseHelp, 'onSend'>;
 }
 
 function FailedView({ exchange }: { exchange: Extract<Exchange, { status: 'failed' }> }) {
@@ -145,7 +148,8 @@ function FailedView({ exchange }: { exchange: Extract<Exchange, { status: 'faile
   );
 }
 
-function PanelContent({ exchange, context, onSend, onCancel, onRestore }: ResponsePanelProps) {
+function PanelContent(props: ResponsePanelProps) {
+  const { exchange, context, onSend, onCancel, onRestore, help } = props;
   if (exchange === undefined) return <IdleView {...context} />;
   if (exchange.status === 'sending') {
     return (
@@ -158,12 +162,14 @@ function PanelContent({ exchange, context, onSend, onCancel, onRestore }: Respon
       <CancelledView
         elapsedMs={exchange.elapsedMs}
         previous={exchange.previous}
-        onResend={onSend}
+        onResend={() => onSend()}
         onRestore={onRestore}
       />
     );
   }
-  return <FailedView exchange={exchange} />;
+  const explanation = explainNoResponse(exchange, { ...help, onSend });
+  if (!explanation) return <FailedView exchange={exchange} />;
+  return <NoResponseView exchange={exchange} explanation={explanation} />;
 }
 
 export function ResponsePanel(props: ResponsePanelProps) {

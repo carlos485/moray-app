@@ -15,6 +15,14 @@ export interface Settings {
   ignoreSslErrors: boolean;
   /** Saves a draft as the endpoint after it sat untouched for a while (SPEC §4). */
   autosave: boolean;
+  /** Certificates accepted by hand, only on this computer. */
+  trustedHosts: TrustedHost[];
+}
+
+export interface TrustedHost {
+  environmentId: string;
+  environmentName: string;
+  host: string;
 }
 
 export const FONT_SIZE_MIN = 12;
@@ -34,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   followRedirects: true,
   ignoreSslErrors: false,
   autosave: false,
+  trustedHosts: [],
 };
 
 function oneOf<Value extends string>(value: unknown, allowed: Value[], fallback: Value): Value {
@@ -47,6 +56,15 @@ function clampedNumber(value: unknown, min: number, max: number, fallback: numbe
 
 function booleanOr(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
+}
+
+function isTrustedHost(value: unknown): value is TrustedHost {
+  const entry = value as Partial<Record<keyof TrustedHost, unknown>> | null;
+  return (
+    typeof entry?.environmentId === 'string' &&
+    typeof entry.environmentName === 'string' &&
+    typeof entry.host === 'string'
+  );
 }
 
 /** Whatever was stored (older versions, hand edits) becomes valid settings; bad fields fall back. */
@@ -73,6 +91,9 @@ export function normalizeSettings(raw: unknown): Settings {
     followRedirects: booleanOr(stored.followRedirects, DEFAULT_SETTINGS.followRedirects),
     ignoreSslErrors: booleanOr(stored.ignoreSslErrors, DEFAULT_SETTINGS.ignoreSslErrors),
     autosave: booleanOr(stored.autosave, DEFAULT_SETTINGS.autosave),
+    trustedHosts: Array.isArray(stored.trustedHosts)
+      ? stored.trustedHosts.filter(isTrustedHost)
+      : [],
   };
 }
 

@@ -9,6 +9,7 @@ import {
 import type { Auth, ConcreteAuth, Endpoint } from '../core/model';
 import { buildRequest } from '../core/request/build';
 import type { HttpRequestSpec } from '../core/request/types';
+import { hostOf } from '../core/url/host';
 import { missingPathParams } from '../core/url/path-params';
 import { maskRequest, protectedIdsInRequest } from '../core/vault/markers';
 import { collectSealedValues, type ProtectedValueEntry } from '../core/vault/sealed-values';
@@ -92,6 +93,8 @@ export type Exchange =
       script: ScriptReport;
       /** How long it was in flight. */
       elapsedMs: number;
+      /** The phases that did finish before it failed. */
+      phases: PhaseTiming[];
       previous?: DoneExchange;
     };
 
@@ -107,9 +110,13 @@ export interface SendInput {
   /** The endpoint's scripts, run around the send when there is something to run. */
   preScript?: string;
   postScript?: string;
+  /** Changes to the send options for this request only. */
+  overrides?: Partial<HttpSendOptions>;
+  /** Hosts whose certificate the user accepted for the active environment. */
+  trustedHosts?: string[];
 }
 
-type FailedExchange = Extract<Exchange, { status: 'failed' }>;
+export type FailedExchange = Extract<Exchange, { status: 'failed' }>;
 
 export interface ResponseStore {
   /** Last exchange per endpoint; kept in memory only (SPEC §3.5). */
@@ -172,6 +179,7 @@ export function createResponseStore(
         failure,
         elapsedMs: sending ? Date.now() - sending.startedAt : 0,
         previous: sending?.previous,
+        phases: sending?.phases ?? [],
       });
     };
 
@@ -197,10 +205,11 @@ export function createResponseStore(
       request: HttpRequestSpec,
       variables: VariableContext,
       onPhase?: (timing: PhaseTiming) => void,
+      options: HttpSendOptions = sendOptions(),
     ): Promise<HttpResponse> => {
       const ids = protectedIdsInRequest(request);
       if (ids.length === 0) {
-        return http.send(requestId, request, sendOptions(), undefined, onPhase);
+        return http.send(requestId, request, options, undefined, onPhase);
       }
       if (!(await vault.getState().requestAccess('device'))) {
         throw new HttpSendError({ kind: 'vaultNotOpen' });
@@ -213,7 +222,14 @@ export function createResponseStore(
         .getState()
         .recordUse(ids)
         .catch((error: unknown) => console.error('Could not record the variable use', error));
-      return http.send(requestId, request, sendOptions(), payload, onPhase);
+      return http.send(requestId, request, options, payload, onPhase);
+    };
+
+    /** Accepting a certificate only covers the request itself, not the token one. */
+    const optionsFor = (input: SendInput, url: string): HttpSendOptions => {
+      const options = { ...sendOptions(), ...input.overrides };
+      if (!input.trustedHosts?.includes(hostOf(url))) return options;
+      return { ...options, ignoreSslErrors: true, keepToFirstHost: true };
     };
 
     const fetchOAuth2Token = (input: SendInput, requestId: string): Promise<string | undefined> => {
@@ -263,8 +279,12 @@ export function createResponseStore(
       const built = buildRequest({ ...input, oauth2Token });
       if (!built.ok) return rejectUnsent({ kind: 'relativeUrl' });
       try {
-        const response = await sendRequest(requestId, built.request, input.variables, (timing) =>
-          addPhase(input.endpointId, requestId, timing),
+        const response = await sendRequest(
+          requestId,
+          built.request,
+          input.variables,
+          (timing) => addPhase(input.endpointId, requestId, timing),
+          optionsFor(input, built.request.url),
         );
         if (!isCurrent(input.endpointId, requestId)) return;
         const script = await runPostScript(scripts, input, response, pre.report);

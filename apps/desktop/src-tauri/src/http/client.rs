@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use reqwest::header::{HeaderName, HeaderValue};
 use reqwest::multipart::{Form, Part};
 use reqwest::redirect::Policy;
-use reqwest::{Client, Method, RequestBuilder};
+use reqwest::{Client, Method, RequestBuilder, Url};
 use tokio::sync::oneshot;
 use tower::util::MapFutureLayer;
 
@@ -68,12 +68,28 @@ async fn timed<T, E>(
     outcome
 }
 
+fn leaves_first_host(next: &Url, previous: &[Url]) -> bool {
+    let origin = |url: &Url| {
+        (
+            url.host_str().map(str::to_owned),
+            url.port_or_known_default(),
+        )
+    };
+    previous
+        .first()
+        .is_some_and(|first| origin(first) != origin(next))
+}
+
 fn redirect_policy(options: &SendOptions, recorder: &Arc<Recorder>) -> Policy {
     if !options.follow_redirects {
         return Policy::none();
     }
     let recorder = Arc::clone(recorder);
+    let keep_to_first_host = options.keep_to_first_host;
     Policy::custom(move |attempt| {
+        if keep_to_first_host && leaves_first_host(attempt.url(), attempt.previous()) {
+            return attempt.stop();
+        }
         if attempt.previous().len() > MAX_REDIRECTS {
             return attempt.error("too many redirects");
         }
@@ -316,6 +332,7 @@ mod tests {
             timeout_ms: 5_000,
             follow_redirects: true,
             ignore_ssl_errors: false,
+            keep_to_first_host: false,
         }
     }
 
@@ -456,6 +473,16 @@ mod tests {
             .expect("request succeeds");
 
         assert_eq!(response.status, 302);
+    }
+
+    #[test]
+    fn should_tell_when_a_redirect_leaves_the_first_host() {
+        let url = |text: &str| Url::parse(text).expect("valid url");
+        let first = [url("https://a.test/x")];
+
+        assert!(!leaves_first_host(&url("https://a.test:443/y"), &first));
+        assert!(leaves_first_host(&url("https://b.test/x"), &first));
+        assert!(leaves_first_host(&url("https://a.test:8443/x"), &first));
     }
 
     #[tokio::test]

@@ -9,6 +9,8 @@ export interface HttpSendOptions {
   timeoutMs: number;
   followRedirects: boolean;
   ignoreSslErrors: boolean;
+  /** Do not follow a redirect to another host. */
+  keepToFirstHost?: boolean;
 }
 
 /** The encrypted values a request may use; Rust decrypts them, the webview never sees them. */

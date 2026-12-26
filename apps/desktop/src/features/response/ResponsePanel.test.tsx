@@ -107,11 +107,38 @@ describe('a request in flight', () => {
   });
 });
 
+describe('no response', () => {
+  it('should_trust_a_certificate_only_for_that_host_and_environment', async () => {
+    const http = createFakeHttpClient();
+    http.respondWith({ kind: 'network', cause: 'certificate', message: 'untrusted' });
+    const { stores, collectionId } = await renderAppWithEndpoint(http);
+    const qa = await stores.data.getState().createEnvironment(collectionId, 'qa');
+    await stores.workspace.getState().setActiveEnvironment(collectionId, qa);
+    typeIntoCodeInput(es.editor.url, URL);
+    fireEvent.click(screen.getByRole('button', { name: es.response.send }));
+
+    fireEvent.click(await screen.findByRole('button', { name: es.response.trust.action('qa') }));
+    fireEvent.click(screen.getByRole('button', { name: es.response.trust.confirm }));
+
+    await waitFor(() => expect(http.sent).toHaveLength(2));
+    expect(http.sent[0].options.ignoreSslErrors).toBe(false);
+    expect(http.sent[1].options).toMatchObject({ ignoreSslErrors: true, keepToFirstHost: true });
+    expect(stores.settings.getState().settings.trustedHosts).toEqual([
+      { environmentId: qa, environmentName: 'qa', host: 'api.com' },
+    ]);
+  });
+});
+
 describe('notices', () => {
   it('should_explain_the_timeout_and_what_to_do', async () => {
     await renderAndSend({ kind: 'timeout' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(es.response.notices.timeout);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      es.response.noResponse.timeout.unreached,
+    );
+    expect(
+      screen.getByRole('button', { name: es.response.noResponse.timeout.waitLonger }),
+    ).toBeInTheDocument();
   });
 
   it('should_report_a_network_error_with_its_cause', async () => {

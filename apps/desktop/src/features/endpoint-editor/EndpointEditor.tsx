@@ -24,6 +24,7 @@ import { useEditorContext } from './use-editor-context';
 import { useAutosave } from './use-autosave';
 import { resolveEffectiveAuth } from '../../core/auth/auth';
 import { VariableDialog } from '../variables/VariableDialog';
+import { useAppActions } from '../layout/app-actions';
 import { useShortcuts } from '../layout/use-shortcuts';
 import { useSend } from './use-send';
 
@@ -59,7 +60,8 @@ export function EndpointEditor({
   hasDraft,
   onCreateEnvironment,
 }: EndpointEditorProps) {
-  const { data } = useStores();
+  const { data, workspace } = useStores();
+  const appActions = useAppActions();
   const [missingName, setMissingName] = useState<string | null>(null);
   const { context, variableInfo } = useEditorContext(collectionId, content, setMissingName);
   const { exchange, isSending, send, cancel, restorePrevious } = useSend(endpoint, context);
@@ -79,7 +81,7 @@ export function EndpointEditor({
   const timeoutSeconds = useSettings((state) => state.settings.timeoutSeconds);
   const autosave = useSettings((state) => state.settings.autosave);
   useAutosave(autosave, hasDraft, endpoint, save);
-  useShortcuts({ save, send, focusUrl: focusUrlBar });
+  useShortcuts({ save, send: () => send(), focusUrl: focusUrlBar });
 
   const copyCurl = async () => {
     const result = curlFor(endpoint, context);
@@ -148,7 +150,7 @@ export function EndpointEditor({
                   ? es.response.notices.missingPathParams(blankPathParams)
                   : undefined
               }
-              onClick={send}
+              onClick={() => send()}
             >
               {es.response.send}
             </Button>
@@ -214,6 +216,16 @@ export function EndpointEditor({
             onSend={send}
             onCancel={cancel}
             onRestore={restorePrevious}
+            help={{
+              environment: context.environment,
+              alternative:
+                content.environments.find(
+                  (other) => other.id !== context.environment?.id && other.baseUrl,
+                ) ?? null,
+              onSwitchEnvironment: (environmentId) =>
+                void workspace.getState().setActiveEnvironment(collectionId, environmentId),
+              actions: appActions,
+            }}
           />
         }
       />

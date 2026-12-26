@@ -398,6 +398,50 @@ export const es = {
       },
       hint: 'Puedes seguir editando; si vuelves a enviar se cancela esta petición. Esc cancela.',
     },
+    noResponse: {
+      badge: 'Sin respuesta',
+      noStatus: 'sin código HTTP',
+      retry: 'Reintentar',
+      timeout: {
+        title: (seconds: number) => `No hubo respuesta en ${seconds} s`,
+        connected: 'El servidor aceptó la conexión pero no respondió a tiempo.',
+        unreached: 'No se llegó a conectar con el servidor a tiempo.',
+        limit: 'El límite de espera se cambia en Ajustes.',
+        waitLonger: 'Esperar hasta 2 min y reintentar',
+        changeLimit: 'Cambiar límite',
+      },
+      refused: {
+        title: (host: string) => `No se pudo conectar a ${host}`,
+        detail:
+          'Nada está escuchando en ese puerto (conexión rechazada). ¿Está levantado tu servicio?',
+        environment: (name: string) =>
+          `El ambiente activo es ${name}; si querías probar en otro, cámbialo arriba.`,
+        switchTo: (name: string) => `Cambiar a ${name}`,
+      },
+      dns: {
+        title: (host: string) => `No se encontró ${host}`,
+        detail: (environment: string | null) =>
+          environment
+            ? `El nombre no se pudo resolver. Puede faltar la VPN o haber un error en la URL base del ambiente ${environment}.`
+            : 'El nombre no se pudo resolver. Puede faltar la VPN o haber un error en la URL.',
+        edit: (environment: string) => `Editar ambiente ${environment}`,
+      },
+      certificate: {
+        title: (host: string) => `El certificado de ${host} no es de confianza`,
+        detail: 'Es autofirmado, venció o lo emitió una entidad que este equipo no conoce.',
+        internal: (environment: string) =>
+          `Si es un servidor interno de pruebas, puedes confiar en él solo para el ambiente ${environment}. Nunca para producción.`,
+        noEnvironment: 'Para confiar en un servidor interno de pruebas, elige primero un ambiente.',
+      },
+      other: (host: string) => `Falló la conexión con ${host}`,
+    },
+    trust: {
+      action: (environment: string) => `Confiar solo en ${environment}`,
+      title: 'Confiar en este certificado',
+      warning: (host: string, environment: string) =>
+        `Moray dejará de verificar el certificado de ${host} en el ambiente ${environment}. Alguien en la red podría hacerse pasar por ese servidor y leer lo que envíes. Hazlo solo con servidores de pruebas que conozcas.`,
+      confirm: 'Confiar',
+    },
     cancelledView: {
       badge: 'Cancelada',
       title: (elapsed: string) => `Cancelaste la petición a los ${elapsed}`,
@@ -1223,6 +1267,11 @@ export const es = {
     },
     followRedirects: 'Seguir redirecciones',
     ignoreSsl: 'Ignorar errores de certificado SSL',
+    trustedHosts: {
+      title: 'Certificados aceptados en este equipo',
+      remove: 'Quitar',
+      removeLabel: (host: string) => `Quitar ${host}`,
+    },
     ignoreSslWarning:
       'Úsalo solo con servidores de prueba: la conexión deja de verificar la identidad del servidor.',
     autosave: 'Autoguardar borradores tras 2 s sin escribir',
