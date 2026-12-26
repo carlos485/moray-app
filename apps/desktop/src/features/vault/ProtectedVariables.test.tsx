@@ -56,6 +56,33 @@ describe('protected variables', () => {
   });
 
   it('should_show_a_lock_instead_of_the_value_when_listing_a_protected_variable', async () => {
+    const client = createFakeVaultClient({ deviceOpen: true });
+    const { store: vault } = await createFakeVault({
+      client,
+      remote: createFakeVaultRemote(FAKE_VAULT_RECORD),
+    });
+    const { stores, collectionId } = await renderAppWithEndpoint(undefined, vault);
+    await stores.data.getState().saveVariable({
+      id: 'pv1',
+      collectionId,
+      environmentId: null,
+      key: 'api_key',
+      value: '',
+      isSecret: true,
+      isProtected: true,
+      sealed: { nonce: 'n', ciphertext: 'c' },
+      enabled: true,
+    });
+    await vault.getState().refresh();
+
+    fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
+
+    expect(await screen.findByText(es.variables.lockedBanner(1))).toBeInTheDocument();
+    expect(screen.queryByDisplayValue(SECRET)).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(es.variables.reveal) })).toBeNull();
+  });
+
+  it('should_show_the_value_in_the_table_only_while_the_vault_is_unlocked', async () => {
     const client = createFakeVaultClient({ deviceOpen: true, unlocked: true, secondsLeft: 300 });
     const { store: vault } = await createFakeVault({
       client,
@@ -77,9 +104,9 @@ describe('protected variables', () => {
 
     fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
 
-    expect(await screen.findByText(es.vault.lockedValue)).toBeInTheDocument();
-    expect(screen.queryByText(SECRET)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: new RegExp(es.variables.reveal) })).toBeNull();
+    expect(await screen.findByDisplayValue(SECRET)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: es.variables.lockNow }));
+    await waitFor(() => expect(screen.queryByDisplayValue(SECRET)).toBeNull());
   });
 
   it('should_reveal_the_value_in_the_editor_only_after_the_master_key_is_entered', async () => {
@@ -106,7 +133,8 @@ describe('protected variables', () => {
     fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
     expect(await screen.findByText(new RegExp(es.vault.lockedOnThisComputer))).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(es.variables.edit) }));
+    fireEvent.click(screen.getByRole('button', { name: es.variables.moreActions('api_key') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: es.variables.edit }));
     const editor = await screen.findByRole('dialog', { name: es.variables.editTitle });
     expect(within(editor).queryByDisplayValue(SECRET)).toBeNull();
     fireEvent.click(within(editor).getByRole('button', { name: es.vault.unlockValue }));

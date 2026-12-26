@@ -1,4 +1,5 @@
 import type { Auth } from '../model';
+import { isValidVariableName } from '../variables/collisions';
 import { looksLikeSecretName } from '../variables/secret-name';
 import {
   asArray,
@@ -156,4 +157,27 @@ export function withBaseUrl(
   baseUrl: string,
 ): ImportedEnvironment {
   return { ...environment, baseUrl };
+}
+
+/**
+ * The variables a Postman environment or collection file declares, without their values: the
+ * user fills them in. Names that are invalid or already defined are left out.
+ */
+export function readPostmanVariableNames(
+  text: string,
+  existingNames: readonly string[],
+): ImportOutcome<ImportedVariable[]> {
+  const parsed = parseJson(text);
+  if (!parsed.ok) return parsed;
+  const root = asRecord(parsed.value);
+  const entries = root?.values ?? root?.variable;
+  if (!Array.isArray(entries)) return importFailed('invalid-document');
+
+  const taken = new Set(existingNames);
+  const variables = toVariables(entries).filter((variable) => {
+    if (!isValidVariableName(variable.key) || taken.has(variable.key)) return false;
+    taken.add(variable.key);
+    return true;
+  });
+  return importSucceeded(variables.map((variable) => ({ ...variable, value: '' })));
 }

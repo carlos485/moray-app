@@ -18,7 +18,8 @@ describe('editing a protected variable', () => {
       enabled: true,
     });
     fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(es.variables.edit) }));
+    fireEvent.click(await screen.findByRole('button', { name: es.variables.moreActions('key') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: es.variables.edit }));
     const dialog = await screen.findByRole('dialog', { name: es.variables.editTitle });
 
     expect(within(dialog).getByLabelText(es.variables.protected)).toBeChecked();

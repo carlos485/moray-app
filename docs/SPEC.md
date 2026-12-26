@@ -266,7 +266,7 @@ Nivel de seguridad por encima de las secretas. **Toda variable protegida es tamb
 **Usarla al enviar (sin desbloquear):**
 - Una petición que usa variables protegidas **se envía sin pedir desbloqueo**.
 - El valor nunca llega a la interfaz: la sustitución ocurre en Rust justo antes de enviar (§8.1).
-- Se enmascaran como `••••` en la pestaña *Enviada*, en *Copiar cURL* (con la opción *Copiar con valores*, que exige desbloqueo), en la consola de scripts, en el tooltip de variables y en el panel de variables.
+- Se enmascaran como `••••` en la pestaña *Enviada*, en *Copiar cURL* (con la opción *Copiar con valores*, que exige desbloqueo), en la consola de scripts, en el tooltip de variables y en el panel de variables (la tabla del panel solo los muestra en claro durante una sesión de desbloqueo).
 - Todo header, param o campo del body cuya plantilla incluya una variable protegida se muestra enmascarado completo (así también queda oculto, por ejemplo, un `Authorization: Basic` calculado con ella).
 - Si la respuesta del servidor contiene el valor en texto, se reemplaza por `••••` antes de mostrarla y antes de pasarla al post-script.
 - Si en este equipo la bóveda aún no está abierta (equipo nuevo), enviar pide la clave maestra una vez.

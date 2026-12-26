@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { HttpMethod } from '../model';
 import collectionFixture from './__fixtures__/postman-collection.json';
 import environmentFixture from './__fixtures__/postman-environment.json';
-import { importPostmanCollection, importPostmanEnvironment, withBaseUrl } from './postman';
+import {
+  importPostmanCollection,
+  importPostmanEnvironment,
+  readPostmanVariableNames,
+  withBaseUrl,
+} from './postman';
 import type { ImportedCollection, ImportWarning } from './types';
 
 function collectionOf(text = JSON.stringify(collectionFixture)): {
@@ -169,5 +174,39 @@ describe('importPostmanEnvironment', () => {
       ok: false,
       reason: 'invalid-document',
     });
+  });
+});
+
+describe('readPostmanVariableNames', () => {
+  const file = JSON.stringify({
+    values: [
+      { key: 'merchantId', value: 'mrc_1' },
+      { key: 'token', value: 'abc', type: 'secret' },
+      { key: 'merchantId', value: 'again' },
+      { key: 'not valid', value: 'x' },
+      { key: 'taken', value: 'x' },
+    ],
+  });
+
+  it('should_bring_the_names_with_empty_values_and_keep_secrets_marked', () => {
+    const result = readPostmanVariableNames(file, ['taken']);
+
+    expect(result.ok && result.value).toEqual([
+      { key: 'merchantId', value: '', isSecret: false, enabled: true },
+      { key: 'token', value: '', isSecret: true, enabled: true },
+    ]);
+  });
+
+  it('should_read_the_variables_of_a_collection_file', () => {
+    const result = readPostmanVariableNames(
+      JSON.stringify({ variable: [{ key: 'apiVersion', value: '1' }] }),
+      [],
+    );
+
+    expect(result.ok && result.value.map((variable) => variable.key)).toEqual(['apiVersion']);
+  });
+
+  it('should_fail_on_a_document_without_variables', () => {
+    expect(readPostmanVariableNames('{"item":[]}', []).ok).toBe(false);
   });
 });

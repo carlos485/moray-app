@@ -5,7 +5,7 @@ import { renderAppWithEndpoint, typeIntoCodeInput } from '../../test/app-fixture
 
 async function openSummary() {
   fireEvent.click(screen.getByRole('button', { name: es.sidebar.variables }));
-  fireEvent.click(await screen.findByRole('tab', { name: es.variables.viewSummary }));
+  fireEvent.click(await screen.findByRole('button', { name: es.variables.effectiveValues }));
 }
 
 function rowOf(name: string): HTMLElement {

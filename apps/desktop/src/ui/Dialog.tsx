@@ -16,6 +16,8 @@ interface DialogProps {
   widthRem?: number;
   /** No header bar: the content carries its own title; the name stays for screen readers. */
   bare?: boolean;
+  /** The content lays out its own panes and reaches the edges. */
+  flush?: boolean;
 }
 
 export function Dialog({
@@ -28,6 +30,7 @@ export function Dialog({
   aside,
   widthRem,
   bare = false,
+  flush = false,
 }: DialogProps) {
   const titleId = useId();
 
@@ -73,7 +76,7 @@ export function Dialog({
             ×
           </button>
         </div>
-        <div className="px-4 py-3 text-sm">{children}</div>
+        <div className={flush ? 'text-sm' : 'px-4 py-3 text-sm'}>{children}</div>
         {footer && (
           <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>
         )}

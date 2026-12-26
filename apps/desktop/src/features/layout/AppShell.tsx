@@ -146,17 +146,24 @@ function CollectionPanel({
   panel,
   collectionId,
   onClose,
+  onOpenPersonal,
 }: {
   panel: Panel;
   collectionId: string;
   onClose: () => void;
+  onOpenPersonal: () => void;
 }) {
   const content = useCollectionData((state) => state.contents[collectionId]);
   if (!content) return null;
   return panel === 'environments' ? (
     <EnvironmentsPanel collectionId={collectionId} content={content} onClose={onClose} />
   ) : (
-    <VariablesPanel collectionId={collectionId} content={content} onClose={onClose} />
+    <VariablesPanel
+      collectionId={collectionId}
+      content={content}
+      onClose={onClose}
+      onOpenPersonal={onOpenPersonal}
+    />
   );
 }
 
@@ -220,7 +227,15 @@ export function AppShell() {
         <CustomVariablesManager onClose={() => setCustomVariablesOpen(false)} />
       )}
       {activeId && panel && (
-        <CollectionPanel panel={panel} collectionId={activeId} onClose={() => setPanel(null)} />
+        <CollectionPanel
+          panel={panel}
+          collectionId={activeId}
+          onClose={() => setPanel(null)}
+          onOpenPersonal={() => {
+            setPanel(null);
+            setCustomVariablesOpen(true);
+          }}
+        />
       )}
       {activeId && newEnvironmentOpen && (
         <NewEnvironmentDialog
