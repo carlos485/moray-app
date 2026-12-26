@@ -1,7 +1,12 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { json } from '@codemirror/lang-json';
 import { Annotation, EditorState, Transaction, type Extension } from '@codemirror/state';
-import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
+import {
+  EditorView,
+  keymap,
+  lineNumbers,
+  placeholder as placeholderExtension,
+} from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { codeInputTheme } from './theme';
 import {
@@ -20,6 +25,8 @@ interface CodeInputProps {
   onChange: (value: string) => void;
   ariaLabel: string;
   multiline?: boolean;
+  /** A gutter with line numbers, for editors that hold code or a document. */
+  gutter?: boolean;
   language?: 'json';
   placeholder?: string;
   variableInfo?: VariableInfoProvider;
@@ -41,7 +48,7 @@ const singleLine = EditorState.transactionFilter.of((transaction) => {
 });
 
 function buildExtensions(
-  props: Pick<CodeInputProps, 'ariaLabel' | 'multiline' | 'language' | 'placeholder'>,
+  props: Pick<CodeInputProps, 'ariaLabel' | 'multiline' | 'gutter' | 'language' | 'placeholder'>,
   handlers: { onDocChange: (value: string) => void; provider: () => VariableInfoProvider },
 ): Extension[] {
   return [
@@ -57,6 +64,7 @@ function buildExtensions(
       if (update.docChanged && !isExternal) handlers.onDocChange(update.state.doc.toString());
     }),
     ...(props.multiline ? [EditorView.lineWrapping] : [singleLine]),
+    ...(props.gutter ? [lineNumbers()] : []),
     ...(props.language === 'json' ? [json()] : []),
     ...(props.placeholder ? [placeholderExtension(props.placeholder)] : []),
   ];
@@ -72,6 +80,7 @@ export function CodeInput({
   onChange,
   ariaLabel,
   multiline = false,
+  gutter = false,
   language,
   placeholder,
   variableInfo = NO_VARIABLE_INFO,
@@ -94,7 +103,7 @@ export function CodeInput({
       state: EditorState.create({
         doc: latest.current.value,
         extensions: buildExtensions(
-          { ariaLabel, multiline, language, placeholder },
+          { ariaLabel, multiline, gutter, language, placeholder },
           {
             onDocChange: (next) => latest.current.onChange(next),
             provider: () => latest.current.variableInfo,
@@ -107,7 +116,7 @@ export function CodeInput({
       editor.destroy();
       view.current = null;
     };
-  }, [ariaLabel, multiline, language, placeholder]);
+  }, [ariaLabel, multiline, gutter, language, placeholder]);
 
   useEffect(() => {
     const editor = view.current;

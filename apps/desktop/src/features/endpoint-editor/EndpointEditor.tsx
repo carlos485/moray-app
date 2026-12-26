@@ -14,6 +14,7 @@ import { curlFor } from './curl';
 import { EditorTabs, type EditorTab } from './EditorTabs';
 import { ParamsTab } from './ParamsTab';
 import { ScriptTab } from './ScriptTab';
+import { BodyTypeSelect } from './BodyTypeSelect';
 import { UrlBar } from './UrlBar';
 import { useEditorContext } from './use-editor-context';
 import { useAutosave } from './use-autosave';
@@ -124,6 +125,7 @@ export function EndpointEditor({ collectionId, endpoint, content, hasDraft }: En
         active={tab}
         onSelect={setTab}
         inheritedAuth={inheritedAuthLabel}
+        trailing={tab === 'body' && <BodyTypeSelect endpoint={endpoint} onChange={edit} />}
       />
       <div
         role="tabpanel"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeVariable } from './describe';
-import { context, variable } from './test-fixtures';
+import { context, customVariable, variable } from './test-fixtures';
 
 describe('describeVariable', () => {
   it('should_report_value_and_source_when_variable_is_defined', () => {
@@ -15,6 +15,7 @@ describe('describeVariable', () => {
       source: 'environment',
       value: 'https://qa',
       isProtected: false,
+      overrides: null,
     });
   });
 
@@ -47,5 +48,42 @@ describe('describeVariable', () => {
     );
 
     expect(description).toMatchObject({ isProtected: false });
+  });
+
+  it('should_say_an_environment_variable_hides_the_collection_one_with_the_same_name', () => {
+    const description = describeVariable(
+      'host',
+      context({
+        environmentVariables: [variable('host', 'https://qa')],
+        collectionVariables: [variable('host', 'https://dev')],
+      }),
+    );
+
+    expect(description).toMatchObject({ source: 'environment', overrides: 'collection' });
+  });
+
+  it('should_name_the_nearest_hidden_level_when_a_custom_variable_overrides_several', () => {
+    const description = describeVariable(
+      'host',
+      context({
+        customVariables: [customVariable('host', 'mine', [{ kind: 'all' }])],
+        environmentVariables: [variable('host', 'https://qa')],
+        collectionVariables: [variable('host', 'https://dev')],
+      }),
+    );
+
+    expect(description).toMatchObject({ source: 'custom', overrides: 'environment' });
+  });
+
+  it('should_ignore_disabled_variables_when_looking_for_what_is_overridden', () => {
+    const description = describeVariable(
+      'host',
+      context({
+        environmentVariables: [variable('host', 'https://qa')],
+        collectionVariables: [variable('host', 'https://dev', { enabled: false })],
+      }),
+    );
+
+    expect(description).toMatchObject({ overrides: null });
   });
 });

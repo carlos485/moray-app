@@ -1,4 +1,4 @@
-import { describeVariable } from '../../core/variables/describe';
+import { describeVariable, type OverriddenSource } from '../../core/variables/describe';
 import { interpolate } from '../../core/variables/resolve';
 import type { CustomVariable, VariableContext } from '../../core/variables/types';
 import type { CollectionRecord, EnvironmentRecord } from '../../data/local/records';
@@ -47,6 +47,17 @@ export function buildEditorContext(input: EditorContextInput): EditorContext {
   };
 }
 
+function overrideWarning(
+  overrides: OverriddenSource | null,
+  context: EditorContext,
+): string | null {
+  const messages = es.editor.variable;
+  if (overrides === 'environment') {
+    return messages.overridesEnvironment(context.environment?.name ?? '');
+  }
+  return overrides === 'collection' ? messages.overridesCollection : null;
+}
+
 /** Explains each `{{variable}}` on hover: resolved value and origin, or that it is undefined. */
 export function createVariableInfoProvider(context: EditorContext): VariableInfoProvider {
   const messages = es.editor.variable;
@@ -58,10 +69,30 @@ export function createVariableInfoProvider(context: EditorContext): VariableInfo
       description.source === 'environment' && context.environment
         ? `${messages.sources.environment} «${context.environment.name}»`
         : messages.sources[description.source];
-    if (description.isProtected) return { found: true, text: messages.protectedValue(source) };
+    const scope =
+      description.source === 'dynamic'
+        ? ''
+        : [
+            context.collection?.name,
+            description.source === 'collection' ? null : context.environment?.name,
+          ]
+            .filter(Boolean)
+            .join(' / ');
+    const value = description.isProtected
+      ? messages.protectedMask
+      : (description.value ?? messages.hidden);
+    const text = description.isProtected
+      ? messages.protectedValue(source)
+      : messages.resolved(value, source);
     return {
       found: true,
-      text: messages.resolved(description.value ?? messages.hidden, source),
+      text,
+      detail: {
+        value,
+        kind: messages.kinds[description.source],
+        scope,
+        warning: overrideWarning(description.overrides, context),
+      },
     };
   };
 }

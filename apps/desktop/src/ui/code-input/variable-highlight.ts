@@ -1,4 +1,5 @@
 import { StateEffect, type Extension } from '@codemirror/state';
+import { es } from '../../i18n/es';
 import {
   Decoration,
   hoverTooltip,
@@ -13,10 +14,22 @@ const FOUND_CLASS = 'cm-variable';
 const MISSING_CLASS = 'cm-variable-missing';
 const TOOLTIP_CLASS = 'cm-variable-tooltip';
 
+/** What the hover card of a found variable lists, line by line. */
+export interface VariableDetail {
+  value: string;
+  /** Kind of variable: «personalizada», «ambiente»… */
+  kind: string;
+  /** Where it lives: «Pagos API / qa». */
+  scope: string;
+  /** Set when this variable hides another of the same name. */
+  warning: string | null;
+}
+
 export interface VariableInfo {
   found: boolean;
-  /** Text shown on hover: the resolved value and where it comes from. */
+  /** Plain text of the hover: the resolved value and where it comes from. */
   text: string;
+  detail?: VariableDetail;
 }
 
 export type VariableInfoProvider = (name: string) => VariableInfo;
@@ -48,6 +61,34 @@ function isRefresh(update: ViewUpdate): boolean {
   );
 }
 
+function plainCard(text: string): HTMLElement {
+  const dom = document.createElement('div');
+  dom.className = TOOLTIP_CLASS;
+  dom.textContent = text;
+  return dom;
+}
+
+function line(className: string, text: string): HTMLElement {
+  const element = document.createElement('div');
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function detailCard(detail: VariableDetail): HTMLElement {
+  const dom = document.createElement('div');
+  dom.className = `${TOOLTIP_CLASS} ${TOOLTIP_CLASS}-card`;
+  dom.append(line('cm-variable-value', detail.value));
+  const origin = line('cm-variable-origin', `${es.editor.variable.from} `);
+  const kind = document.createElement('span');
+  kind.className = 'cm-variable-kind';
+  kind.textContent = detail.kind;
+  origin.append(kind, detail.scope ? ` · ${detail.scope}` : '');
+  dom.append(origin);
+  if (detail.warning) dom.append(line('cm-variable-warning', detail.warning));
+  return dom;
+}
+
 function placeholderTooltip(provider: () => VariableInfoProvider): Extension {
   return hoverTooltip((view, position) => {
     const line = view.state.doc.lineAt(position);
@@ -55,16 +96,13 @@ function placeholderTooltip(provider: () => VariableInfoProvider): Extension {
       const from = line.from + match.index;
       const to = from + match[0].length;
       if (position < from || position > to) continue;
-      const { text } = provider()(match[1]);
+      const info = provider()(match[1]);
       return {
         pos: from,
         end: to,
         above: true,
         create: () => {
-          const dom = document.createElement('div');
-          dom.className = TOOLTIP_CLASS;
-          dom.textContent = text;
-          return { dom };
+          return { dom: info.detail ? detailCard(info.detail) : plainCard(info.text) };
         },
       };
     }

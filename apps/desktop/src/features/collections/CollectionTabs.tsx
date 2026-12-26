@@ -8,6 +8,23 @@ import { CollectionPicker } from './CollectionPicker';
 
 const MIDDLE_MOUSE_BUTTON = 1;
 
+function CollectionIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    >
+      <rect x="2" y="3" width="12" height="10" rx="2" />
+      <path d="M2 6h12" />
+    </svg>
+  );
+}
+
 export function CollectionTabs() {
   const { workspace, data } = useStores();
   const openIds = useWorkspace((state) => state.workspace.openCollectionIds);
@@ -54,11 +71,11 @@ export function CollectionTabs() {
   };
 
   return (
-    <div className="flex items-end gap-px border-b border-border bg-bar px-2 pt-1">
+    <div className="flex h-full items-stretch">
       <div
         role="tablist"
         aria-label={es.tabs.ariaLabel}
-        className="flex min-w-0 gap-px overflow-x-auto"
+        className="flex min-w-0 items-stretch overflow-x-auto"
       >
         {openIds.map((id) => {
           const name = collections.find((collection) => collection.id === id)?.name ?? '';
@@ -67,13 +84,12 @@ export function CollectionTabs() {
           return (
             <div
               key={id}
-              className={`relative flex items-center gap-2 rounded-t border border-b-0 px-3 py-1 text-sm ${
-                isActive
-                  ? 'border-border bg-bg text-fg'
-                  : 'border-transparent text-fg-muted hover:text-fg'
+              className={`relative flex items-center gap-2 border-r border-border px-3.5 text-sm ${
+                isActive ? 'bg-bg font-medium text-fg' : 'text-fg-muted hover:text-fg'
               }`}
               onAuxClick={(event) => closeOnMiddleClick(event, id)}
             >
+              {isActive && <CollectionIcon />}
               <button
                 type="button"
                 role="tab"
@@ -88,7 +104,7 @@ export function CollectionTabs() {
                   role="img"
                   aria-label={es.tabs.hasDrafts}
                   title={es.tabs.hasDrafts}
-                  className="text-accent"
+                  className="text-[10px] text-warn"
                 >
                   ●
                 </span>
@@ -110,7 +126,7 @@ export function CollectionTabs() {
         type="button"
         aria-label={es.tabs.add}
         title={es.tabs.add}
-        className="mb-1 rounded px-2 text-fg-muted hover:bg-sidebar hover:text-fg"
+        className="w-9 text-lg text-fg-muted hover:bg-sidebar hover:text-fg"
         onClick={() => setPickerOpen(true)}
       >
         +

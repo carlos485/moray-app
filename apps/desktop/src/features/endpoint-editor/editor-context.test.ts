@@ -90,15 +90,38 @@ describe('createVariableInfoProvider', () => {
   it('should_show_value_and_environment_name_when_variable_comes_from_environment', () => {
     const info = createVariableInfoProvider(build(content, 'qa'))('host');
 
-    expect(info).toEqual({
+    expect(info).toMatchObject({
       found: true,
       text: `https://qa — ${es.editor.variable.sources.environment} «qa»`,
     });
+  });
+
+  it('should_list_value_kind_and_scope_for_the_hover_card', () => {
+    const info = createVariableInfoProvider(build(content, 'qa'))('host');
+
+    expect(info.detail).toEqual({
+      value: 'https://qa',
+      kind: es.editor.variable.kinds.environment,
+      scope: 'qa',
+      warning: null,
+    });
+  });
+
+  it('should_warn_when_an_environment_variable_hides_a_collection_one', () => {
+    const shadowing = contentWith({
+      environments: [environment('qa', null)],
+      variables: [record('host', 'https://qa', 'qa'), record('host', 'https://dev', null)],
+    });
+
+    const info = createVariableInfoProvider(build(shadowing, 'qa'))('host');
+
+    expect(info.detail?.warning).toBe(es.editor.variable.overridesCollection);
   });
 
   it('should_flag_variable_as_missing_when_it_is_not_defined', () => {
     const info = createVariableInfoProvider(build(content, 'qa'))('nope');
 
     expect(info).toEqual({ found: false, text: es.editor.variable.missing('nope') });
+    expect(info.detail).toBeUndefined();
   });
 });

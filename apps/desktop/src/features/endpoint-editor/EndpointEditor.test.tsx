@@ -118,6 +118,27 @@ describe('EndpointEditor', () => {
     expect(await within(tab).findByLabelText(es.editor.hasContent)).toHaveTextContent('1');
   });
 
+  it('should_offer_the_body_format_at_the_end_of_the_tab_row_only_on_the_body_tab', async () => {
+    await renderEditor();
+    expect(screen.queryByLabelText(es.editor.body.type)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: es.editor.tabs.body }));
+    fireEvent.change(screen.getByLabelText(es.editor.body.type), { target: { value: 'json' } });
+
+    expect(screen.getByLabelText(es.editor.body.type)).toHaveValue('json');
+    expect(screen.getByRole('textbox', { name: es.editor.body.content })).toBeInTheDocument();
+  });
+
+  it('should_number_the_lines_of_a_json_body', async () => {
+    await renderEditor();
+    fireEvent.click(screen.getByRole('tab', { name: es.editor.tabs.body }));
+    fireEvent.change(screen.getByLabelText(es.editor.body.type), { target: { value: 'json' } });
+
+    const editor = screen.getByRole('textbox', { name: es.editor.body.content });
+
+    expect(editor.closest('.cm-editor')?.querySelector('.cm-lineNumbers')).not.toBeNull();
+  });
+
   it('should_enable_the_script_tabs_and_keep_what_is_typed_in_them', async () => {
     const { stores, endpointId, collectionId } = await renderEditor();
 

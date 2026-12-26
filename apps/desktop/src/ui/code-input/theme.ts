@@ -36,6 +36,23 @@ const editorTheme = EditorView.theme({
     color: 'var(--fg)',
   },
   '.cm-variable-tooltip': { padding: '2px 8px', fontSize: '12px' },
+  '.cm-variable-tooltip-card': {
+    padding: '8px 10px',
+    lineHeight: '18px',
+    maxWidth: '280px',
+    fontFamily: 'var(--font-sans)',
+  },
+  '.cm-variable-value': { fontFamily: 'var(--font-mono)', wordBreak: 'break-all' },
+  '.cm-variable-origin': { color: 'var(--fg-muted)' },
+  '.cm-variable-kind': { color: 'var(--fg)' },
+  '.cm-variable-warning': { color: 'var(--warn)' },
+  '.cm-gutters': {
+    backgroundColor: 'transparent',
+    color: 'var(--gutter)',
+    border: 'none',
+    paddingRight: '4px',
+  },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 6px 0 10px' },
 });
 
 const jsonHighlight = HighlightStyle.define([
