@@ -20,7 +20,9 @@ describe('global shortcuts', () => {
 
     ctrl('e');
 
-    expect(await screen.findByRole('dialog', { name: es.environments.panelTitle })).toBeVisible();
+    expect(
+      await screen.findByRole('dialog', { name: es.environments.windowTitle('Pagos') }),
+    ).toBeVisible();
   });
 
   it('should_create_and_open_a_new_endpoint_with_ctrl_n', async () => {

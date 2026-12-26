@@ -133,6 +133,7 @@ El sidebar pertenece a la pestaña activa. Tiene tres secciones:
 - En la barra superior, a la derecha. Opera sobre la **colección activa**.
 - Opciones: los ambientes de la colección y "Sin ambiente".
 - Si la colección no tiene ambientes, el selector muestra "Sin ambientes" y un acceso a crear uno.
+- La ventana **Ambientes** (`Ctrl+E`) lista los ambientes a la izquierda y edita nombre, auth, URL base y variables del elegido. Nombre, auth y URL base se aplican con *Guardar* (*Cancelar* los descarta); las variables se guardan en el momento.
 - El ambiente activo **se guarda por usuario y colección** (preferencia local del dispositivo) y se restaura al reabrir.
 
 ### 3.7 Otras pantallas

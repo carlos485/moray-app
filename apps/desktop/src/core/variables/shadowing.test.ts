@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shadowingOf } from './shadowing';
+import { collectionOverrides, shadowingOf } from './shadowing';
 import { context, customVariable, variable } from './test-fixtures';
 
 describe('shadowingOf', () => {
@@ -21,5 +21,25 @@ describe('shadowingOf', () => {
 
     expect(shadowingOf('a', 'environment', withCustom)).toBe('custom');
     expect(shadowingOf('a', 'collection', withCustom)).toBe('custom');
+  });
+});
+
+describe('collectionOverrides', () => {
+  it('should_name_the_environment_variables_that_replace_a_collection_one', () => {
+    const names = collectionOverrides(
+      [variable('token', 'env'), variable('own', 'env')],
+      [variable('token', 'col'), variable('other', 'col')],
+    );
+
+    expect(names).toEqual(['token']);
+  });
+
+  it('should_ignore_disabled_variables_on_either_side', () => {
+    const names = collectionOverrides(
+      [{ ...variable('a', 'env'), enabled: false }, variable('b', 'env')],
+      [variable('a', 'col'), { ...variable('b', 'col'), enabled: false }],
+    );
+
+    expect(names).toEqual([]);
   });
 });

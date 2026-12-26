@@ -11,7 +11,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
 async function openEnvironmentsDialog() {
   fireEvent.click(screen.getByRole('button', { name: es.sidebar.environments }));
-  await screen.findByRole('dialog', { name: es.environments.panelTitle });
+  await screen.findByRole('dialog', { name: es.environments.windowTitle('Pagos') });
 }
 
 describe('editor shortcuts with a dialog open', () => {
@@ -41,7 +41,7 @@ describe('editor shortcuts with a dialog open', () => {
     const { http } = await renderAppWithEndpoint();
     typeIntoCodeInput(es.editor.url, URL);
     await openEnvironmentsDialog();
-    fireEvent.click(screen.getByRole('button', { name: es.common.close }));
+    fireEvent.click(screen.getByRole('button', { name: es.common.cancel }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });

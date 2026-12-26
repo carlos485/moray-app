@@ -5,18 +5,29 @@ import { renderAppWithEndpoint, typeIntoCodeInput } from '../../test/app-fixture
 
 const BASE_URL = 'https://qa.api.empresa.com/v1';
 
-async function createEnvironment(name: string, baseUrl?: string) {
+function openPanel() {
   fireEvent.click(screen.getByRole('button', { name: es.sidebar.environments }));
-  fireEvent.click(screen.getByRole('button', { name: es.environments.add }));
-  fireEvent.change(screen.getByLabelText(es.environments.newName), { target: { value: name } });
-  fireEvent.click(screen.getByRole('button', { name: es.common.create }));
-  await screen.findByLabelText(es.environments.name);
+  return screen.getByRole('dialog', { name: es.environments.windowTitle('Pagos') });
+}
+
+function save(panel: HTMLElement) {
+  fireEvent.click(within(panel).getByRole('button', { name: es.common.save }));
+  return waitFor(() => expect(panel).not.toBeInTheDocument());
+}
+
+async function createEnvironment(name: string, baseUrl?: string) {
+  const panel = openPanel();
+  fireEvent.click(within(panel).getByRole('button', { name: es.environments.add }));
+  const form = await screen.findByRole('dialog', { name: es.environments.form.title });
+  fireEvent.change(within(form).getByLabelText(es.environments.name), { target: { value: name } });
   if (baseUrl) {
-    typeIntoCodeInput(es.environments.baseUrl, baseUrl);
-    fireEvent.click(screen.getByRole('button', { name: es.environments.saveChanges }));
-    await screen.findByText(es.environments.changesSaved);
+    fireEvent.change(within(form).getByLabelText(es.environments.form.baseUrlOptional), {
+      target: { value: baseUrl },
+    });
   }
-  fireEvent.click(screen.getByRole('button', { name: es.common.close }));
+  fireEvent.click(within(form).getByRole('button', { name: es.environments.form.submit }));
+  await waitFor(() => expect(form).not.toBeInTheDocument());
+  fireEvent.click(within(panel).getByRole('button', { name: es.common.cancel }));
 }
 
 function openSelector() {
@@ -39,7 +50,9 @@ describe('environment selector', () => {
     openSelector();
     fireEvent.click(screen.getByRole('button', { name: new RegExp(es.environments.manage) }));
 
-    expect(await screen.findByRole('dialog', { name: es.environments.panelTitle })).toBeVisible();
+    expect(
+      await screen.findByRole('dialog', { name: es.environments.windowTitle('Pagos') }),
+    ).toBeVisible();
   });
 
   it('should_show_base_url_chip_when_an_environment_with_base_url_is_selected', async () => {
@@ -124,9 +137,8 @@ describe('environment selector', () => {
     const environmentId = stores.data.getState().contents[collectionId].environments[0].id;
     await act(() => stores.workspace.getState().setActiveEnvironment(collectionId, environmentId));
 
-    fireEvent.click(screen.getByRole('button', { name: es.sidebar.environments }));
-    fireEvent.click(screen.getByRole('button', { name: 'qa' }));
-    fireEvent.click(screen.getByRole('button', { name: es.environments.delete }));
+    const panel = openPanel();
+    fireEvent.click(within(panel).getByRole('button', { name: es.environments.delete }));
     const confirm = await screen.findByRole('dialog', { name: es.environments.deleteTitle });
     fireEvent.click(within(confirm).getByRole('button', { name: es.common.delete }));
 
@@ -142,8 +154,9 @@ describe('environments panel', () => {
     await createEnvironment('qa');
     await createEnvironment('prod');
 
-    fireEvent.click(screen.getByRole('button', { name: es.sidebar.environments }));
-    fireEvent.click(screen.getByRole('button', { name: `${es.environments.moveDown}: qa` }));
+    const panel = openPanel();
+    fireEvent.click(within(panel).getByRole('button', { name: 'qa' }));
+    fireEvent.click(within(panel).getByRole('button', { name: `${es.environments.moveDown}: qa` }));
 
     await waitFor(() =>
       expect(
@@ -154,16 +167,76 @@ describe('environments panel', () => {
 
   it('should_store_collection_auth_when_it_is_saved_from_the_panel', async () => {
     const { stores, collectionId } = await renderAppWithEndpoint();
-    fireEvent.click(screen.getByRole('button', { name: es.sidebar.environments }));
+    const panel = openPanel();
 
-    fireEvent.change(screen.getByLabelText(es.editor.auth.type), { target: { value: 'bearer' } });
+    fireEvent.change(within(panel).getByLabelText(es.editor.auth.type), {
+      target: { value: 'bearer' },
+    });
     typeIntoCodeInput(es.editor.auth.token, 'abc');
-    fireEvent.click(screen.getByRole('button', { name: es.environments.saveChanges }));
+    await save(panel);
 
-    await waitFor(() =>
-      expect(
-        stores.data.getState().collections.find((item) => item.id === collectionId)?.auth,
-      ).toEqual({ type: 'bearer', token: 'abc' }),
+    expect(
+      stores.data.getState().collections.find((item) => item.id === collectionId)?.auth,
+    ).toEqual({ type: 'bearer', token: 'abc' });
+  });
+
+  it('should_keep_what_was_typed_in_each_environment_until_saving', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    await stores.data.getState().createEnvironment(collectionId, 'qa');
+    await stores.data.getState().createEnvironment(collectionId, 'prod');
+    const panel = openPanel();
+
+    typeIntoCodeInput(es.environments.form.baseUrlOptional, BASE_URL);
+    fireEvent.click(within(panel).getByRole('button', { name: 'prod' }));
+    fireEvent.change(within(panel).getByLabelText(es.environments.name), {
+      target: { value: 'live' },
+    });
+    await save(panel);
+
+    expect(stores.data.getState().contents[collectionId].environments).toMatchObject([
+      { name: 'qa', baseUrl: BASE_URL },
+      { name: 'live', baseUrl: null },
+    ]);
+  });
+
+  it('should_discard_the_changes_on_cancel_and_refuse_a_repeated_name', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    await stores.data.getState().createEnvironment(collectionId, 'qa');
+    await stores.data.getState().createEnvironment(collectionId, 'prod');
+    const panel = openPanel();
+
+    fireEvent.change(within(panel).getByLabelText(es.environments.name), {
+      target: { value: 'PROD' },
+    });
+    expect(within(panel).getByRole('button', { name: es.common.save })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole('button', { name: es.common.cancel }));
+
+    expect(stores.data.getState().contents[collectionId].environments[0].name).toBe('qa');
+  });
+
+  it('should_warn_about_the_variables_that_replace_collection_ones', async () => {
+    const { stores, collectionId } = await renderAppWithEndpoint();
+    const environmentId = await stores.data.getState().createEnvironment(collectionId, 'qa');
+    for (const [id, level] of [
+      ['v1', null],
+      ['v2', environmentId],
+    ] as const) {
+      await stores.data.getState().saveVariable({
+        id,
+        collectionId,
+        environmentId: level,
+        key: 'token',
+        value: 'x',
+        isSecret: false,
+        isProtected: false,
+        enabled: true,
+      });
+    }
+
+    const panel = openPanel();
+
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      'La variable token sobrescribe la de la colección cuando qa está activo.',
     );
   });
 });

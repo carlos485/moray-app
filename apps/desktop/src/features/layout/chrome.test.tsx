@@ -18,7 +18,9 @@ describe('window chrome', () => {
     const rail = screen.getByRole('navigation', { name: es.rail.label });
 
     fireEvent.click(within(rail).getByRole('button', { name: es.sidebar.environments }));
-    expect(await screen.findByRole('dialog', { name: es.environments.panelTitle })).toBeVisible();
+    expect(
+      await screen.findByRole('dialog', { name: es.environments.windowTitle('Pagos') }),
+    ).toBeVisible();
   });
 
   it('should_keep_the_share_button_of_the_rail_disabled_until_sharing_exists', async () => {

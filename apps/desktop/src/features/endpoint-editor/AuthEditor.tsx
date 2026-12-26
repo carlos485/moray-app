@@ -37,7 +37,7 @@ interface AuthFieldsProps {
   variableInfo: VariableInfoProvider;
 }
 
-function AuthFields({ auth, onChange, variableInfo }: AuthFieldsProps) {
+export function AuthFields({ auth, onChange, variableInfo }: AuthFieldsProps) {
   const fields = FIELDS[auth.type] ?? [];
   const values = auth as unknown as Record<string, string | undefined>;
 

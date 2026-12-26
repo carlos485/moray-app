@@ -28,10 +28,15 @@ const FIELD_CLASS = 'flex flex-col gap-[5px] text-fg-muted';
 interface NewEnvironmentDialogProps {
   collectionId: string;
   onClose: () => void;
+  onCreated?: (environmentId: string) => void;
 }
 
 /** SPEC §3.6: creates an environment from the selector, with what the design offers to start it. */
-export function NewEnvironmentDialog({ collectionId, onClose }: NewEnvironmentDialogProps) {
+export function NewEnvironmentDialog({
+  collectionId,
+  onClose,
+  onCreated,
+}: NewEnvironmentDialogProps) {
   const { data, workspace } = useStores();
   const collection = useCollectionData((state) =>
     state.collections.find((candidate) => candidate.id === collectionId),
@@ -76,6 +81,7 @@ export function NewEnvironmentDialog({ collectionId, onClose }: NewEnvironmentDi
         rebaseEndpoints: rebase && rebasePlan.updates.length > 0,
       });
       if (activate) await workspace.getState().setActiveEnvironment(collectionId, id);
+      onCreated?.(id);
       onClose();
     } catch (error) {
       console.error('Could not create the environment', error);
