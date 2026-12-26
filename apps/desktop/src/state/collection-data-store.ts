@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../core/collections/collection-color';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { EnvPlan } from '../core/scripts/env-set';
 import type {
@@ -260,6 +261,7 @@ export function createCollectionDataStore(database: SqlDatabase): CollectionData
           collectionId,
           name,
           baseUrl: null,
+          color: DEFAULT_ENVIRONMENT_COLOR,
           auth: null,
           sortOrder: environments.length,
         });

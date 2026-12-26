@@ -4,6 +4,7 @@ import { syncMigration } from './migrations/002-sync';
 import { secretValuesMigration } from './migrations/003-secret-values';
 import { protectedValuesMigration } from './migrations/004-protected-values';
 import { collectionColorMigration } from './migrations/005-collection-color';
+import { environmentColorMigration } from './migrations/006-environment-color';
 
 export interface Migration {
   version: number;
@@ -17,6 +18,7 @@ export const MIGRATIONS: Migration[] = [
   secretValuesMigration,
   protectedValuesMigration,
   collectionColorMigration,
+  environmentColorMigration,
 ];
 
 const CREATE_MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS schema_migrations (

@@ -6,6 +6,7 @@ import { SYNCED_TABLES } from '../local/migrations/002-sync';
 import { SECRET_VALUES_TABLE } from '../local/migrations/003-secret-values';
 import { PROTECTED_VALUE_COLUMNS } from '../local/migrations/004-protected-values';
 import { COLLECTION_COLOR_COLUMN } from '../local/migrations/005-collection-color';
+import { ENVIRONMENT_COLOR_COLUMN } from '../local/migrations/006-environment-color';
 import { byteaHexToBase64 } from '../../core/vault/bytea';
 
 const AUDIT_COLUMNS = ['rev', 'updated_at', 'updated_by'];
@@ -13,6 +14,7 @@ const LOCAL_ONLY_COLUMNS: Partial<Record<SyncTable, string[]>> = { collections: 
 /** Columns added by later migrations, so they are not in `SYNCED_TABLES`. */
 const LATER_COLUMNS: Partial<Record<SyncTable, string[]>> = {
   collections: [COLLECTION_COLOR_COLUMN],
+  environments: [ENVIRONMENT_COLOR_COLUMN],
 };
 const SHARED_SECRET_VALUE_COLUMN = 'value';
 /** Tables whose rows carry a protected value next to the regular columns. */

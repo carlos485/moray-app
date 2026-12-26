@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../../core/collections/collection-color';
 import { describe, expect, it } from 'vitest';
 import { customVariable, variable } from '../../core/variables/test-fixtures';
 import type { EnvironmentRecord, VariableRecord } from '../../data/local/records';
@@ -13,7 +14,15 @@ import {
 const COLLECTION = { id: 'c1', name: 'Pagos' };
 
 function environment(id: string): EnvironmentRecord {
-  return { id, collectionId: COLLECTION.id, name: id, baseUrl: null, auth: null, sortOrder: 0 };
+  return {
+    id,
+    collectionId: COLLECTION.id,
+    name: id,
+    baseUrl: null,
+    color: DEFAULT_ENVIRONMENT_COLOR,
+    auth: null,
+    sortOrder: 0,
+  };
 }
 
 function record(key: string, environmentId: string | null, id = `${key}-${environmentId}`) {

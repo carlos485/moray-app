@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../../core/collections/collection-color';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { listCollectionSummaries } from '../../data/local/repositories/collections';
@@ -111,6 +112,7 @@ describe('listCollectionSummaries', () => {
       collectionId: 'c1',
       name: 'qa',
       baseUrl: null,
+      color: DEFAULT_ENVIRONMENT_COLOR,
       auth: null,
       sortOrder: 0,
     });

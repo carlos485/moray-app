@@ -35,6 +35,7 @@ export interface EnvironmentRecord {
   collectionId: string;
   name: string;
   baseUrl: string | null;
+  color: CollectionColor;
   /** `null` means the environment inherits the collection auth. */
   auth: Auth | null;
   sortOrder: number;

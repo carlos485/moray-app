@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CollectionColor } from '../../../core/collections/collection-color';
+import {
+  CollectionColor,
+  DEFAULT_ENVIRONMENT_COLOR,
+} from '../../../core/collections/collection-color';
 import { HttpMethod } from '../../../core/model';
 import type { CustomTarget } from '../../../core/variables/types';
 import { createMigratedDatabase } from '../../../test/memory-database';
@@ -70,6 +73,7 @@ function environment(id: string, overrides: Partial<EnvironmentRecord> = {}): En
     collectionId: COLLECTION_ID,
     name: id,
     baseUrl: null,
+    color: DEFAULT_ENVIRONMENT_COLOR,
     auth: null,
     sortOrder: 0,
     ...overrides,
@@ -265,6 +269,19 @@ describe('environments', () => {
     await updateEnvironment(database, environment('qa', { auth: { type: 'none' } }));
 
     expect((await listEnvironments(database, COLLECTION_ID))[0].auth).toEqual({ type: 'none' });
+  });
+
+  it('should_store_and_update_the_color_of_an_environment', async () => {
+    await createEnvironment(database, environment('qa'));
+    expect((await listEnvironments(database, COLLECTION_ID))[0].color).toBe(
+      DEFAULT_ENVIRONMENT_COLOR,
+    );
+
+    await updateEnvironment(database, environment('qa', { color: CollectionColor.Ultramar }));
+
+    expect((await listEnvironments(database, COLLECTION_ID))[0].color).toBe(
+      CollectionColor.Ultramar,
+    );
   });
 
   it('should_delete_the_variables_of_a_deleted_environment', async () => {

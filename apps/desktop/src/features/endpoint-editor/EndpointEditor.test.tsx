@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../../core/collections/collection-color';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,7 @@ async function renderEditor(options: { baseUrl?: string } = {}): Promise<Setup> 
       collectionId,
       name: 'qa',
       baseUrl: options.baseUrl,
+      color: DEFAULT_ENVIRONMENT_COLOR,
       auth: null,
       sortOrder: 0,
     });

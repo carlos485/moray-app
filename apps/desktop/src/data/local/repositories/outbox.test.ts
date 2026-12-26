@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../../../core/collections/collection-color';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HttpMethod } from '../../../core/model';
 import { createMemoryDatabase, createMigratedDatabase } from '../../../test/memory-database';
@@ -127,6 +128,7 @@ describe('outbox', () => {
       collectionId: COLLECTION_ID,
       name: 'Prod',
       baseUrl: null,
+      color: DEFAULT_ENVIRONMENT_COLOR,
       auth: null,
       sortOrder: 0,
     });
@@ -261,7 +263,7 @@ describe('migration 2 on a database that already has data', () => {
 
     const applied = await migrate(database);
 
-    expect(applied).toEqual([2, 3, 4, 5]);
+    expect(applied).toEqual([2, 3, 4, 5, 6]);
     const entries = await listOutbox(database);
     expect(entries.map((entry) => entry.rowId)).toEqual(['c1', 'parent', 'child', 'e1']);
     expect(entries.every((entry) => entry.operation === 'upsert' && entry.baseRev === 0)).toBe(

@@ -1,3 +1,4 @@
+import { DEFAULT_ENVIRONMENT_COLOR } from '../../core/collections/collection-color';
 import type {
   ImportedCollection,
   ImportedEndpoint,
@@ -45,6 +46,7 @@ export async function writeImportedEnvironment(
     collectionId,
     name: environment.name,
     baseUrl: environment.baseUrl,
+    color: DEFAULT_ENVIRONMENT_COLOR,
     auth: null,
     sortOrder,
   });
