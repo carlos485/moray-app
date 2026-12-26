@@ -45,6 +45,9 @@
   --syn-str: #067d17;
   --syn-num: #1750eb;
   --var-bg: rgba(59, 111, 214, 0.15);
+  --pv: #2f6b45;
+  --pv-bg: rgba(127, 163, 138, 0.18);
+  --pv-line: rgba(47, 107, 69, 0.45);
   --gutter: #6b6e78;
 }
 
@@ -77,6 +80,9 @@
   --syn-str: #6aab73;
   --syn-num: #2aacb8;
   --var-bg: rgba(84, 138, 247, 0.22);
+  --pv: #9fd3ae;
+  --pv-bg: rgba(127, 163, 138, 0.2);
+  --pv-line: rgba(143, 199, 159, 0.55);
   --gutter: #8b8f97;
 }
 
@@ -94,6 +100,9 @@
   --color-syn-str: var(--syn-str);
   --color-syn-num: var(--syn-num);
   --color-var-bg: var(--var-bg);
+  --color-pv: var(--pv);
+  --color-pv-bg: var(--pv-bg);
+  --color-pv-line: var(--pv-line);
   --color-gutter: var(--gutter);
   --color-ok: var(--ok);
   --color-warn: var(--warn);

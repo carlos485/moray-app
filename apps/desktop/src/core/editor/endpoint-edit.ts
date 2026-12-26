@@ -1,5 +1,5 @@
 import type { Endpoint, KeyValue } from '../model';
-import { applyParamsToUrl, applyUrlToParams, stripBaseUrl } from '../url/url';
+import { applyParamsToUrl, applyUrlToParams, extractPathParams, stripBaseUrl } from '../url/url';
 
 export interface UrlEdit<Edited extends Endpoint> {
   endpoint: Edited;
@@ -56,7 +56,7 @@ function hasBodyContent(endpoint: Endpoint): boolean {
 
 export function tabIndicators(endpoint: Endpoint): TabIndicators {
   return {
-    params: countFilled(endpoint.params),
+    params: countFilled(endpoint.params) + extractPathParams(endpoint.url).length,
     headers: countFilled(endpoint.headers),
     body: hasBodyContent(endpoint),
     auth: endpoint.auth.type !== 'inherit',

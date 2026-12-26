@@ -32,7 +32,7 @@ const SELECTED_SURFACES = ['sel', 'selsoft'];
 const READING_TEXT = ['fg', 'fg-muted'];
 const COLORED_TEXT = ['accent', 'ok', 'warn'];
 const METHODS = ['method-get', 'method-post', 'method-put', 'method-delete', 'method-patch'];
-const CODE_TEXT = ['syn-key', 'syn-str', 'syn-num', 'gutter'];
+const CODE_TEXT = ['syn-key', 'syn-str', 'syn-num', 'gutter', 'pv'];
 const CODE_SURFACES = ['bg', 'field'];
 
 function ratio(tokens: Tokens, text: string, surface: string): number {

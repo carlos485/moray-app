@@ -9,6 +9,8 @@ interface KeyValueTableProps {
   rows: KeyValue[];
   onChange: (rows: KeyValue[]) => void;
   variableInfo: VariableInfoProvider;
+  /** Adds a free-text note to each row. */
+  withDescription?: boolean;
 }
 
 const EMPTY_ROW: KeyValue = { key: '', value: '', enabled: true };
@@ -31,7 +33,12 @@ function useRowIds(count: number) {
   return { rowIds: resized, setIds };
 }
 
-export function KeyValueTable({ rows, onChange, variableInfo }: KeyValueTableProps) {
+export function KeyValueTable({
+  rows,
+  onChange,
+  variableInfo,
+  withDescription = false,
+}: KeyValueTableProps) {
   const labels = es.editor.keyValue;
   const { rowIds, setIds } = useRowIds(rows.length);
   const update = (index: number, patch: Partial<KeyValue>) =>
@@ -68,6 +75,15 @@ export function KeyValueTable({ rows, onChange, variableInfo }: KeyValueTablePro
             variableInfo={variableInfo}
             onChange={(value) => update(index, { value })}
           />
+          {withDescription && (
+            <input
+              aria-label={`${labels.description} ${index + 1}`}
+              placeholder={labels.description}
+              value={row.description ?? ''}
+              className="min-w-0 flex-[2] rounded border border-border-strong bg-field px-2 py-1 text-fg-muted focus:border-accent focus:outline-none"
+              onChange={(event) => update(index, { description: event.target.value })}
+            />
+          )}
           <button
             type="button"
             aria-label={`${labels.remove} ${index + 1}`}

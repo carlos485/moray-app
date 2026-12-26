@@ -118,6 +118,17 @@ function pathOnly(url: string): string {
   return path.replace(ORIGIN_PATTERN, '');
 }
 
+/** Where each `:name` sits in a URL, query and fragment excluded. */
+export function findPathParams(url: string): { from: number; to: number }[] {
+  const { path } = splitQuery(url);
+  const originLength = ORIGIN_PATTERN.exec(path)?.[0].length ?? 0;
+  return [...path.slice(originLength).matchAll(PATH_PARAM_PATTERN)].map((match) => ({
+    // The match starts at the slash, which is not part of the name.
+    from: originLength + match.index + 1,
+    to: originLength + match.index + match[0].length,
+  }));
+}
+
 export function extractPathParams(url: string): string[] {
   const names = new Set<string>();
   for (const match of pathOnly(url).matchAll(PATH_PARAM_PATTERN)) {

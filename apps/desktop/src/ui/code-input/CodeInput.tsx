@@ -8,6 +8,7 @@ import {
   placeholder as placeholderExtension,
 } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
+import { pathParamHighlight } from './path-param-highlight';
 import { codeInputTheme } from './theme';
 import {
   refreshVariables,
@@ -28,6 +29,8 @@ interface CodeInputProps {
   /** A gutter with line numbers, for editors that hold code or a document. */
   gutter?: boolean;
   language?: 'json';
+  /** The text is a URL: its `:name` segments are highlighted. */
+  isUrl?: boolean;
   placeholder?: string;
   variableInfo?: VariableInfoProvider;
   /** Drops the box (border and fill) for inputs that sit inside a box of their own. */
@@ -48,7 +51,10 @@ const singleLine = EditorState.transactionFilter.of((transaction) => {
 });
 
 function buildExtensions(
-  props: Pick<CodeInputProps, 'ariaLabel' | 'multiline' | 'gutter' | 'language' | 'placeholder'>,
+  props: Pick<
+    CodeInputProps,
+    'ariaLabel' | 'multiline' | 'gutter' | 'language' | 'placeholder' | 'isUrl'
+  >,
   handlers: { onDocChange: (value: string) => void; provider: () => VariableInfoProvider },
 ): Extension[] {
   return [
@@ -66,6 +72,7 @@ function buildExtensions(
     ...(props.multiline ? [EditorView.lineWrapping] : [singleLine]),
     ...(props.gutter ? [lineNumbers()] : []),
     ...(props.language === 'json' ? [json()] : []),
+    ...(props.isUrl ? [pathParamHighlight] : []),
     ...(props.placeholder ? [placeholderExtension(props.placeholder)] : []),
   ];
 }
@@ -83,6 +90,7 @@ export function CodeInput({
   gutter = false,
   language,
   placeholder,
+  isUrl = false,
   variableInfo = NO_VARIABLE_INFO,
   bare = false,
   className = '',
@@ -103,7 +111,7 @@ export function CodeInput({
       state: EditorState.create({
         doc: latest.current.value,
         extensions: buildExtensions(
-          { ariaLabel, multiline, gutter, language, placeholder },
+          { ariaLabel, multiline, gutter, language, placeholder, isUrl },
           {
             onDocChange: (next) => latest.current.onChange(next),
             provider: () => latest.current.variableInfo,
@@ -116,7 +124,7 @@ export function CodeInput({
       editor.destroy();
       view.current = null;
     };
-  }, [ariaLabel, multiline, gutter, language, placeholder]);
+  }, [ariaLabel, multiline, gutter, language, placeholder, isUrl]);
 
   useEffect(() => {
     const editor = view.current;

@@ -49,12 +49,23 @@ export function previewWith(
   const filled = template.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (placeholder, found: string) =>
     found === name ? replacement : placeholder,
   );
-  return interpolate(filled, {
+  return interpolate(filled, maskedContext(context)).text;
+}
+
+function maskedContext(context: VariableContext): VariableContext {
+  return {
     ...context,
     collectionVariables: masked(context.collectionVariables),
     environmentVariables: masked(context.environmentVariables),
     customVariables: masked(context.customVariables),
-  }).text;
+  };
+}
+
+/** What a templated value resolves to, or `null` when there is nothing to show. */
+export function maskedPreview(template: string, context: VariableContext): string | null {
+  if (extractVariableNames(template).length === 0) return null;
+  const { text, unresolved } = interpolate(template, maskedContext(context));
+  return unresolved.length > 0 ? null : text;
 }
 
 /** Such a URL is not a path: the variable is meant to provide its beginning. */

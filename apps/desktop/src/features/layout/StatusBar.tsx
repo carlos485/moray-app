@@ -17,6 +17,22 @@ function activeEnvironmentSummary(
   return active.baseUrl ? `${active.name} · ${active.baseUrl}` : active.name;
 }
 
+/** What the two highlight colours of the editor mean. */
+function HighlightLegend() {
+  return (
+    <>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] border border-pv-line bg-pv-bg" />
+        {es.status.pathVariable}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-var-bg" />
+        {es.status.variable}
+      </span>
+    </>
+  );
+}
+
 /** The thin bar at the bottom: where requests go, vault state and sync backlog (SPEC §3.1). */
 export function StatusBar({
   collectionId,
@@ -45,6 +61,7 @@ export function StatusBar({
         <>
           <span>{activeEnvironmentSummary(content?.environments ?? [], environment)}</span>
           <span>{es.status.onlyYou}</span>
+          <HighlightLegend />
         </>
       )}
       <span className="flex-1" />

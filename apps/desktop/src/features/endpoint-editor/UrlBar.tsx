@@ -65,6 +65,7 @@ export function UrlBar({
           <BaseUrlChip context={context} url={endpoint.url} />
           <CodeInput
             bare
+            isUrl
             className="flex-1 px-1 [--code-font:var(--font-sans)]"
             ariaLabel={es.editor.url}
             placeholder={

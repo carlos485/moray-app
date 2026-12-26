@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { EndpointRecord } from '../../data/local/records';
+import { missingPathParams } from '../../core/url/path-params';
 import { es } from '../../i18n/es';
 import type { CollectionContent } from '../../state/collection-data-store';
 import { useStores, useWorkspace } from '../../state/stores-context';
@@ -85,6 +86,7 @@ export function EndpointEditor({
   };
 
   const tabProps = { endpoint, onChange: edit, variableInfo };
+  const blankPathParams = missingPathParams(endpoint.url, endpoint.pathParams);
   const effectiveAuth = resolveEffectiveAuth({
     endpoint: endpoint.auth,
     environment: context.environment?.auth ?? null,
@@ -129,7 +131,17 @@ export function EndpointEditor({
               {es.response.cancel}
             </Button>
           ) : (
-            <Button variant="primary" className="px-4.5" onClick={send}>
+            <Button
+              variant="primary"
+              className="px-4.5"
+              disabled={blankPathParams.length > 0}
+              title={
+                blankPathParams.length > 0
+                  ? es.response.notices.missingPathParams(blankPathParams)
+                  : undefined
+              }
+              onClick={send}
+            >
               {es.response.send}
             </Button>
           )
@@ -151,7 +163,7 @@ export function EndpointEditor({
         aria-labelledby={`editor-tab-${tab}`}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        {tab === 'params' && <ParamsTab {...tabProps} />}
+        {tab === 'params' && <ParamsTab {...tabProps} variables={context.variables} />}
         {tab === 'headers' && (
           <KeyValueTable
             rows={endpoint.headers}

@@ -281,12 +281,24 @@ export const es = {
       remove: 'Quitar fila',
       add: 'Agregar',
       empty: 'Sin filas todavía.',
+      description: 'Descripción',
     },
     params: {
-      query: 'Query',
-      path: 'Ruta',
+      query: 'Query params',
+      path: 'Path variables',
+      name: 'Nombre',
+      value: 'Valor',
+      description: 'Descripción',
+      valueOf: (name: string) => `Valor de :${name}`,
+      descriptionOf: (name: string) => `Descripción de :${name}`,
+      valueRequired: 'Valor requerido',
+      missingValue: 'Falta el valor: la petición no se puede enviar.',
+      pathSummary: (count: number) =>
+        `${count} · solo de este endpoint, en el orden en que aparecen en la URL`,
       pathHint:
-        'Estos parámetros salen de la URL. Escribe su valor directamente en la ruta o usa una {{variable}}.',
+        'El valor puede ser fijo o usar una variable de colección o ambiente. Si quitas la variable de la URL, su fila desaparece.',
+      noPathParams:
+        'Este endpoint no tiene path variables. La tabla aparecerá cuando agregues una en la URL.',
     },
     body: {
       type: 'Tipo de body',
@@ -1296,6 +1308,8 @@ export const es = {
     noEnvironments: 'Sin ambientes · URLs completas',
     noActiveEnvironment: 'Sin ambiente · URLs completas',
     onlyYou: 'Solo tú',
+    pathVariable: 'path variable',
+    variable: 'variable',
     drafts: (count: number) => (count === 1 ? '1 borrador' : `${count} borradores`),
   },
 } as const;

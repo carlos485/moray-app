@@ -25,6 +25,13 @@ const editorTheme = EditorView.theme({
     borderRadius: '3px',
     padding: '0 2px',
   },
+  '.cm-path-param': {
+    color: 'var(--pv)',
+    backgroundColor: 'var(--pv-bg)',
+    border: '1px solid var(--pv-line)',
+    borderRadius: '4px',
+    padding: '0 3px',
+  },
   '.cm-variable-missing': {
     color: 'var(--method-delete)',
     backgroundColor: 'color-mix(in srgb, var(--method-delete) 10%, transparent)',

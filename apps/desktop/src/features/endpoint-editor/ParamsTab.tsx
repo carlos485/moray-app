@@ -1,33 +1,19 @@
 import { editParams } from '../../core/editor/endpoint-edit';
-import { extractPathParams } from '../../core/url/url';
+import type { VariableContext } from '../../core/variables/types';
 import { es } from '../../i18n/es';
 import { KeyValueTable } from '../../ui/KeyValueTable';
+import { PathParamsTable } from './PathParamsTable';
 import type { EndpointTabProps } from './tab-props';
 
-const SECTION_TITLE_CLASS = 'mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
-
-function PathParams({ names }: { names: string[] }) {
-  if (names.length === 0) return null;
+export function ParamsTab(props: EndpointTabProps & { variables: VariableContext }) {
+  const { endpoint, onChange, variableInfo } = props;
   return (
-    <section aria-label={es.editor.params.path} className="mb-4">
-      <h3 className={SECTION_TITLE_CLASS}>{es.editor.params.path}</h3>
-      <ul className="font-mono text-sm">
-        {names.map((name) => (
-          <li key={name}>:{name}</li>
-        ))}
-      </ul>
-      <p className="mt-1 text-xs text-fg-muted">{es.editor.params.pathHint}</p>
-    </section>
-  );
-}
-
-export function ParamsTab({ endpoint, onChange, variableInfo }: EndpointTabProps) {
-  return (
-    <div>
-      <PathParams names={extractPathParams(endpoint.url)} />
-      <section aria-label={es.editor.params.query}>
-        <h3 className={SECTION_TITLE_CLASS}>{es.editor.params.query}</h3>
+    <div className="flex flex-col gap-4.5">
+      <PathParamsTable {...props} />
+      <section aria-label={es.editor.params.query} className="flex flex-col gap-1.5">
+        <h3 className="font-semibold">{es.editor.params.query}</h3>
         <KeyValueTable
+          withDescription
           rows={endpoint.params}
           variableInfo={variableInfo}
           onChange={(params) => onChange(editParams(endpoint, params))}
