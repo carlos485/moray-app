@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { es } from '../i18n/es';
 
 interface DialogProps {
@@ -20,6 +20,21 @@ interface DialogProps {
   flush?: boolean;
 }
 
+/** Stacked dialogs sit later in the document: Escape belongs to the last one only. */
+function useCloseOnEscape(dialog: RefObject<HTMLDivElement | null>, onClose: () => void) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const open = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (open[open.length - 1] !== dialog.current) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [dialog, onClose]);
+}
+
 export function Dialog({
   title,
   subtitle,
@@ -34,18 +49,14 @@ export function Dialog({
 }: DialogProps) {
   const titleId = useId();
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [onClose]);
+  const dialog = useRef<HTMLDivElement>(null);
+  useCloseOnEscape(dialog, onClose);
 
   const sizeClass = wide ? 'w-[56rem]' : 'w-105';
   return (
     <div className="animate-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-24">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
