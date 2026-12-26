@@ -1,6 +1,7 @@
 import { applyAuth, resolveEffectiveAuth } from '../auth/auth';
 import type { Body, ConcreteAuth, Endpoint, KeyValue } from '../model';
-import { resolveRequestUrl } from '../url/url';
+import { encodePathValue } from '../url/path-params';
+import { applyPathParams, resolveRequestUrl } from '../url/url';
 import { encodeFormComponent } from '../vault/markers';
 import { interpolate } from '../variables/resolve';
 import type { BuildRequestInput, BuildRequestResult, HttpBody, HttpHeader } from './types';
@@ -102,6 +103,14 @@ function buildBody(
   }
 }
 
+/** The URL with its variables resolved and each `:name` replaced by its value. */
+function buildPath(endpoint: Endpoint, apply: Interpolator): string {
+  const values = Object.fromEntries(
+    (endpoint.pathParams ?? []).map(({ name, value }) => [name, encodePathValue(apply(value))]),
+  );
+  return applyPathParams(apply(endpoint.url), values);
+}
+
 function appendQuery(url: string, query: KeyValue[]): string {
   if (query.length === 0) return url;
   const separator = url.includes('?') ? '&' : '?';
@@ -131,7 +140,7 @@ export function buildRequest(input: BuildRequestInput): BuildRequestResult {
   const endpoint: Endpoint = input.endpoint;
 
   const baseUrl = input.baseUrl === null ? null : apply(input.baseUrl);
-  const resolvedUrl = resolveRequestUrl(apply(endpoint.url), baseUrl);
+  const resolvedUrl = resolveRequestUrl(buildPath(endpoint, apply), baseUrl);
   if (!resolvedUrl.ok) {
     return { ok: false, reason: resolvedUrl.reason, unresolved: unresolved() };
   }

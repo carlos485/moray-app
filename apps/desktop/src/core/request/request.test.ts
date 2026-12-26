@@ -184,6 +184,28 @@ describe('buildRequest', () => {
   });
 });
 
+describe('buildRequest with path params', () => {
+  it('should_replace_each_segment_with_its_resolved_and_encoded_value', () => {
+    const result = buildRequest(
+      input({
+        endpoint: endpoint({
+          url: '/customers/:customerId/orders/:orderId',
+          pathParams: [
+            { name: 'customerId', value: '{{customer}}' },
+            { name: 'orderId', value: 'a/b c' },
+          ],
+        }),
+        baseUrl: 'https://api.test',
+        variables: context({ collectionVariables: [variable('customer', 'cus_1')] }),
+      }),
+    );
+
+    expect(result).toMatchObject({
+      request: { url: 'https://api.test/customers/cus_1/orders/a%2Fb%20c' },
+    });
+  });
+});
+
 describe('toCurl', () => {
   it('should_omit_method_for_get_and_quote_url', () => {
     expect(

@@ -9,6 +9,7 @@ import {
 import type { Auth, ConcreteAuth, Endpoint } from '../core/model';
 import { buildRequest } from '../core/request/build';
 import type { HttpRequestSpec } from '../core/request/types';
+import { missingPathParams } from '../core/url/path-params';
 import { maskRequest, protectedIdsInRequest } from '../core/vault/markers';
 import { collectSealedValues, type ProtectedValueEntry } from '../core/vault/sealed-values';
 import { interpolate } from '../core/variables/resolve';
@@ -51,6 +52,7 @@ export type SendFailure =
   | HttpFailure
   | { kind: 'relativeUrl' }
   | { kind: 'unresolvedVariables'; names: string[] }
+  | { kind: 'missingPathParams'; names: string[] }
   | { kind: 'oauth2'; message: string }
   | { kind: 'script'; message: string };
 
@@ -208,6 +210,8 @@ export function createResponseStore(
       if (unresolved.length > 0) {
         return rejectUnsent({ kind: 'unresolvedVariables', names: unresolved });
       }
+      const blank = missingPathParams(input.endpoint.url, input.endpoint.pathParams);
+      if (blank.length > 0) return rejectUnsent({ kind: 'missingPathParams', names: blank });
       const oauth2Token = await fetchOAuth2Token(input, requestId);
       // A newer send or a cancellation may have replaced this one while the token was fetched.
       if (!isCurrent(input.endpointId, requestId)) return;

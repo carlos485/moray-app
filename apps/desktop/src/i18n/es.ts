@@ -411,6 +411,8 @@ export const es = {
         `No se encontró el archivo «${path}» en este equipo. Vuelve a elegirlo o quita el campo.`,
       oauth2: (message: string) =>
         `No se pudo obtener el token OAuth 2.0: ${message} Revisa la URL del token y las credenciales.`,
+      missingPathParams: (names: string[]) =>
+        `Falta el valor de ${names.map((name) => `:${name}`).join(', ')}. Complétalo en la pestaña Params.`,
       unresolved: (names: string[]) =>
         `No se envió la petición. Variables sin definir: ${names.join(', ')}. Créalas o quítalas y vuelve a enviar.`,
       vaultNotOpen:

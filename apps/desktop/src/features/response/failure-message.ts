@@ -9,6 +9,8 @@ export function failureMessage(failure: SendFailure): string {
       return notices.relativeUrl;
     case 'unresolvedVariables':
       return notices.unresolved(failure.names);
+    case 'missingPathParams':
+      return notices.missingPathParams(failure.names);
     case 'timeout':
       return notices.timeout;
     case 'cancelled':
