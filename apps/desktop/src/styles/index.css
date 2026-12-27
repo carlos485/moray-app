@@ -49,6 +49,9 @@
   --pv-bg: rgba(127, 163, 138, 0.18);
   --pv-line: rgba(47, 107, 69, 0.45);
   --gutter: #6b6e78;
+  --duration-state: 150ms;
+  --duration-overlay: 200ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
 }
 
 :root[data-theme='dark'] {
@@ -163,10 +166,28 @@ textarea,
 [role='menuitem'],
 li {
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    opacity 120ms ease;
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out),
+    opacity var(--duration-state) var(--ease-out);
+}
+
+button,
+a[href],
+[role='tab'],
+[role='menuitem'],
+label:has(input[type='checkbox'], input[type='radio']) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .card-hover:hover {
@@ -187,11 +208,11 @@ li {
 }
 
 .animate-pop {
-  animation: pop-in 140ms ease-out;
+  animation: pop-in var(--duration-overlay) var(--ease-out);
 }
 
 .animate-backdrop {
-  animation: fade-in 140ms ease-out;
+  animation: fade-in var(--duration-overlay) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
