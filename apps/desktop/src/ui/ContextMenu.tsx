@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface ContextMenuItem {
   label: string;
@@ -13,17 +13,26 @@ interface ContextMenuProps {
 }
 
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
+  const menuRef = useRef<HTMLUListElement>(null);
+
   useEffect(() => {
-    window.addEventListener('click', onClose);
+    // Listening to `pointerdown` (not `click`) keeps the click that opened the menu
+    // from reaching this listener and closing the menu in the same event.
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      onClose();
+    };
+    window.addEventListener('pointerdown', closeOnOutsidePointer);
     window.addEventListener('blur', onClose);
     return () => {
-      window.removeEventListener('click', onClose);
+      window.removeEventListener('pointerdown', closeOnOutsidePointer);
       window.removeEventListener('blur', onClose);
     };
   }, [onClose]);
 
   return (
     <ul
+      ref={menuRef}
       role="menu"
       style={{ left: x, top: y }}
       className="animate-pop fixed z-50 min-w-40 rounded-md border border-border-strong bg-pop py-1 text-sm shadow-lg"
