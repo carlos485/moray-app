@@ -219,5 +219,11 @@ li {
 }
 
 .animate-rings {
-  animation: spin 2.4s linear infinite;
+  animation: turn 2.4s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
