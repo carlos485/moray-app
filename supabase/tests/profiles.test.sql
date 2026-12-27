@@ -49,10 +49,8 @@ select is(
 );
 
 set local role anon;
-select is(
-  (select count(*) from public.profiles),
-  0::bigint,
-  'anonymous users read no profiles'
+select throws_ok(
+  'select count(*) from public.profiles', '42501', null, 'anonymous users read no profiles'
 );
 
 select * from finish();

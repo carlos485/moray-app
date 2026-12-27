@@ -260,8 +260,12 @@ select throws_ok(
 -- Anonymous users --------------------------------------------------------------------------
 
 set local role anon;
-select is((select count(*) from public.collections), 0::bigint, 'anonymous users read no collections');
-select is((select count(*) from public.endpoints), 0::bigint, 'anonymous users read no endpoints');
+select throws_ok(
+  'select count(*) from public.collections', '42501', null, 'anonymous users read no collections'
+);
+select throws_ok(
+  'select count(*) from public.endpoints', '42501', null, 'anonymous users read no endpoints'
+);
 
 select * from finish();
 rollback;
