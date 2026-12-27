@@ -1,5 +1,28 @@
 import { WATERCOLOR_FILTERS, WATERCOLOR_PALETTE } from './constants';
 
+/** The stroke that runs along the bottom of the URL while its request is in flight. */
+export function SweepStroke() {
+  return (
+    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] overflow-hidden">
+      <svg
+        height="6"
+        viewBox="0 0 120 6"
+        preserveAspectRatio="none"
+        className="animate-sweep absolute -top-px w-2/5 motion-reduce:w-full motion-reduce:animate-none"
+      >
+        <path
+          d="M2 3.5 C30 1.5, 70 5, 118 2.5"
+          stroke="var(--accent)"
+          strokeWidth="4"
+          fill="none"
+          strokeLinecap="round"
+          filter={`url(#${WATERCOLOR_FILTERS.wash})`}
+        />
+      </svg>
+    </span>
+  );
+}
+
 /** The brush stroke under the active collection tab; sized by its container. */
 export function BrushStroke() {
   return (

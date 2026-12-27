@@ -390,6 +390,7 @@ export const es = {
     },
     sendingView: {
       title: 'Esperando respuesta…',
+      resolve: (host: string) => `Resolver ${host}`,
       steps: {
         dns: 'Resolver el nombre',
         connect: 'Conectar',

@@ -3,6 +3,7 @@ import { formatDuration } from '../../core/response/format';
 import { sendingSteps, type StepState } from '../../core/response/progress';
 import type { HttpPhase, PhaseTiming } from '../../data/http/http-client';
 import { es } from '../../i18n/es';
+import { Logo } from '../../ui/watercolor/Logo';
 
 const PHASES: HttpPhase[] = ['dns', 'connect', 'wait', 'download'];
 const TICK_MS = 100;
@@ -39,10 +40,12 @@ function useCancelOnEscape(onCancel: () => void) {
 export function SendingView({
   startedAt,
   phases,
+  host,
   onCancel,
 }: {
   startedAt: number;
   phases: PhaseTiming[];
+  host: string | undefined;
   onCancel: () => void;
 }) {
   const elapsed = useElapsed(startedAt);
@@ -51,10 +54,9 @@ export function SendingView({
 
   return (
     <div className="flex h-full items-center justify-center gap-6">
-      <span
-        aria-hidden="true"
-        className="size-10 shrink-0 animate-spin rounded-full border-2 border-border border-t-accent motion-reduce:animate-none"
-      />
+      <span aria-hidden="true" className="animate-rings shrink-0 motion-reduce:animate-none">
+        <Logo size={88} />
+      </span>
       <div className="flex w-full max-w-sm flex-col gap-1 text-sm">
         <p className="flex justify-between font-semibold">
           <span role="status">{copy.title}</span>
@@ -67,7 +69,7 @@ export function SendingView({
                 {STEP_MARK[step.state]}
               </span>
               <span className={step.state === 'pending' ? 'text-fg-muted' : ''}>
-                {copy.steps[step.phase]}
+                {step.phase === 'dns' && host ? copy.resolve(host) : copy.steps[step.phase]}
               </span>
               <span className="flex-1" />
               <span className="font-mono text-fg-muted">

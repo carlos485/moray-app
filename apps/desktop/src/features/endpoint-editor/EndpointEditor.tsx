@@ -149,6 +149,7 @@ export function EndpointEditor({
         {...tabProps}
         context={context}
         siblings={content.endpoints}
+        isSending={isSending}
         action={
           isSending ? (
             <Button variant="danger" className="px-4.5" onClick={cancel}>

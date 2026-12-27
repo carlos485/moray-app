@@ -98,6 +98,7 @@ describe('a request in flight', () => {
     await waitFor(() => expect(http.pending).toHaveLength(2));
     act(() => http.pending[1].reportPhase({ phase: 'connect', ms: 38 }));
     expect(responsePanel().getByText('38 ms')).toBeInTheDocument();
+    expect(document.querySelector('.animate-sweep')).not.toBeNull();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     const previous = es.response.cancelledView.restore(201, { unit: 'seconds', value: 0 });

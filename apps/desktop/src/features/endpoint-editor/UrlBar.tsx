@@ -9,6 +9,7 @@ import { interpolate } from '../../core/variables/resolve';
 import { es } from '../../i18n/es';
 import { CodeInput } from '../../ui/code-input/CodeInput';
 import { methodTextClass } from '../../ui/method-colors';
+import { SweepStroke } from '../../ui/watercolor/Details';
 import type { EditorContext } from './editor-context';
 import type { EndpointTabProps } from './tab-props';
 
@@ -38,9 +39,11 @@ export function UrlBar({
   context,
   action,
   siblings,
+  isSending,
 }: EndpointTabProps & {
   context: EditorContext;
   action?: ReactNode;
+  isSending: boolean;
   /** The endpoints of the collection, whose path params are offered. */
   siblings: EndpointRecord[];
 }) {
@@ -55,7 +58,7 @@ export function UrlBar({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-stretch gap-2">
-        <div className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded border border-border-strong bg-field focus-within:border-accent">
+        <div className="relative flex min-w-0 flex-1 items-stretch overflow-hidden rounded border border-border-strong bg-field focus-within:border-accent">
           <select
             aria-label={es.editor.method}
             value={endpoint.method}
@@ -86,6 +89,7 @@ export function UrlBar({
             variableInfo={variableInfo}
             onChange={changeUrl}
           />
+          {isSending && <SweepStroke />}
         </div>
         {action}
       </div>

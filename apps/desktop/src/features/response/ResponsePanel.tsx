@@ -176,7 +176,12 @@ function PanelContent(props: ResponsePanelProps) {
   if (exchange === undefined) return <IdleView {...context} />;
   if (exchange.status === 'sending') {
     return (
-      <SendingView startedAt={exchange.startedAt} phases={exchange.phases} onCancel={onCancel} />
+      <SendingView
+        startedAt={exchange.startedAt}
+        phases={exchange.phases}
+        host={exchange.host}
+        onCancel={onCancel}
+      />
     );
   }
   if (exchange.status === 'done') {

@@ -80,6 +80,8 @@ export type Exchange =
       /** Epoch milliseconds, for the running counter. */
       startedAt: number;
       phases: PhaseTiming[];
+      /** Known once the request is built. */
+      host?: string;
       /** The last answer, to go back to it if this one is cancelled. */
       previous?: DoneExchange;
     }
@@ -199,6 +201,11 @@ export function createResponseStore(
       record(endpointId, { ...current, phases: [...current.phases, timing] });
     };
 
+    const nameHost = (endpointId: string, url: string) => {
+      const current = get().exchanges[endpointId];
+      if (current?.status === 'sending') record(endpointId, { ...current, host: hostOf(url) });
+    };
+
     /** Sends a request; protected variables need the vault key on this computer (SPEC §5.6). */
     const sendRequest = async (
       requestId: string,
@@ -278,6 +285,7 @@ export function createResponseStore(
       if (!isCurrent(input.endpointId, requestId)) return;
       const built = buildRequest({ ...input, oauth2Token });
       if (!built.ok) return rejectUnsent({ kind: 'relativeUrl' });
+      nameHost(input.endpointId, maskRequest(built.request).url);
       try {
         const response = await sendRequest(
           requestId,

@@ -202,3 +202,22 @@ li {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The loaders of a request in flight: the rings turn and a brush stroke sweeps the URL. */
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.animate-sweep {
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+.animate-rings {
+  animation: spin 2.4s linear infinite;
+}
